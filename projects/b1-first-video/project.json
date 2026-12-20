@@ -1,8 +1,14 @@
 {
  "stiick": {
   "source": "STIICK TTS demo: a new story laid out with the grammar of upstream examples/b1 (big hand-drawn pose, bold two-line headline, crayon props) using upstream's B1 pose sheet and crayon art.",
-  "tts": {"voice": "am_michael", "speed": 1.0},
-  "music": {"mood": "calm", "db": -16},
+  "tts": {
+   "voice": "am_michael",
+   "speed": 1.0
+  },
+  "music": {
+   "mood": "calm",
+   "db": -16
+  },
   "sfx": "auto",
   "lufs": -15,
   "gap": 0.4
@@ -12,47 +18,558 @@
  "width": 1280,
  "height": 720,
  "fps": 30,
- "voice": {"path": "mix.wav"},
+ "voice": {
+  "path": "mix.wav"
+ },
  "shots": [
-  {"say": "Starting a channel feels huge.", "layers": [
-   {"type": "text", "text": "IT FEELS HUGE.", "x": 95, "y": 110, "size": 58, "bold": true},
-   {"type": "pose", "pose": 1, "x": 720, "y": 35, "w": 445},
-   {"type": "image", "path": "@b1/youtube-crayon.png", "x": 120, "y": 300, "w": 270, "from": "channel"},
-   {"type": "image", "path": "@b1/camera-handdrawn.png", "x": 405, "y": 335, "w": 160, "from": "huge", "keys": [{"t": "huge", "angle": -0.08}, {"t": "huge+0.5", "angle": 0.06}, {"t": "huge+0.9", "angle": 0}]}
-  ]},
-  {"say": "It isn't. You only need one good idea.", "layers": [
-   {"type": "text", "text": "IT ISN'T.", "x": 100, "y": 110, "size": 58, "bold": true, "color": "#EC4338"},
-   {"type": "pose", "pose": 0, "x": 650, "y": 15, "w": 465},
-   {"type": "text", "text": "ONE GOOD IDEA.", "x": 100, "y": 185, "size": 50, "bold": true, "from": "one"},
-   {"type": "image", "path": "@b1/idea-bulb-crayon.png", "x": 130, "y": 290, "w": 170, "from": "idea", "keys": [{"t": "idea", "y": 310, "angle": -0.05}, {"t": "idea+0.4", "y": 290, "angle": 0}]}
-  ]},
-  {"say": "Write it down as a short script.", "layers": [
-   {"type": "pose", "pose": 2, "x": 70, "y": 45, "w": 435},
-   {"type": "text", "text": "WRITE IT DOWN.", "x": 640, "y": 110, "size": 56, "bold": true},
-   {"type": "image", "path": "@b1/idea-note-crayon.png", "x": 600, "y": 270, "w": 190, "keys": [{"t": 0, "y": 300, "angle": -0.07}, {"t": "down", "y": 270, "angle": -0.02}]},
-   {"type": "arrow", "x": 810, "y": 380, "w": 150, "from": "short", "keys": [{"t": "short", "progress": 0}, {"t": "short+0.45", "progress": 1}]},
-   {"type": "image", "path": "@b1/script-page-crayon.png", "x": 980, "y": 260, "w": 210, "from": "script"}
-  ]},
-  {"say": "Skip the camera. A stick figure can tell the story.", "layers": [
-   {"type": "image", "path": "@b1/clapper-crayon.png", "x": 120, "y": 270, "w": 180, "to": "stick"},
-   {"type": "image", "path": "@b1/camera-handdrawn.png", "x": 330, "y": 300, "w": 170, "to": "stick"},
-   {"type": "line", "points": [[110, 440], [520, 270]], "color": "#EC4338", "lineWidth": 6, "to": "stick", "keys": [{"t": "camera", "progress": 0}, {"t": "camera+0.3", "progress": 1}]},
-   {"type": "text", "text": "NO CAMERA.", "x": 95, "y": 110, "size": 58, "bold": true},
-   {"type": "text", "text": "JUST A STICK FIGURE.", "x": 95, "y": 185, "size": 46, "bold": true, "color": "#EC4338", "from": "stick"},
-   {"type": "pose", "pose": 1, "x": 720, "y": 35, "w": 445, "from": "stick"}
-  ]},
-  {"say": "Give yourself one week, not one month.", "layers": [
-   {"type": "text", "text": "ONE WEEK.", "x": 95, "y": 110, "size": 58, "bold": true},
-   {"type": "text", "text": "NOT ONE MONTH.", "x": 95, "y": 185, "size": 46, "bold": true, "color": "#EC4338", "from": "not"},
-   {"type": "image", "path": "@b1/calendar-crayon.png", "x": 150, "y": 290, "w": 200, "keys": [{"t": 0, "angle": -0.05}, {"t": "week", "angle": 0.03}, {"t": "week+0.5", "angle": 0}]},
-   {"type": "underline", "x": 95, "y": 160, "w": 300, "from": "week", "keys": [{"t": "week", "progress": 0}, {"t": "week+0.4", "progress": 1}]},
-   {"type": "pose", "pose": 2, "x": 700, "y": 45, "w": 435}
-  ]},
-  {"say": "Then press publish, and start the next one.", "after": 0.4, "layers": [
-   {"type": "text", "text": "PUBLISH. THEN THE NEXT.", "x": 95, "y": 110, "size": 52, "bold": true},
-   {"type": "pose", "pose": 0, "x": 700, "y": 35, "w": 445},
-   {"type": "image", "path": "@b1/youtube-crayon.png", "x": 250, "y": 290, "w": 270, "from": "publish"},
-   {"type": "image", "path": "@b1/idea-note-crayon.png", "x": 100, "y": 310, "w": 155, "from": "next", "keys": [{"t": "next", "x": 100, "y": 310, "angle": -0.08}, {"t": "next+0.65", "x": 300, "y": 330, "w": 90, "angle": 0}]}
-  ]}
+  {
+   "say": "Starting a channel feels huge.",
+   "layers": [
+    {
+     "type": "text",
+     "text": "IT FEELS HUGE.",
+     "x": 95,
+     "y": 110,
+     "size": 58,
+     "bold": true
+    },
+    {
+     "type": "pose",
+     "pose": 1,
+     "x": 720,
+     "y": 35,
+     "w": 445,
+     "id": "f1-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The character panics at how big it feels"
+     },
+     "keys": [
+      {
+       "t": 0.2,
+       "angle": 0
+      },
+      {
+       "t": 0.6,
+       "angle": -0.035
+      },
+      {
+       "t": 1.0,
+       "angle": 0.03
+      },
+      {
+       "t": 1.4,
+       "angle": 0
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "path": "@b1/youtube-crayon.png",
+     "x": 120,
+     "y": 300,
+     "w": 270,
+     "from": "channel"
+    },
+    {
+     "type": "image",
+     "path": "@b1/camera-handdrawn.png",
+     "x": 405,
+     "y": 335,
+     "w": 160,
+     "from": "huge",
+     "keys": [
+      {
+       "t": "huge",
+       "angle": -0.08
+      },
+      {
+       "t": "huge+0.5",
+       "angle": 0.06
+      },
+      {
+       "t": "huge+0.9",
+       "angle": 0
+      }
+     ],
+     "id": "f1-camera",
+     "motion": {
+      "role": "prop",
+      "reason": "The camera wobbles on \"huge\""
+     }
+    }
+   ]
+  },
+  {
+   "say": "It isn't. You only need one good idea.",
+   "layers": [
+    {
+     "type": "text",
+     "text": "IT ISN'T.",
+     "x": 100,
+     "y": 110,
+     "size": 58,
+     "bold": true,
+     "color": "#EC4338"
+    },
+    {
+     "type": "pose",
+     "pose": 0,
+     "x": 650,
+     "y": 15,
+     "w": 465,
+     "id": "f2-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The character leans in to reassure"
+     },
+     "keys": [
+      {
+       "t": 0.1,
+       "angle": 0
+      },
+      {
+       "t": 0.6,
+       "angle": 0.04
+      },
+      {
+       "t": "one",
+       "angle": 0
+      },
+      {
+       "t": "one+0.4",
+       "angle": -0.03
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "ONE GOOD IDEA.",
+     "x": 100,
+     "y": 185,
+     "size": 50,
+     "bold": true,
+     "from": "one"
+    },
+    {
+     "type": "image",
+     "path": "@b1/idea-bulb-crayon.png",
+     "x": 130,
+     "y": 290,
+     "w": 170,
+     "from": "idea",
+     "keys": [
+      {
+       "t": "idea",
+       "y": 310,
+       "angle": -0.05
+      },
+      {
+       "t": "idea+0.4",
+       "y": 290,
+       "angle": 0
+      }
+     ],
+     "id": "f2-bulb",
+     "motion": {
+      "role": "prop",
+      "reason": "The bulb rises on \"idea\""
+     }
+    }
+   ]
+  },
+  {
+   "say": "Write it down as a short script.",
+   "layers": [
+    {
+     "type": "pose",
+     "pose": 2,
+     "x": 70,
+     "y": 45,
+     "w": 435,
+     "id": "f3-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The character considers the script"
+     },
+     "keys": [
+      {
+       "t": "script",
+       "angle": 0
+      },
+      {
+       "t": "script+0.5",
+       "angle": 0.04
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "WRITE IT DOWN.",
+     "x": 640,
+     "y": 110,
+     "size": 56,
+     "bold": true
+    },
+    {
+     "type": "image",
+     "path": "@b1/idea-note-crayon.png",
+     "x": 600,
+     "y": 270,
+     "w": 190,
+     "keys": [
+      {
+       "t": 0,
+       "y": 300,
+       "angle": -0.07
+      },
+      {
+       "t": "down",
+       "y": 270,
+       "angle": -0.02
+      }
+     ],
+     "id": "f3-note",
+     "motion": {
+      "role": "prop",
+      "reason": "The note settles as it is written down"
+     }
+    },
+    {
+     "type": "arrow",
+     "x": 810,
+     "y": 380,
+     "w": 150,
+     "from": "short",
+     "keys": [
+      {
+       "t": "short",
+       "progress": 0
+      },
+      {
+       "t": "short+0.45",
+       "progress": 1
+      }
+     ],
+     "id": "f3-arrow",
+     "motion": {
+      "role": "information",
+      "reason": "The arrow turns the note into a script"
+     }
+    },
+    {
+     "type": "image",
+     "path": "@b1/script-page-crayon.png",
+     "x": 980,
+     "y": 260,
+     "w": 210,
+     "from": "script"
+    }
+   ]
+  },
+  {
+   "say": "Skip the camera. A stick figure can tell the story.",
+   "layers": [
+    {
+     "type": "image",
+     "path": "@b1/clapper-crayon.png",
+     "x": 120,
+     "y": 270,
+     "w": 180,
+     "to": "stick"
+    },
+    {
+     "type": "image",
+     "path": "@b1/camera-handdrawn.png",
+     "x": 330,
+     "y": 300,
+     "w": 170,
+     "to": "stick",
+     "id": "f4-camera",
+     "motion": {
+      "role": "prop",
+      "reason": "The camera shakes before it is crossed out"
+     },
+     "keys": [
+      {
+       "t": 0.1,
+       "angle": 0
+      },
+      {
+       "t": 0.5,
+       "angle": -0.06
+      },
+      {
+       "t": 0.9,
+       "angle": 0
+      }
+     ]
+    },
+    {
+     "type": "line",
+     "points": [
+      [
+       110,
+       440
+      ],
+      [
+       520,
+       270
+      ]
+     ],
+     "color": "#EC4338",
+     "lineWidth": 6,
+     "to": "stick",
+     "keys": [
+      {
+       "t": "camera",
+       "progress": 0
+      },
+      {
+       "t": "camera+0.3",
+       "progress": 1
+      }
+     ],
+     "id": "f4-strike",
+     "motion": {
+      "role": "information",
+      "reason": "The red strike crosses out the camera gear"
+     }
+    },
+    {
+     "type": "text",
+     "text": "NO CAMERA.",
+     "x": 95,
+     "y": 110,
+     "size": 58,
+     "bold": true
+    },
+    {
+     "type": "text",
+     "text": "JUST A STICK FIGURE.",
+     "x": 95,
+     "y": 185,
+     "size": 46,
+     "bold": true,
+     "color": "#EC4338",
+     "from": "stick"
+    },
+    {
+     "type": "pose",
+     "pose": 1,
+     "x": 720,
+     "y": 35,
+     "w": 445,
+     "from": "stick",
+     "id": "f4-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The stick figure pops up to tell the story"
+     },
+     "keys": [
+      {
+       "t": "stick",
+       "y": 70
+      },
+      {
+       "t": "stick+0.4",
+       "y": 35
+      },
+      {
+       "t": "story",
+       "angle": 0
+      },
+      {
+       "t": "story+0.5",
+       "angle": 0.03
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "say": "Give yourself one week, not one month.",
+   "layers": [
+    {
+     "type": "text",
+     "text": "ONE WEEK.",
+     "x": 95,
+     "y": 110,
+     "size": 58,
+     "bold": true
+    },
+    {
+     "type": "text",
+     "text": "NOT ONE MONTH.",
+     "x": 95,
+     "y": 185,
+     "size": 46,
+     "bold": true,
+     "color": "#EC4338",
+     "from": "not"
+    },
+    {
+     "type": "image",
+     "path": "@b1/calendar-crayon.png",
+     "x": 150,
+     "y": 290,
+     "w": 200,
+     "keys": [
+      {
+       "t": 0,
+       "angle": -0.05
+      },
+      {
+       "t": "week",
+       "angle": 0.03
+      },
+      {
+       "t": "week+0.5",
+       "angle": 0
+      }
+     ],
+     "id": "f5-calendar",
+     "motion": {
+      "role": "prop",
+      "reason": "The calendar flips on \"one week\""
+     }
+    },
+    {
+     "type": "underline",
+     "x": 95,
+     "y": 160,
+     "w": 300,
+     "from": "week",
+     "keys": [
+      {
+       "t": "week",
+       "progress": 0
+      },
+      {
+       "t": "week+0.4",
+       "progress": 1
+      }
+     ],
+     "id": "f5-underline",
+     "motion": {
+      "role": "information",
+      "reason": "One week is underlined"
+     }
+    },
+    {
+     "type": "pose",
+     "pose": 2,
+     "x": 700,
+     "y": 45,
+     "w": 435,
+     "id": "f5-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The character frowns at a whole month"
+     },
+     "keys": [
+      {
+       "t": "month",
+       "angle": 0
+      },
+      {
+       "t": "month+0.5",
+       "angle": -0.04
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "say": "Then press publish, and start the next one.",
+   "after": 0.4,
+   "layers": [
+    {
+     "type": "text",
+     "text": "PUBLISH. THEN THE NEXT.",
+     "x": 95,
+     "y": 110,
+     "size": 52,
+     "bold": true
+    },
+    {
+     "type": "pose",
+     "pose": 0,
+     "x": 700,
+     "y": 35,
+     "w": 445,
+     "id": "f6-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The character leans in to send it"
+     },
+     "keys": [
+      {
+       "t": 0.1,
+       "angle": 0
+      },
+      {
+       "t": 0.6,
+       "angle": -0.04
+      },
+      {
+       "t": 1.1,
+       "angle": 0
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "path": "@b1/youtube-crayon.png",
+     "x": 250,
+     "y": 290,
+     "w": 270,
+     "from": "publish",
+     "id": "f6-youtube",
+     "motion": {
+      "role": "prop",
+      "reason": "The play button pops in on \"publish\""
+     },
+     "keys": [
+      {
+       "t": "publish",
+       "w": 250
+      },
+      {
+       "t": "publish+0.5",
+       "w": 270
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "path": "@b1/idea-note-crayon.png",
+     "x": 100,
+     "y": 310,
+     "w": 155,
+     "from": "next",
+     "keys": [
+      {
+       "t": "next",
+       "x": 100,
+       "y": 310,
+       "angle": -0.08
+      },
+      {
+       "t": "next+0.65",
+       "x": 300,
+       "y": 330,
+       "w": 90,
+       "angle": 0
+      }
+     ],
+     "id": "f6-note",
+     "motion": {
+      "role": "prop",
+      "reason": "The next idea flies into the play button"
+     }
+    }
+   ]
+  }
  ]
 }

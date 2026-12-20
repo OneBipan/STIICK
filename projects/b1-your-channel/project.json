@@ -1,6 +1,6 @@
 {
  "stiick": {
-  "source": "Port of upstream examples/b1/project.json at doorlessai/stickman-video-director@d0a258a6 (MIT). Its first shot is the README B1 poster (assets/readme/b1-minimal-handdrawn-poster.png). Narration: upstream's bundled original recording, effects already mixed in.",
+  "source": "Port of upstream examples/b1/project.json at doorlessai/stickman-video-director@d0a258a6 (MIT). Its first shot is the README B1 poster (assets/readme/b1-minimal-handdrawn-poster.png). Narration: upstream's bundled original recording, effects already mixed in. Changed from upstream only by adding layer ids and motion declarations (and a few small story-led keys) because upstream's own current gate at this commit rejects the bare example: 'B1 principal picture inactive for over 2.5s'.",
   "upstream_files": {
    "narration.m4a": "examples/b1/narration.m4a"
   }
@@ -90,7 +90,30 @@
      "pose": 1,
      "x": 720,
      "y": 35,
-     "w": 445
+     "w": 445,
+     "id": "s1-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The shocked character trembles at the idea of showing his face"
+     },
+     "keys": [
+      {
+       "t": 1.0,
+       "angle": 0
+      },
+      {
+       "t": 1.4,
+       "angle": -0.035
+      },
+      {
+       "t": 1.8,
+       "angle": 0.03
+      },
+      {
+       "t": 2.2,
+       "angle": 0
+      }
+     ]
     },
     {
      "type": "image",
@@ -118,7 +141,12 @@
        "t": 0.9,
        "angle": 0
       }
-     ]
+     ],
+     "id": "s1-camera",
+     "motion": {
+      "role": "prop",
+      "reason": "The camera wobbles as the hook asks about being on camera"
+     }
     }
    ]
   },
@@ -146,7 +174,26 @@
      "path": "@b1/idea-bulb-crayon.png",
      "x": 120,
      "y": 275,
-     "w": 170
+     "w": 170,
+     "id": "s2-bulb",
+     "motion": {
+      "role": "prop",
+      "reason": "The idea bulb bobs up as the one good idea arrives"
+     },
+     "keys": [
+      {
+       "t": 0.6,
+       "y": 275
+      },
+      {
+       "t": 1.05,
+       "y": 262
+      },
+      {
+       "t": 1.5,
+       "y": 275
+      }
+     ]
     },
     {
      "type": "image",
@@ -165,7 +212,12 @@
        "y": 300,
        "angle": -0.025
       }
-     ]
+     ],
+     "id": "s2-note",
+     "motion": {
+      "role": "prop",
+      "reason": "The idea note settles into place on \"start with a stick figure\""
+     }
     }
    ]
   },
@@ -178,7 +230,22 @@
      "pose": 2,
      "x": 70,
      "y": 45,
-     "w": 435
+     "w": 435,
+     "id": "s3-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The worried character tilts his head at the weeks of work"
+     },
+     "keys": [
+      {
+       "t": 2.2,
+       "angle": 0
+      },
+      {
+       "t": 2.8,
+       "angle": 0.04
+      }
+     ]
     },
     {
      "type": "image",
@@ -204,7 +271,22 @@
      "x": 570,
      "y": 260,
      "w": 180,
-     "from": 1.4
+     "from": 1.4,
+     "id": "s3-calendar",
+     "motion": {
+      "role": "prop",
+      "reason": "The calendar drops in for \"no weeks of animation\""
+     },
+     "keys": [
+      {
+       "t": 1.4,
+       "angle": -0.06
+      },
+      {
+       "t": 1.9,
+       "angle": 0
+      }
+     ]
     },
     {
      "type": "text",
@@ -239,7 +321,12 @@
        "t": 0.65,
        "progress": 1
       }
-     ]
+     ],
+     "id": "s3-strike",
+     "motion": {
+      "role": "information",
+      "reason": "The red strike crosses out the camera crew"
+     }
     }
    ]
   },
@@ -261,7 +348,22 @@
      "path": "@b1/idea-bulb-crayon.png",
      "x": 110,
      "y": 300,
-     "w": 155
+     "w": 155,
+     "id": "s4-bulb",
+     "motion": {
+      "role": "prop",
+      "reason": "The bulb nudges toward the story it started"
+     },
+     "keys": [
+      {
+       "t": 1.9,
+       "angle": 0
+      },
+      {
+       "t": 2.5,
+       "angle": 0.06
+      }
+     ]
     },
     {
      "type": "arrow",
@@ -288,7 +390,12 @@
        "w": 340,
        "angle": -0.01
       }
-     ]
+     ],
+     "id": "s4-note",
+     "motion": {
+      "role": "prop",
+      "reason": "The idea grows into a clear story as the note slides and enlarges"
+     }
     }
    ]
   },
@@ -316,7 +423,26 @@
      "path": "@b1/script-page-crayon.png",
      "x": 700,
      "y": 260,
-     "w": 220
+     "w": 220,
+     "id": "s5-script",
+     "motion": {
+      "role": "prop",
+      "reason": "The script page lifts as the workflow produces it"
+     },
+     "keys": [
+      {
+       "t": 0.6,
+       "y": 260
+      },
+      {
+       "t": 1.2,
+       "y": 248
+      },
+      {
+       "t": 1.8,
+       "y": 260
+      }
+     ]
     },
     {
      "type": "arrow",
@@ -332,7 +458,12 @@
        "t": 0.5,
        "progress": 1
       }
-     ]
+     ],
+     "id": "s5-arrow",
+     "motion": {
+      "role": "information",
+      "reason": "The arrow draws from open source to the script"
+     }
     }
    ]
   },
@@ -353,14 +484,52 @@
      "pose": 0,
      "x": 700,
      "y": 35,
-     "w": 445
+     "w": 445,
+     "id": "s6-hero",
+     "motion": {
+      "role": "actor",
+      "reason": "The character leans in to present the finished video"
+     },
+     "keys": [
+      {
+       "t": 0.9,
+       "angle": 0
+      },
+      {
+       "t": 1.5,
+       "angle": -0.04
+      },
+      {
+       "t": 2.1,
+       "angle": 0
+      }
+     ]
     },
     {
      "type": "image",
      "path": "@b1/youtube-crayon.png",
      "x": 250,
      "y": 290,
-     "w": 270
+     "w": 270,
+     "id": "s6-youtube",
+     "motion": {
+      "role": "prop",
+      "reason": "The play button pulses as the real video arrives"
+     },
+     "keys": [
+      {
+       "t": 2.3,
+       "w": 270
+      },
+      {
+       "t": 2.8,
+       "w": 286
+      },
+      {
+       "t": 3.3,
+       "w": 270
+      }
+     ]
     },
     {
      "type": "image",
@@ -382,7 +551,12 @@
        "w": 90,
        "angle": 0
       }
-     ]
+     ],
+     "id": "s6-note",
+     "motion": {
+      "role": "prop",
+      "reason": "The idea note travels into the YouTube play button"
+     }
     }
    ]
   }
