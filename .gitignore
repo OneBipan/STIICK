@@ -3,11 +3,9 @@ __pycache__/
 *.pyc
 .env
 .env.*
-# CI outputs, never committed
+# CI outputs and the upstream engine fetched at run time: never committed
 build/
-out/
-final/
 parts/
-# fetched at run time (tools/fetch_assets.py) / copied per project by the planner
-public/upstream/
-public/project/
+final/
+stills/
+upstream/

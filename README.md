@@ -1,76 +1,47 @@
 # STIICK
 
-**One system for stickman videos.** Write a short script as JSON, run one GitHub Actions workflow, download a
-finished, voiced, captioned, scored MP4. Everything runs in the cloud on GitHub Actions; nothing is rendered
-on your computer.
+Stickman videos made on GitHub Actions with the **upstream Stickman Video Director engine**
+([doorlessai/stickman-video-director](https://github.com/doorlessai/stickman-video-director), MIT), pinned to commit
+`d0a258a6d01139b2671c23f39d218ad15f287da2` in [`upstream.lock.json`](upstream.lock.json).
 
-- **One renderer**: Remotion (React). Four stickman looks (B1-B4) are themes of the same components.
-- **One project format**: `projects/<name>/video.json` + `script.json`.
-- **One audio pipeline**: Kokoro voice → faster-whisper word timings (drive the captions and the moment each
-  action appears) → procedural music + SFX → loudness-normalised mix.
-- **One workflow**: `produce` (plan → up to 20 parallel render machines → join + verify → mux).
+STIICK does not redraw anything. Every frame is painted by upstream's own Code Engine B runtime
+(`skills/directing-stickman-videos/scripts/autopilot-render.mjs`: `painter()` and `render()`), with upstream's own
+hand-drawn character pose sheet, crayon props and fonts. The engine and the art are fetched at run time (sparse,
+blob-filtered git fetch of that commit, about 60 MB instead of 756 MB) and cached with `actions/cache`. Nothing from
+upstream is committed here.
 
-| style | look |
+What STIICK adds:
+
+- **20-machine rendering**: the film's frames are split into up to 20 equal ranges (cut at shot boundaries); each
+  machine paints its ranges; the joining machine turns the pieces into upstream's content-addressed shot cache, so
+  upstream `render()` assembles the finished film with 100 % cache hits.
+- **Free narration for new stories**: Kokoro TTS, faster-whisper word timings, shot timing and word-anchored
+  entrances from the real speech, captions grouped by upstream's own `autopilot.mjs captions`, and an original
+  procedural music/SFX bed mixed to a loudness target (`audio/`).
+
+## Use
+
+1. Add `projects/<name>/project.json` (format: [SKILL.md](SKILL.md)).
+2. Run **Actions → produce** with `project = <name>` (jobs: 20).
+3. Download the `final-<name>` artifact: `<name>.mp4`, `.srt`, `.vtt`, `contact_sheet.png`, `frames/` (one full-size
+   frame per shot), `report.json` (upstream's render report), `reference-evidence/` (upstream's B1-B3 comparison pack),
+   `loudness.txt`, `info.json`.
+
+**preview** paints single frames without TTS (estimated timing) for a quick layout check: artifact `stills-<name>`.
+
+## Projects
+
+| project | what it is |
 |---|---|
-| B1 Minimal Line Art | near-white paper, faint grid, fine black pen stick figures, handwritten captions |
-| B2 Colorful Hand-Drawn | warm paper and wood, fine brown ink, dot-eye figures, ivory caption pill |
-| B3 Retro TV | black field, faceless grey silhouettes, CRT finish, uppercase captions |
-| B4 Survival Thriller | painted night scenes with ink contours, white gloves, cream/coral poster titles |
+| `b1-your-channel` | upstream's own runnable B1 example (`examples/b1/project.json`) with its bundled narration. Its first shot is the README B1 poster. |
+| `b1-first-video` | a new story in the same B1 grammar with upstream's pose sheet and crayon props, narrated by Kokoro. |
 
-## Folder map
-```
-projects/<name>/        a video: video.json, script.json, optional assets/
-SKILL.md                how to write a project (for people and AI agents): every key, action, pose, icon
-docs/styles/            B1-B4 style guides (look rules ported from the upstream skill)
-docs/pipeline.md        what each CI job does, and the CI fixes it relies on
-src/                    the Remotion composition "Video"
-  engine/               timeline types, animation helpers, fonts, the composition
-  characters/           the procedural stick figure and its pose library
-  elements/             headings, props, icons, arrows, sticky notes, charts, emotes, ...
-  styles/               style tokens (styles.json, shared with the planner) and backgrounds/finishes
-tools/plan.py           project → voice → word timings → build/timeline.json, captions, sound cues
-tools/remotion.mjs      bundle + render a frame range / stills
-tools/fetch_assets.py   pinned upstream image assets (SHA-256 checked) → public/upstream/
-assets/upstream.json    the list of those assets
-audio/                  music, SFX and mix (numpy/scipy synthesis, no samples)
-public/fonts/           bundled OFL fonts
-.github/workflows/      produce.yml (the pipeline) and preview.yml (quick stills)
-```
+## Styles
 
-## Make a video, step by step
-1. **Copy the demo**: duplicate `projects/stickman-b1-demo` to `projects/<your-name>`.
-2. **Edit `video.json`**: title, `style` (B1/B2/B3/B4), `aspect` (9:16 or 16:9), `voice`, `music.mood`.
-3. **Edit `script.json`**: one scene per idea. `say` is the narration; `actions` are what appears, each on
-   the word you name in `"at"`. See `SKILL.md` for every action, pose, face, icon and layout tip.
-4. **Commit** to `main`.
-5. **Optional quick look**: Actions → **preview** → Run workflow → `project = <your-name>`. Download
-   `stills-<your-name>` (`sheet.png` has one still per scene; timing is estimated, no voice).
-6. **Produce**: Actions → **produce** → Run workflow → `project = <your-name>`. About 10-15 minutes for 30 s.
-7. **Download** the artifact `final-<your-name>`: `<your-name>.mp4`, `.srt` captions, `contact_sheet.png`,
-   `info.json` (resolution, frames, duration, loudness), `plan.md` (timings and warnings).
+The engine renders **B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV and B4 Survival Thriller** (upstream's
+shared manifest runtime). B1 ships with reusable art (three-pose character sheet + eight crayon props). B2 and B4 need
+story-specific artwork (upstream makes it with an image model; put the PNGs in the project folder). B3 is drawn from
+code paths and shapes in the manifest. Upstream's other ten B styles and the A (video-model) styles use separate,
+project-local routes and are not wired here. See [docs/styles.md](docs/styles.md).
 
-### produce inputs
-| input | default | meaning |
-|---|---|---|
-| `project` | `stickman-b1-demo` | folder under `projects/` |
-| `jobs` | `20` | parallel render machines (1-20; at least 15 frames each) |
-| `scale` | `1` | output scale: 1 = 1080x1920 (9:16) or 1920x1080 (16:9), 0.5 = half, 2 = double |
-| `preview` | `no` | `yes` = fast draft: half size, quick encode, artifact `draft-<project>` |
-
-### preview inputs
-| input | default | meaning |
-|---|---|---|
-| `project` | `stickman-b1-demo` | folder under `projects/` |
-| `frames` | blank | comma list of frames; blank = the middle of every scene |
-| `scale` | `0.5` | still size |
-
-From a script: `POST /repos/OneBipan/STIICK/actions/workflows/produce.yml/dispatches` with
-`{"ref":"main","inputs":{"project":"<name>"}}`.
-
-## Credits and licences
-See [CREDITS.md](CREDITS.md). In short: the stickman styles (look rules, character design, palettes, fonts,
-crayon props) come from [doorlessai/stickman-video-director](https://github.com/doorlessai/stickman-video-director)
-(MIT); the Remotion setup, CI fixes and the audio DSP come from
-[OneBipan/claude-animated-shorts](https://github.com/OneBipan/claude-animated-shorts) (MIT, fork of mromidev/claude-animated-shorts).
-Fonts are SIL OFL 1.1. Kokoro (Apache-2.0) and faster-whisper (MIT) models are downloaded at run time.
-Reference frames studied by the fork are style study only and are not part of this repo.
+Credits and licences: [CREDITS.md](CREDITS.md).

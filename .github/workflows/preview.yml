@@ -1,38 +1,31 @@
 name: preview
-# Quick look without the voice: timing is estimated from word counts (no TTS), then a few stills are
-# rendered with the same composition produce.yml uses. Artifact: stills-<project> (PNGs + sheet.png).
+# Quick look without TTS: single frames of a project painted by the upstream engine. TTS projects use estimated
+# timing (word counts, silent track), so word-anchored entrances land roughly where they will. Artifact: stills-<project>.
 run-name: "preview ${{ inputs.project }}"
 on:
   workflow_dispatch:
     inputs:
-      project: { description: "project folder under projects/", default: "stickman-b1-demo" }
-      frames: { description: "comma list of frames (blank = the middle of every scene)", default: "" }
-      scale: { description: "still scale (0.5 = 540x960 for 9:16)", default: "0.5" }
+      project: { description: "project folder under projects/", default: "b1-your-channel" }
+      at: { description: "seconds, comma separated; empty = the middle of every shot", default: "" }
 permissions: { contents: read }
-env: { GL: swangle, PROJECT: "${{ inputs.project }}" }
 jobs:
   stills:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env: { PROJECT: "${{ inputs.project }}", AT: "${{ inputs.at }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ffmpeg
-      - uses: ./.github/actions/setup-remotion
-      - name: plan with estimated timing
+      - uses: ./.github/actions/setup-engine
+      - name: prepare (estimated timing) and paint stills
         run: |
           set -euo pipefail
-          python3 tools/plan.py "$PROJECT" --out build --estimate
-          cat build/plan.md >> "$GITHUB_STEP_SUMMARY"
-      - name: stills + sheet
-        env: { FRAMES: "${{ inputs.frames }}", SCALE: "${{ inputs.scale }}" }
-        run: |
-          set -euo pipefail
-          . build/plan.env
-          FR=${FRAMES:-$(python3 -c "import json;t=json.load(open('build/timeline.json'));print(','.join(str((s['start']+s['end'])//2) for s in t['scenes']))")}
-          echo "frames: $FR"
-          node tools/remotion.mjs stills --timeline build/timeline.json --frames "$FR" --prefix out/still_ --scale "$SCALE"
-          n=$(ls out/still_*.png | wc -l); C=$(( n < 4 ? n : 4 )); R=$(( (n + C - 1) / C ))
-          ffmpeg -v error -y -framerate 1 -i out/still_%03d.png -vf "scale=360:-2,tile=${C}x${R}:padding=6:margin=10:color=white" -frames:v 1 out/sheet.png
-          cp build/plan.md build/timeline.json out/
+          python3 tools/prepare.py "$PROJECT" --out build --estimate
+          ln -sfn "$STICKMAN_ROOT" "build/$PROJECT/up"
+          if [ -z "$AT" ]; then AT=$(python3 -c "import json;m=json.load(open('build/$PROJECT/project.json'));print(','.join(str(round((s['start']+s['end'])/2,2)) for s in m['shots']))"); fi
+          node tools/engine.mjs stills "build/$PROJECT/project.json" --at "$AT" --out stills
+          cp build/plan.md stills/
+          (cd stills && ffmpeg -v error -y -pattern_type glob -i 'still_*.png' -vf "scale=480:-2,tile=3x$(( ($(ls still_*.png | wc -l) + 2) / 3 )):padding=4:color=white" -frames:v 1 sheet.png) || true
+          ls -la stills
       - uses: actions/upload-artifact@v4
-        with: { name: "stills-${{ inputs.project }}", path: out/, retention-days: 7 }
+        with: { name: "stills-${{ inputs.project }}", path: stills/, retention-days: 14 }
