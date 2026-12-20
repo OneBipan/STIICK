@@ -1,18 +1,17 @@
 # Credits and licences
 
-STIICK combines two upstream projects and adds cloud (GitHub Actions) production around them.
-
-| Part | Upstream | Licence | Notes |
+| Part of STIICK | Comes from | Licence | Notes |
 |---|---|---|---|
-| `skills/directing-stickman-videos/` | [doorlessai/stickman-video-director](https://github.com/doorlessai/stickman-video-director) (skill folder `skills/directing-stickman-videos`, pinned at commit `d0a258a6d01139b2671c23f39d218ad15f287da2`) | MIT (`skills/directing-stickman-videos/LICENSE`) | SKILL.md, agents, references, scripts, tests, examples and fonts copied unchanged. The ~756 MB `assets/` folder is **not** vendored: `tools/fetch-stickman-assets.sh` sparse-fetches the needed style folders from the same pinned commit at run time. |
-| `src/`, `scripts/` (originals), `audio/` (Bridge score + DSP kit), `scenes/`, `skills/cartoon-3d-short/` | [OneBipan/claude-animated-shorts](https://github.com/OneBipan/claude-animated-shorts), fork of [mromidev/claude-animated-shorts](https://github.com/mromidev/claude-animated-shorts) | MIT (`skills/cartoon-3d-short/LICENSE`) | Remotion + three.js 2.5D cartoon shorts, the Bridge short, the synthesized Bridge soundtrack, and the user's CI workflows (kept verbatim in `docs/legacy-workflows/`). |
-| `cartoon25d/` | "Sen Yapardin Blender Shorts" skill by Sen Yapardin (@senyapardin), supplied to the fork by its owner | **No licence file supplied: testing use only** (see `cartoon25d/CREDIT.md`) | Local change in the fork: `make.mjs` accepts `--frames A-B`, `CHROME_EXTRA`, `FRAMES_FILE`, `X264_PRESET` for split rendering. |
-| `skills/cartoon-3d-short/references/frames`, `references/sheets` | frames measured from a privately studied reference channel | **Style study only** | Never upload, publish or reuse them as content; never name the channel in a voice-over. |
-| `skills/directing-stickman-videos/assets/fonts/` | Google Fonts and others | SIL Open Font License 1.1 (licence files alongside) | |
-| `audio/auto_score.py`, `tools/`, `.github/`, `projects/*/video.json`, `scripts/remotion-*.mjs`, generalised `scripts/*` | this repo | MIT | |
-| Narration voices | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) via the `kokoro` package, run on the CI machine | Apache-2.0 | Model weights are downloaded at run time. |
+| B1-B4 look rules, character design, palettes, caption treatments, poses/expressions direction (`src/styles/styles.json`, `src/characters/`, `src/styles/Backgrounds.tsx`, `docs/styles/`) | [doorlessai/stickman-video-director](https://github.com/doorlessai/stickman-video-director), skill `skills/directing-stickman-videos` at commit `d0a258a6d01139b2671c23f39d218ad15f287da2` | MIT | Re-implemented as Remotion components; the upstream canvas/Node runtime is not included. |
+| Crayon prop images (`assets/upstream.json` → `public/upstream/`) | same repo and commit, `assets/b1/` | MIT (see upstream `assets/b1/ATTRIBUTION.md`) | Downloaded at run time and SHA-256 checked, not stored in this repo. |
+| Fonts in `public/fonts/` (Comic Neue, Caveat, Poppins, Nunito 900 static instance, Anton) | Google Fonts, bundled by the upstream skill | SIL Open Font License 1.1 (licence files alongside) | Chalkboard (macOS) is not redistributed; Comic Neue is the portable stand-in. |
+| Remotion setup, CI patterns (swangle GL, static ffmpeg with apt fallback, frame-count checks, setpts re-time on join), audio DSP (`audio/dsp.py`, `instruments.py`, `sfx_gen.py`, `auto_score.py`) | [OneBipan/claude-animated-shorts](https://github.com/OneBipan/claude-animated-shorts), fork of [mromidev/claude-animated-shorts](https://github.com/mromidev/claude-animated-shorts) | MIT | |
+| Reference frames and sheets studied in the fork | a privately studied reference channel | **Style study only** | Not included here. Never upload, publish or reuse them as content; never name the channel in a voice-over. |
+| Narration | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) via the `kokoro` package | Apache-2.0 | Weights downloaded at run time on the CI machine. |
 | Word timings | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (`small.en`) | MIT | Model downloaded at run time. |
+| Renderer | [Remotion](https://www.remotion.dev) 4.0.290 | Remotion licence (free for individuals and small teams; companies above the threshold need a company licence) | Installed from npm in CI. |
 | ffmpeg | static builds from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) (GPL build), apt fallback | GPL | Downloaded at run time, not redistributed. |
+| Everything else (`tools/`, `src/` code, workflows, `projects/`) | this repo | MIT | |
 
-The bundled stickman example narration (`projects/stickman-b1-demo/narration.m4a`) and its pose/prop art come from the
-stickman skill's own original B1 example (`examples/b1`), MIT.
+Removed in this version: the `cartoon25d` engine (no licence was supplied for it), the separate stickman
+Node runtime and its approval/split workflows, the three.js Bridge short, and the legacy workflows.

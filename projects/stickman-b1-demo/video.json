@@ -1,9 +1,10 @@
 {
-  "name": "stickman-b1-demo",
-  "title": "Stickman Code Engine B, style B1 demo (16.4 s, bundled original narration)",
-  "engine": "stickman",
-  "project": "projects/stickman-b1-demo/project.json",
-  "stickman": {"kind": "preview", "seconds": 16.4, "assets": "b1"},
-  "stills": "1,5,9,12,15",
-  "audio": {"mode": "builtin"}
+  "title": "The Two-Minute Rule",
+  "style": "B1",
+  "aspect": "9:16",
+  "fps": 30,
+  "voice": { "name": "am_michael", "speed": 1.0 },
+  "music": { "mood": "calm" },
+  "captions": true,
+  "loudness": -14
 }

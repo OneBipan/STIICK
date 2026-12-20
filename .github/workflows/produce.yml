@@ -1,56 +1,181 @@
 name: produce
-# End to end: plan -> parallel render (up to 20 machines) -> soundtrack -> mux -> final-<project>.
-# Stickman (Code Engine B) projects already render with narration, captions, SFX and music, so their
-# video is copied straight to final-<project>.
+# The one production workflow. projects/<project>/ (video.json + script.json) -> finished MP4.
+#   plan   : Kokoro voice for every script line -> faster-whisper word timings -> timeline (scenes, actions,
+#            captions) -> music + SFX + loudness mix. The duration is known before anything is rendered.
+#   render : up to 20 machines, each renders one frame range of the same Remotion composition.
+#   final  : verify every part's frame count, join, re-time, mux the mix, verify again, measure loudness,
+#            contact sheet. Artifact: final-<project> (or draft-<project> when preview = yes).
+run-name: "produce ${{ inputs.project }}${{ inputs.preview == 'yes' && ' (draft)' || '' }}"
 on:
   workflow_dispatch:
     inputs:
-      project: { description: "project folder under projects/", default: "milk-shop" }
+      project: { description: "project folder under projects/", default: "stickman-b1-demo" }
       jobs: { description: "parallel render machines, 1-20", default: "20" }
-      scale: { description: "remotion: 1 = 1080x1920, 1.3333 = 1440x2560 (2K), 0.5 = draft", default: "1" }
-      preset: { description: "cartoon25d: x264 preset of the parts", default: "medium" }
-      voice: { description: "override the kokoro voice (blank = video.json)", default: "" }
-      mood: { description: "override the music mood: bright | calm | tense | march | none", default: "" }
-      kind: { description: "stickman: preview (<= 60 s) or film (needs restore_run with an approval)", default: "" }
-      seconds: { description: "stickman preview length (blank = video.json)", default: "" }
-      restore_run: { description: "stickman: run id with stickman-output-<project> (approved preview) for a film render", default: "" }
+      scale: { description: "output scale: 1 = 1080x1920 (9:16) or 1920x1080 (16:9); 0.5 = half; 2 = double", default: "1" }
+      preview:
+        description: "yes = fast draft: half size, quick encode, artifact draft-<project>"
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
 permissions: { contents: read, actions: read }
+concurrency: { group: "produce-${{ inputs.project }}", cancel-in-progress: false }
+env:
+  GL: swangle
+  PROJECT: "${{ inputs.project }}"
 jobs:
-  render:
-    uses: ./.github/workflows/render.yml
-    with:
-      project: "${{ inputs.project }}"
-      jobs: "${{ inputs.jobs }}"
-      scale: "${{ inputs.scale }}"
-      preset: "${{ inputs.preset }}"
-      kind: "${{ inputs.kind }}"
-      seconds: "${{ inputs.seconds }}"
-      restore_run: "${{ inputs.restore_run }}"
-  audio:
-    needs: render
-    if: needs.render.outputs.engine != 'stickman'
-    uses: ./.github/workflows/audio.yml
-    with:
-      project: "${{ inputs.project }}"
-      frames: "${{ needs.render.outputs.frames }}"
-      fps: "${{ needs.render.outputs.fps }}"
-      voice: "${{ inputs.voice }}"
-      mood: "${{ inputs.mood }}"
-  mux:
-    needs: [render, audio]
-    if: needs.render.outputs.engine != 'stickman'
-    uses: ./.github/workflows/mux.yml
-    with:
-      project: "${{ inputs.project }}"
-  stickman-final:
-    needs: render
-    if: needs.render.outputs.engine == 'stickman'
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      name: "${{ steps.split.outputs.name }}"
+      frames: "${{ steps.split.outputs.frames }}"
+      fps: "${{ steps.split.outputs.fps }}"
+      jobs: "${{ steps.split.outputs.jobs }}"
+      idx: "${{ steps.split.outputs.idx }}"
     steps:
-      - uses: actions/download-artifact@v4
-        with: { name: "${{ needs.render.outputs.artifact }}", path: final }
-      - run: |
-          N="${{ needs.render.outputs.name }}"; mv final/video.mp4 "final/$N.mp4"; ls -la final
-          echo "### final $N.mp4 (stickman Code Engine B, audio built in)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: audio/requirements.txt }
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: "hf-models-kokoro-whisper-small-v1" }
+      - name: python deps (torch CPU, kokoro, faster-whisper, numpy/scipy)
+        run: |
+          set -euo pipefail
+          timeout 300 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null" || echo "::warning::espeak-ng not installed (only needed for out-of-dictionary words)"
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r audio/requirements.txt
+          # misaki pulls spacy-curated-transformers, whose import-time @torch.jit.script breaks on current torch;
+          # kokoro only needs the small spaCy English model, so the transformer plug-in is removed
+          pip uninstall -y -q spacy-curated-transformers curated-transformers curated-tokenizers || true
+          python -c "import torch, kokoro, faster_whisper; print('torch', torch.__version__)"
+      - name: plan (voice, word timings, timeline, captions, sound cues)
+        run: |
+          set -euo pipefail
+          python tools/plan.py "$PROJECT" --out build
+          cat build/plan.md >> "$GITHUB_STEP_SUMMARY"
+      - name: music + SFX + voice-first mix to the loudness target
+        run: |
+          set -euo pipefail
+          . build/plan.env
+          python audio/auto_score.py --duration "$duration" --out build/audio --voice build/voice.wav --words build/words.json \
+            --cues build/cues.json --mood "$mood" --music-db "$music_db" --lufs "$lufs" --seed "$seed"
+          ffprobe -v error -show_entries format=duration:stream=sample_rate,channels -of compact build/audio/mix.wav
+          cat build/audio/cues.md >> "$GITHUB_STEP_SUMMARY"
+      - id: split
+        name: split the frames over the render machines
+        env: { JOBS: "${{ inputs.jobs }}" }
+        run: |
+          set -euo pipefail
+          . build/plan.env
+          J=$(python3 -c "print(max(1, min(20, int('$JOBS' or 20), $frames // 15)))")
+          IDX=$(python3 -c "print(list(range($J)))")
+          { echo "name=$name"; echo "frames=$frames"; echo "fps=$fps"; echo "jobs=$J"; echo "idx=$IDX"; } >> "$GITHUB_OUTPUT"
+          echo "### $name: $frames frames at $fps fps on $J machines" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        with: { name: "final-${{ needs.render.outputs.name }}", path: final/, retention-days: 30 }
+        with: { name: "plan-${{ steps.split.outputs.name }}", path: build/, retention-days: 7 }
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: { i: "${{ fromJson(needs.plan.outputs.idx) }}" }
+    env:
+      NAME: "${{ needs.plan.outputs.name }}"
+      N: "${{ needs.plan.outputs.frames }}"
+      J: "${{ needs.plan.outputs.jobs }}"
+      I: "${{ matrix.i }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: ./.github/actions/setup-remotion
+      - uses: actions/download-artifact@v4
+        with: { name: "plan-${{ needs.plan.outputs.name }}", path: build }
+      - name: render frames of this part
+        env:
+          SCALE: "${{ inputs.preview == 'yes' && '0.5' || inputs.scale }}"
+          CRF: "${{ inputs.preview == 'yes' && '26' || '18' }}"
+          PRESET: "${{ inputs.preview == 'yes' && 'veryfast' || 'medium' }}"
+        run: |
+          set -euo pipefail
+          if [ -d "projects/$NAME/assets" ]; then mkdir -p public/project && rm -rf "public/project/$NAME" && cp -r "projects/$NAME/assets" "public/project/$NAME"; fi
+          A=$(( I * N / J )); B=$(( (I + 1) * N / J - 1 )); P=out/part_$(printf %02d $I).mp4
+          echo "part $I: frames $A-$B of $N"
+          node tools/remotion.mjs render --timeline build/timeline.json --from $A --to $B --out $P --scale "$SCALE" --crf "$CRF" --preset "$PRESET"
+          GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 $P)
+          [ "$GOT" = "$((B - A + 1))" ] || { echo "part $I has $GOT frames, want $((B - A + 1)) ($A-$B)"; exit 1; }
+          echo "part $I ok: $GOT frames ($A-$B)"
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.i }}", path: out/, retention-days: 3 }
+
+  final:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NAME: "${{ needs.plan.outputs.name }}"
+      N: "${{ needs.plan.outputs.frames }}"
+      FPS: "${{ needs.plan.outputs.fps }}"
+      J: "${{ needs.plan.outputs.jobs }}"
+      KIND: "${{ inputs.preview == 'yes' && 'draft' || 'final' }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { name: "plan-${{ needs.plan.outputs.name }}", path: build }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "part-*", path: parts, merge-multiple: true }
+      - name: verify parts, join, re-time
+        run: |
+          set -euo pipefail
+          : > list.txt; SUM=0
+          for I in $(seq 0 $((J-1))); do
+            F=parts/part_$(printf %02d $I).mp4; A=$(( I * N / J )); B=$(( (I + 1) * N / J - 1 )); WANT=$((B-A+1))
+            [ -s "$F" ] || { echo "missing $F (frames $A-$B)"; exit 1; }
+            GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 $F)
+            ffmpeg -v error -i $F -f null - 2>err.txt; [ ! -s err.txt ] || { echo "decode errors in $F"; cat err.txt; exit 1; }
+            [ "$GOT" = "$WANT" ] || { echo "$F has $GOT frames, want $WANT ($A-$B)"; exit 1; }
+            echo "$F ok $A-$B $GOT"; SUM=$((SUM+GOT)); echo "file '$F'" >> list.txt
+          done
+          [ "$SUM" = "$N" ] || { echo "parts sum to $SUM frames, want $N"; exit 1; }
+          # concat-copy leaves timestamp gaps at the joins, so every frame is re-timed to N/fps once
+          ffmpeg -v error -f concat -safe 0 -i list.txt -an -vf "setpts=N/($FPS*TB)" -r $FPS -fps_mode cfr \
+            -c:v libx264 -preset medium -crf $( [ "$KIND" = draft ] && echo 23 || echo 16 ) -pix_fmt yuv420p -movflags +faststart video.mp4
+      - name: mux the mix, verify, loudness, contact sheet
+        run: |
+          set -euo pipefail
+          mkdir -p final; OUT="final/$NAME.mp4"
+          D=$(python3 -c "print(round($N/float($FPS), 4))")
+          ffmpeg -v error -y -i video.mp4 -i build/audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -af apad -t "$D" -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$OUT"
+          V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "$OUT")
+          [ "$V" = "$N" ] || { echo "final has $V frames, want $N"; exit 1; }
+          ffmpeg -v error -i "$OUT" -f null - 2>err.txt; [ ! -s err.txt ] || { cat err.txt; exit 1; }
+          ffmpeg -nostats -i "$OUT" -map 0:a -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary/,$p' > final/loudness.txt
+          cat final/loudness.txt
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$OUT")
+          read T C R F < <(python3 -c "import math;d=float('$DUR');t=min(48,max(8,math.ceil(d)));print(t,8,math.ceil(t/8),t/d)")
+          ffmpeg -v error -y -i "$OUT" -vf "fps=$F,scale=270:-2,tile=${C}x${R}:padding=4:margin=8:color=white" -frames:v 1 final/contact_sheet.png
+          SIZE=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$OUT")
+          python3 - "$OUT" "$SIZE" "$DUR" <<'PY'
+          import json, os, re, sys
+          out, size, dur = sys.argv[1], sys.argv[2], float(sys.argv[3])
+          L = open("final/loudness.txt").read()
+          g = lambda k: (re.search(k + r":\s+(-?[\d.]+)", L) or [None, None])[1]
+          env = dict(l.strip().split("=", 1) for l in open("build/plan.env") if "=" in l)
+          info = {"project": env["name"], "style": env["style"], "aspect": env["aspect"], "kind": os.environ["KIND"], "file": os.path.basename(out),
+                  "resolution": size, "fps": int(env["fps"]), "frames": int(os.environ["N"]), "frames_verified": True, "duration_s": round(dur, 3),
+                  "loudness_lufs": float(g("I")) if g("I") else None, "loudness_range_lu": float(g("LRA")) if g("LRA") else None,
+                  "true_peak_dbfs": float(g("Peak")) if g("Peak") else None, "target_lufs": float(env["lufs"]), "bytes": os.path.getsize(out),
+                  "run": os.environ.get("GITHUB_RUN_ID"), "commit": os.environ.get("GITHUB_SHA")}
+          json.dump(info, open("final/info.json", "w"), indent=1)
+          print(json.dumps(info, indent=1))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
+              s.write(f"### {info['file']}: {size}, {info['frames']} frames verified, {dur:.2f} s, {info['loudness_lufs']} LUFS, true peak {info['true_peak_dbfs']} dBFS\n")
+          PY
+          cp build/captions.srt "final/$NAME.srt"; cp build/timeline.json build/plan.md final/; cp build/audio/cues.md final/sound.md
+          ls -la final
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ env.KIND }}-${{ needs.plan.outputs.name }}", path: final/, retention-days: 30 }

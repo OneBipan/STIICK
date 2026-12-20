@@ -1,0 +1,38 @@
+name: preview
+# Quick look without the voice: timing is estimated from word counts (no TTS), then a few stills are
+# rendered with the same composition produce.yml uses. Artifact: stills-<project> (PNGs + sheet.png).
+run-name: "preview ${{ inputs.project }}"
+on:
+  workflow_dispatch:
+    inputs:
+      project: { description: "project folder under projects/", default: "stickman-b1-demo" }
+      frames: { description: "comma list of frames (blank = the middle of every scene)", default: "" }
+      scale: { description: "still scale (0.5 = 540x960 for 9:16)", default: "0.5" }
+permissions: { contents: read }
+env: { GL: swangle, PROJECT: "${{ inputs.project }}" }
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: ./.github/actions/setup-remotion
+      - name: plan with estimated timing
+        run: |
+          set -euo pipefail
+          python3 tools/plan.py "$PROJECT" --out build --estimate
+          cat build/plan.md >> "$GITHUB_STEP_SUMMARY"
+      - name: stills + sheet
+        env: { FRAMES: "${{ inputs.frames }}", SCALE: "${{ inputs.scale }}" }
+        run: |
+          set -euo pipefail
+          . build/plan.env
+          FR=${FRAMES:-$(python3 -c "import json;t=json.load(open('build/timeline.json'));print(','.join(str((s['start']+s['end'])//2) for s in t['scenes']))")}
+          echo "frames: $FR"
+          node tools/remotion.mjs stills --timeline build/timeline.json --frames "$FR" --prefix out/still_ --scale "$SCALE"
+          n=$(ls out/still_*.png | wc -l); C=$(( n < 4 ? n : 4 )); R=$(( (n + C - 1) / C ))
+          ffmpeg -v error -y -framerate 1 -i out/still_%03d.png -vf "scale=360:-2,tile=${C}x${R}:padding=6:margin=10:color=white" -frames:v 1 out/sheet.png
+          cp build/plan.md build/timeline.json out/
+      - uses: actions/upload-artifact@v4
+        with: { name: "stills-${{ inputs.project }}", path: out/, retention-days: 7 }

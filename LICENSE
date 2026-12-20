@@ -1,8 +1,8 @@
 MIT License
 
-Copyright (c) 2026 OneBipan (STIICK integration, CI workflows, tools/, projects/, audio/auto_score.py)
-Copyright (c) 2026 Stickman Video Director contributors (skills/directing-stickman-videos)
-Copyright (c) 2026 Mr omi (claude-animated-shorts: src/, audio/, scripts/, skills/cartoon-3d-short)
+Copyright (c) 2026 OneBipan (STIICK: system, tools, workflows, Remotion components)
+Copyright (c) 2026 Stickman Video Director contributors (style design ported from doorlessai/stickman-video-director)
+Copyright (c) 2026 Mr omi (claude-animated-shorts: audio DSP, CI patterns)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,6 +22,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Exceptions (see CREDITS.md): cartoon25d/ (no licence supplied; testing use only), the reference frames and
-contact sheets in skills/cartoon-3d-short/references/ (style study only), bundled fonts (SIL OFL, see their
-licence files) and the upstream stickman style assets fetched at run time (their own terms).
+Fonts in public/fonts/ are licensed separately under the SIL Open Font License 1.1 (see the OFL-*.txt files).
