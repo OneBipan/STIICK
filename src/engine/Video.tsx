@@ -26,7 +26,7 @@ const SceneView: React.FC<{ s: Scene; f: number; c: Omit<Ctx, "chars">; tl: Time
   const t = c.t;
   // characters first: emotes need their positions
   const chars: Ctx["chars"] = {};
-  const defScale = c.portrait ? 1.75 : 1.0;
+  const defScale = c.portrait ? 2.0 : 1.05;
   const resolved: Record<string, ReturnType<typeof resolveChar>> = {};
   for (const e of s.elements) if (e.type === "character" && f >= e.in) {
     const st = resolveChar(e.keys, f, c.fps, e.scale ?? defScale);

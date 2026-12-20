@@ -147,7 +147,7 @@ export const Sticky: React.FC<{ e: El; c: Ctx }> = ({ e, c }) => {
   const card = e.variant === "card";
   const fill = card ? "#FFFFFF" : col(t, e.color, t.palette.note);
   const ink = (t as any).id === "B3" ? t.ink : t.ink;
-  const fs = e.size ?? w * 0.15;
+  const fs = e.size ?? w * 0.19;
   return <div style={{ ...posStyle(e, c, env), width: w, height: h }}>
     <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
       <path d={wobblyPath([[2, 3], [w - 1, 1], [w - 2, h - 18], [w - 18, h - 1], [3, h - 2]], e.id, 1.4, true)} fill={fill} stroke={ink} strokeWidth={2} style={{ filter: "drop-shadow(2px 4px 3px rgba(0,0,0,0.12))" }} />

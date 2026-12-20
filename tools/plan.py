@@ -197,22 +197,44 @@ def align_line(text, ls, le, heard):
 
 
 # ------------------------------------------------------------------ captions
-def caption_cues(tokens, max_chars):
-    cues, cur = [], []
-    def flush():
-        if cur:
-            cues.append([" ".join(x[0] for x in cur), cur[0][1], cur[-1][2]]); cur.clear()
-    for i, tk in enumerate(tokens):
-        nxt = tokens[i + 1] if i + 1 < len(tokens) else None
-        if cur and len(" ".join(x[0] for x in cur + [tk])) > max_chars:
-            flush()
-        cur.append(tk)
-        txt = " ".join(x[0] for x in cur)
-        punct = re.search(r"[,.;:!?\u2014\u2013-]$", tk[0])
-        gap = (nxt[1] - tk[2]) if nxt else 0
-        if nxt and ((punct and len(txt) >= max(8, max_chars * 0.45)) or (gap > 0.35 and len(txt) >= 8)):
-            flush()
-    flush()
+def caption_cues(tokens, max_chars, soft=30):
+    """One-line caption cues for one spoken line: split at sentence ends, then at the comma nearest the middle
+    when a piece is longer than `soft`, then balanced splits (never leaving a lone word) when over `max_chars`."""
+    txt = lambda ts: " ".join(x[0] for x in ts)
+    def by_sentence(ts):
+        out, cur = [], []
+        for i, tk in enumerate(ts):
+            cur.append(tk)
+            if i + 1 < len(ts) and re.search(r"[.?!]$", tk[0]) and len(txt(cur)) >= 6 and len(txt(ts[i + 1:])) >= 6:
+                out.append(cur); cur = []
+        return out + ([cur] if cur else [])
+    def split(ts):
+        n = len(txt(ts))
+        if n <= soft or len(ts) < 3:
+            return [ts]
+        commas = [i for i in range(1, len(ts) - 1) if re.search(r"[,;:—–]$", ts[i][0])]
+        if n <= max_chars and not commas:
+            return [ts]
+        best, bi = None, None
+        for i in range(1, len(ts)):
+            L, R = txt(ts[:i]), txt(ts[i:])
+            cost = abs(len(L) - len(R))
+            if i - 1 in commas or re.search(r"[,;:]$", ts[i - 1][0]):
+                cost -= 14
+            cost -= min(10, max(0.0, ts[i][1] - ts[i - 1][2]) * 30)
+            if i == 1 or i == len(ts) - 1:
+                cost += 40
+            if n <= max_chars and not (i - 1 in commas):
+                continue
+            if best is None or cost < best:
+                best, bi = cost, i
+        if bi is None:
+            return [ts]
+        return split(ts[:bi]) + split(ts[bi:])
+    cues = []
+    for part in by_sentence(tokens):
+        for ts in split(part):
+            cues.append([txt(ts), ts[0][1], ts[-1][2]])
     return cues
 
 
@@ -279,7 +301,8 @@ def main():
 
     cap = T["caption"]; csize = cap["size"][aspect]
     maxw = 1000 * (1 - 0.06 - 0.12) if portrait else 900
-    max_chars = max(12, min(42, int(maxw / (cap["charW"] * csize * (1.08 if cap.get("upper") else 1)))))
+    max_chars = max(12, min(38, int(maxw / (cap["charW"] * csize * (1.08 if cap.get("upper") else 1)))))
+    soft_chars = min(30, max_chars)
 
     cast = s.get("cast", {})
     cstate = {}  # character continuity across scenes
@@ -421,7 +444,7 @@ def main():
     # 5. captions
     cues = []
     for toks in line_tokens:
-        for text, cs, ce in caption_cues(toks, max_chars):
+        for text, cs, ce in caption_cues(toks, max_chars, soft_chars):
             cues.append({"text": text, "start": int(round((cs - 0.05) * fps)), "end": int(round((ce + 0.3) * fps))})
     for i in range(len(cues) - 1):
         cues[i]["end"] = min(cues[i]["end"], cues[i + 1]["start"])

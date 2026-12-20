@@ -32,7 +32,7 @@
         "16:9": 26.6
       },
       "color": "#595F5A",
-      "charW": 0.5,
+      "charW": 0.4,
       "box": "none",
       "upper": false,
       "y16x9": 0.907
@@ -88,7 +88,7 @@
         "16:9": 30.5
       },
       "color": "#38382F",
-      "charW": 0.58,
+      "charW": 0.55,
       "box": "pill",
       "boxColor": "#FAF6EC",
       "upper": false,
@@ -203,7 +203,7 @@
         "16:9": 29.7
       },
       "color": "#FFFFFF",
-      "charW": 0.56,
+      "charW": 0.55,
       "box": "outline",
       "upper": false,
       "y16x9": 0.9

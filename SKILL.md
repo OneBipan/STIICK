@@ -109,8 +109,8 @@ write seconds or frame numbers unless you want to.
 ### Coordinates
 - `x`, `y` are fractions of the frame from the top-left (0..1). Sizes (`w`, `h`, `size`) are in design units:
   **the frame is 1000 units wide** (1778 units high in 9:16, 562 in 16:9).
-- A character's `x, y` is where its **feet** stand. Default scale is 1.75 in 9:16 (about 400 units tall) and
-  1.0 in 16:9 (about 230 units tall).
+- A character's `x, y` is where its **feet** stand. Default scale is 2.0 in 9:16 (about 455 units tall) and
+  1.05 in 16:9 (about 240 units tall).
 - 9:16 safe area: keep important things inside x 0.06-0.88 and y 0.08-0.74. The captions sit at about
   y 0.79; nothing important below y 0.75. In 16:9 keep the bottom 15% for captions.
 - A good 9:16 layout: heading y 0.13-0.18, props/diagram y 0.28-0.55 on the side the character faces,
