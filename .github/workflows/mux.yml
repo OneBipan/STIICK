@@ -1,0 +1,63 @@
+name: mux
+# Final mux: the verified video (video-<project>) + the soundtrack (audio-<project>) -> final-<project>
+# (final.mp4 + contact sheet + loudness report). Video is stream-copied; audio is padded/trimmed to the exact
+# picture length. Remotion writes a silent audio track, so only -map 0:v:0 -map 1:a:0 is used.
+on:
+  workflow_dispatch:
+    inputs:
+      project: { description: "project folder under projects/", default: "milk-shop" }
+      video_run: { description: "run id holding video-<project> (a render or produce run)", required: true }
+      audio_run: { description: "run id holding audio-<project> (an audio or produce run)", required: true }
+  workflow_call:
+    inputs:
+      project: { type: string, default: "milk-shop" }
+      video_run: { type: string, default: "" }
+      audio_run: { type: string, default: "" }
+    outputs:
+      artifact: { value: "${{ jobs.mux.outputs.artifact }}" }
+permissions: { contents: read, actions: read }
+jobs:
+  mux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs: { artifact: "final-${{ steps.info.outputs.name }}" }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: info
+        env: { PROJECT: "${{ inputs.project }}" }
+        run: python3 tools/project.py info "$PROJECT" | tee -a "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-ffmpeg
+      - name: video from another run
+        if: inputs.video_run != ''
+        run: gh run download ${{ inputs.video_run }} -R ${{ github.repository }} -n "video-${{ steps.info.outputs.name }}" -D vid
+      - uses: actions/download-artifact@v4
+        if: inputs.video_run == ''
+        with: { name: "video-${{ steps.info.outputs.name }}", path: vid }
+      - name: audio from another run
+        if: inputs.audio_run != ''
+        run: gh run download ${{ inputs.audio_run }} -R ${{ github.repository }} -n "audio-${{ steps.info.outputs.name }}" -D aud
+      - uses: actions/download-artifact@v4
+        if: inputs.audio_run == ''
+        with: { name: "audio-${{ steps.info.outputs.name }}", path: aud }
+      - name: mux + verify
+        env: { NAME: "${{ steps.info.outputs.name }}" }
+        run: |
+          set -euo pipefail
+          mkdir -p final
+          V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 vid/video.mp4)
+          D=$(ffprobe -v error -select_streams v:0 -show_entries stream=duration -of default=nw=1:nk=1 vid/video.mp4)
+          A=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 aud/mix.wav)
+          echo "video $V frames / $D s, audio $A s"
+          python3 -c "import sys;d=abs(float('$D')-float('$A'));print('audio/video length differ by %.3f s' % d);sys.exit(0)"
+          ffmpeg -v error -y -i vid/video.mp4 -i aud/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -af "apad" -t "$D" -c:a aac -b:a 192k -ar 48000 -movflags +faststart "final/$NAME.mp4"
+          G=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "final/$NAME.mp4")
+          [ "$G" = "$V" ] || { echo "final has $G frames, want $V"; exit 1; }
+          ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,nb_frames,sample_rate -of compact "final/$NAME.mp4"
+          ffmpeg -v error -i "final/$NAME.mp4" -f null - 2>err.txt; [ ! -s err.txt ] || { cat err.txt; exit 1; }
+          ffmpeg -nostats -i "final/$NAME.mp4" -map 0:a -af ebur128=peak=true -f null - 2>&1 | grep -A8 "Summary" | tee final/loudness.txt
+          cp vid/contact_sheet.png vid/info.json final/ 2>/dev/null || true
+          cp aud/cues.md aud/words.json aud/fit.json final/ 2>/dev/null || true
+          echo "### final $NAME.mp4: $G frames, $(du -h final/$NAME.mp4 | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: "final-${{ steps.info.outputs.name }}", path: final/, retention-days: 30 }

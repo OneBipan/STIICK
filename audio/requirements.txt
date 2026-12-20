@@ -1,0 +1,6 @@
+# CI audio pipeline (audio.yml): narration, word timings, procedural music/SFX and the mix
+kokoro>=0.9.4
+soundfile
+scipy
+numpy
+faster-whisper

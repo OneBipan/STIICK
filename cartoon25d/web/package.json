@@ -1,0 +1,9 @@
+{
+  "name": "blender-shorts-quick-draw",
+  "private": true,
+  "description": "The quick draw of the blender-shorts skill: three.js in a headless browser.",
+  "type": "module",
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}

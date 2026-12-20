@@ -1,0 +1,56 @@
+name: produce
+# End to end: plan -> parallel render (up to 20 machines) -> soundtrack -> mux -> final-<project>.
+# Stickman (Code Engine B) projects already render with narration, captions, SFX and music, so their
+# video is copied straight to final-<project>.
+on:
+  workflow_dispatch:
+    inputs:
+      project: { description: "project folder under projects/", default: "milk-shop" }
+      jobs: { description: "parallel render machines, 1-20", default: "20" }
+      scale: { description: "remotion: 1 = 1080x1920, 1.3333 = 1440x2560 (2K), 0.5 = draft", default: "1" }
+      preset: { description: "cartoon25d: x264 preset of the parts", default: "medium" }
+      voice: { description: "override the kokoro voice (blank = video.json)", default: "" }
+      mood: { description: "override the music mood: bright | calm | tense | march | none", default: "" }
+      kind: { description: "stickman: preview (<= 60 s) or film (needs restore_run with an approval)", default: "" }
+      seconds: { description: "stickman preview length (blank = video.json)", default: "" }
+      restore_run: { description: "stickman: run id with stickman-output-<project> (approved preview) for a film render", default: "" }
+permissions: { contents: read, actions: read }
+jobs:
+  render:
+    uses: ./.github/workflows/render.yml
+    with:
+      project: "${{ inputs.project }}"
+      jobs: "${{ inputs.jobs }}"
+      scale: "${{ inputs.scale }}"
+      preset: "${{ inputs.preset }}"
+      kind: "${{ inputs.kind }}"
+      seconds: "${{ inputs.seconds }}"
+      restore_run: "${{ inputs.restore_run }}"
+  audio:
+    needs: render
+    if: needs.render.outputs.engine != 'stickman'
+    uses: ./.github/workflows/audio.yml
+    with:
+      project: "${{ inputs.project }}"
+      frames: "${{ needs.render.outputs.frames }}"
+      fps: "${{ needs.render.outputs.fps }}"
+      voice: "${{ inputs.voice }}"
+      mood: "${{ inputs.mood }}"
+  mux:
+    needs: [render, audio]
+    if: needs.render.outputs.engine != 'stickman'
+    uses: ./.github/workflows/mux.yml
+    with:
+      project: "${{ inputs.project }}"
+  stickman-final:
+    needs: render
+    if: needs.render.outputs.engine == 'stickman'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: "${{ needs.render.outputs.artifact }}", path: final }
+      - run: |
+          N="${{ needs.render.outputs.name }}"; mv final/video.mp4 "final/$N.mp4"; ls -la final
+          echo "### final $N.mp4 (stickman Code Engine B, audio built in)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: "final-${{ needs.render.outputs.name }}", path: final/, retention-days: 30 }

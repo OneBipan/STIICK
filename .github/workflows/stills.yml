@@ -1,0 +1,54 @@
+name: stills
+# Look-check stills for any project before a full render. Artifact: stills-<project> (images + stills_sheet.png).
+on:
+  workflow_dispatch:
+    inputs:
+      project: { description: "project folder under projects/", default: "milk-shop" }
+      at: { description: "remotion: frame numbers; cartoon25d / stickman: seconds (comma list; blank = video.json 'stills')", default: "" }
+      scale: { description: "remotion: still scale (0.5 = 540x960 preview; 1 = 1080x1920)", default: "0.5" }
+      target: { description: "override: composition id / scene file / project.json", default: "" }
+  workflow_call:
+    inputs:
+      project: { type: string, default: "milk-shop" }
+      at: { type: string, default: "" }
+      scale: { type: string, default: "0.5" }
+      target: { type: string, default: "" }
+permissions: { contents: read }
+env:
+  CHROME_EXTRA: "--no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader --use-gl=angle"
+  GL: swangle
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - id: info
+        env: { PROJECT: "${{ inputs.project }}" }
+        run: python3 tools/project.py info "$PROJECT" | tee -a "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: ./.github/actions/setup-engine
+        with: { engine: "${{ steps.info.outputs.engine }}", assets: "${{ steps.info.outputs.assets }}" }
+      - name: render stills
+        env:
+          ENGINE: "${{ steps.info.outputs.engine }}"
+          TARGET: "${{ inputs.target || steps.info.outputs.target }}"
+          ENTRY: "${{ steps.info.outputs.entry }}"
+          AT: "${{ inputs.at || steps.info.outputs.stills }}"
+          SCALE: "${{ inputs.scale }}"
+        run: |
+          set -euo pipefail
+          mkdir -p out; S=$(date +%s)
+          case "$ENGINE" in
+            remotion) node scripts/ci-stills.mjs --entry "$ENTRY" --comp "$TARGET" --frames "$AT" --scale "$SCALE" --prefix out/frame_ 2>&1 | { grep --line-buffered -v "404" || true; } ;;
+            cartoon25d) node cartoon25d/cartoon/make.mjs "$TARGET" out/still.png --at "$AT" ;;
+            stickman) node tools/stickman/stills.mjs "$TARGET" --at "$AT" --out out ;;
+          esac
+          echo "stills took $(( $(date +%s) - S )) s"
+          ls -la out
+          N=$(ls out | wc -l); [ "$N" -gt 0 ] || { echo "no stills written"; exit 1; }
+          C=$(( N < 5 ? N : 5 )); R=$(( (N + C - 1) / C ))
+          ffmpeg -v error -y -pattern_type glob -i 'out/*.[pj][np]g' -vf "scale=360:-1,tile=${C}x${R}:padding=6:margin=10:color=white" -frames:v 1 out/stills_sheet.png
+          echo "### stills: $N images of $TARGET at $AT" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: "stills-${{ steps.info.outputs.name }}", path: out/, retention-days: 7 }

@@ -1,0 +1,243 @@
+name: render
+# Parallel video render for any project: plan counts the frames, up to 20 machines each render one frame range
+# (Remotion / cartoon25d) or one share of shots (stickman Code Engine B), join stitches, verifies every frame count,
+# re-times and makes a contact sheet. Artifact: video-<project> (video.mp4 + contact_sheet.png + info.json).
+on:
+  workflow_dispatch:
+    inputs:
+      project: { description: "project folder under projects/ (bridge, bridge-cartoon, milk-shop, stickman-b1-demo, ...)", default: "milk-shop" }
+      jobs: { description: "parallel machines, 1-20", default: "20" }
+      only: { description: "comma list of part indexes to render (blank = all); combine with reuse_run", default: "" }
+      reuse_run: { description: "earlier render run id whose parts fill in the parts not rendered here (later run wins)", default: "" }
+      scale: { description: "remotion: output scale (1 = 1080x1920, 1.3333 = 1440x2560, 0.5 = draft)", default: "1" }
+      conc: { description: "remotion: browser tabs per machine", default: "4" }
+      preset: { description: "cartoon25d: x264 preset of the parts", default: "medium" }
+      kind: { description: "stickman: preview (<= 60 s, no approval) or film (needs an approval restored via restore_run)", default: "" }
+      seconds: { description: "stickman preview length in seconds (blank = video.json)", default: "" }
+      restore_run: { description: "stickman: run id whose stickman-output-<project> artifact (preview + approval) is restored first", default: "" }
+  workflow_call:
+    inputs:
+      project: { type: string, default: "milk-shop" }
+      jobs: { type: string, default: "20" }
+      only: { type: string, default: "" }
+      reuse_run: { type: string, default: "" }
+      target: { type: string, default: "" }
+      scale: { type: string, default: "1" }
+      crf: { type: string, default: "18" }
+      conc: { type: string, default: "4" }
+      preset: { type: string, default: "medium" }
+      kind: { type: string, default: "" }
+      seconds: { type: string, default: "" }
+      restore_run: { type: string, default: "" }
+    outputs:
+      name: { value: "${{ jobs.plan.outputs.name }}" }
+      engine: { value: "${{ jobs.plan.outputs.engine }}" }
+      frames: { value: "${{ jobs.plan.outputs.frames }}" }
+      fps: { value: "${{ jobs.plan.outputs.fps }}" }
+      seconds: { value: "${{ jobs.plan.outputs.duration }}" }
+      artifact: { value: "video-${{ jobs.plan.outputs.name }}" }
+permissions: { contents: read, actions: read }
+env:
+  CHROME_EXTRA: "--no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader --use-gl=angle"
+  GL: swangle
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      name: "${{ steps.info.outputs.name }}"
+      engine: "${{ steps.info.outputs.engine }}"
+      target: "${{ steps.info.outputs.target }}"
+      entry: "${{ steps.info.outputs.entry }}"
+      assets: "${{ steps.info.outputs.assets }}"
+      kind: "${{ steps.count.outputs.kind }}"
+      seconds: "${{ steps.count.outputs.seconds }}"
+      frames: "${{ steps.count.outputs.frames }}"
+      fps: "${{ steps.count.outputs.fps }}"
+      jobs: "${{ steps.count.outputs.jobs }}"
+      idx: "${{ steps.count.outputs.idx }}"
+      duration: "${{ steps.count.outputs.duration }}"
+    steps:
+      - uses: actions/checkout@v4
+      - id: info
+        name: read projects/<project>/video.json
+        env: { PROJECT: "${{ inputs.project }}", TARGET: "${{ inputs.target }}" }
+        run: |
+          set -euo pipefail
+          python3 tools/project.py info "$PROJECT" | tee /tmp/info
+          [ -z "$TARGET" ] || { grep -v '^target=' /tmp/info > /tmp/i2; echo "target=$TARGET" >> /tmp/i2; mv /tmp/i2 /tmp/info; }
+          cat /tmp/info >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: ./.github/actions/setup-engine
+        with: { engine: "${{ steps.info.outputs.engine }}", assets: "${{ steps.info.outputs.assets }}" }
+      - id: count
+        name: count frames and split them
+        env:
+          ENGINE: "${{ steps.info.outputs.engine }}"
+          TARGET: "${{ inputs.target || steps.info.outputs.target }}"
+          ENTRY: "${{ steps.info.outputs.entry }}"
+          KIND: "${{ inputs.kind || steps.info.outputs.kind }}"
+          SECONDS_IN: "${{ inputs.seconds || steps.info.outputs.seconds }}"
+          JOBS: "${{ inputs.jobs }}"
+          ONLY: "${{ inputs.only }}"
+        run: |
+          set -euo pipefail
+          S=$(date +%s)
+          case "$ENGINE" in
+            remotion)
+              node scripts/remotion-info.mjs --entry "$ENTRY" --comp "$TARGET" --out /tmp/info.json
+              N=$(python3 -c "import json;print(json.load(open('/tmp/info.json'))['frames'])"); FPS=$(python3 -c "import json;print(json.load(open('/tmp/info.json'))['fps'])") ;;
+            cartoon25d)
+              FRAMES_FILE=/tmp/n node cartoon25d/cartoon/make.mjs "$TARGET" /tmp/probe/probe.png --at 0
+              read N FPS < <(cat /tmp/n; echo) ;;
+            stickman)
+              node tools/stickman/shard.mjs plan "$TARGET" --kind "$KIND" --seconds "$SECONDS_IN" --jobs "$JOBS" > /tmp/plan.json
+              python3 -c "import json;d=json.load(open('/tmp/plan.json'));print(d['style'],d['shots'],'shots',d['frames'],'frames, load per machine',d['load'])"
+              N=$(python3 -c "import json;print(json.load(open('/tmp/plan.json'))['frames'])"); FPS=$(python3 -c "import json;print(json.load(open('/tmp/plan.json'))['fps'])")
+              JOBS=$(python3 -c "import json;print(json.load(open('/tmp/plan.json'))['jobs'])") ;;
+          esac
+          J=$(python3 -c "print(max(1, min(20, int('$JOBS'), int('$N'))))")
+          IDX=$(python3 -c "o='$ONLY';print([int(x) for x in o.split(',') if x.strip()] if o.strip() else list(range($J)))")
+          DUR=$(python3 -c "print(round($N/float($FPS), 4))")
+          { echo "frames=$N"; echo "fps=$FPS"; echo "jobs=$J"; echo "idx=$IDX"; echo "kind=$KIND"; echo "seconds=$SECONDS_IN"; echo "duration=$DUR"; } >> "$GITHUB_OUTPUT"
+          echo "### plan: $ENGINE $TARGET: $N frames at $FPS fps ($DUR s) on $J machines, parts $IDX ($(( $(date +%s) - S )) s)" | tee -a "$GITHUB_STEP_SUMMARY"
+  part:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: { i: "${{ fromJson(needs.plan.outputs.idx) }}" }
+    env:
+      ENGINE: "${{ needs.plan.outputs.engine }}"
+      TARGET: "${{ needs.plan.outputs.target }}"
+      ENTRY: "${{ needs.plan.outputs.entry }}"
+      N: "${{ needs.plan.outputs.frames }}"
+      J: "${{ needs.plan.outputs.jobs }}"
+      I: "${{ matrix.i }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: ./.github/actions/setup-engine
+        with: { engine: "${{ needs.plan.outputs.engine }}", assets: "${{ needs.plan.outputs.assets }}" }
+      - name: render this part
+        env: { CONC: "${{ inputs.conc }}", X264_PRESET: "${{ inputs.preset }}", SCALE: "${{ inputs.scale }}", CRF: "${{ inputs.crf || '18' }}",
+               KIND: "${{ needs.plan.outputs.kind }}", SECONDS_IN: "${{ needs.plan.outputs.seconds }}" }
+        run: |
+          set -euo pipefail
+          mkdir -p out; S=$(date +%s)
+          A=$(( I * N / J )); B=$(( (I + 1) * N / J - 1 )); P=out/part_$(printf %02d $I).mp4
+          case "$ENGINE" in
+            remotion)
+              echo "frames $A-$B of $N"
+              node scripts/ci-render.mjs --entry "$ENTRY" --comp "$TARGET" --out $P --scale "$SCALE" --crf "$CRF" --from $A --to $B 2>&1 | { grep --line-buffered -v "404" || true; } ;;
+            cartoon25d)
+              echo "frames $A-$B of $N"
+              node cartoon25d/cartoon/make.mjs "$TARGET" $P --frames $A-$B ;;
+            stickman)
+              node tools/stickman/shard.mjs render "$TARGET" --kind "$KIND" --seconds "$SECONDS_IN" --jobs "$J" --index "$I"
+              cp "$(dirname "$TARGET")"/output/cache/*.mp4 out/ ;;
+          esac
+          echo "part $I took $(( $(date +%s) - S )) s"
+          if [ "$ENGINE" != stickman ]; then
+            [ -s "$P" ] || { echo "no output for part $I"; exit 1; }
+            GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 $P)
+            [ "$GOT" = "$((B - A + 1))" ] || { echo "part $I has $GOT frames, want $((B - A + 1)) ($A-$B)"; exit 1; }
+            echo "part $I ok: $GOT frames ($A-$B)"
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.i }}", path: out/, retention-days: 3 }
+  join:
+    needs: [plan, part]
+    if: "!cancelled() && needs.plan.result == 'success'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ENGINE: "${{ needs.plan.outputs.engine }}"
+      TARGET: "${{ needs.plan.outputs.target }}"
+      NAME: "${{ needs.plan.outputs.name }}"
+      N: "${{ needs.plan.outputs.frames }}"
+      FPS: "${{ needs.plan.outputs.fps }}"
+      J: "${{ needs.plan.outputs.jobs }}"
+      KIND: "${{ needs.plan.outputs.kind }}"
+      SECONDS_IN: "${{ needs.plan.outputs.seconds }}"
+      GH_TOKEN: "${{ github.token }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-ffmpeg
+      - name: parts from an earlier run (optional; this run's parts win)
+        if: inputs.reuse_run != ''
+        run: |
+          set -euo pipefail
+          gh run download ${{ inputs.reuse_run }} -R ${{ github.repository }} -p 'part-*' -D old
+          mkdir -p parts && cp old/*/*.mp4 parts/ && ls parts
+      - uses: actions/download-artifact@v4
+        with: { pattern: "part-*", path: parts, merge-multiple: true }
+      - name: stitch, verify and re-time (frame-range engines)
+        if: needs.plan.outputs.engine != 'stickman'
+        run: |
+          set -euo pipefail
+          : > list.txt; SUM=0
+          for I in $(seq 0 $((J-1))); do
+            F=parts/part_$(printf %02d $I).mp4; A=$(( I * N / J )); B=$(( (I + 1) * N / J - 1 )); WANT=$((B-A+1))
+            [ -s "$F" ] || { echo "missing $F (frames $A-$B): rerun with only=$I and reuse_run=<this run>"; exit 1; }
+            GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 $F)
+            ffmpeg -v error -i $F -f null - 2>err.txt; [ ! -s err.txt ] || { echo "decode errors in $F"; cat err.txt; exit 1; }
+            [ "$GOT" = "$WANT" ] || { echo "$F has $GOT frames, want $WANT ($A-$B)"; exit 1; }
+            echo "$F ok $A-$B $GOT"; SUM=$((SUM+GOT)); echo "file '$F'" >> list.txt
+          done
+          [ "$SUM" = "$N" ] || { echo "parts sum to $SUM frames, want $N"; exit 1; }
+          mkdir -p final
+          # concat-copy leaves timestamp gaps at the joins, so every frame is re-timed to N/fps once
+          ffmpeg -v error -f concat -safe 0 -i list.txt -an -vf "setpts=N/($FPS*TB)" -r $FPS -fps_mode cfr -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -movflags +faststart final/video.mp4
+      - name: assemble with the B runtime (stickman; every shot should be a cache hit)
+        if: needs.plan.outputs.engine == 'stickman'
+        uses: ./.github/actions/setup-engine
+        with: { engine: stickman, assets: "${{ needs.plan.outputs.assets }}" }
+      - name: restore an earlier stickman output (preview + approval)
+        if: needs.plan.outputs.engine == 'stickman' && inputs.restore_run != ''
+        run: |
+          set -euo pipefail
+          OUT="$(dirname "$TARGET")/output"; mkdir -p "$OUT"
+          gh run download ${{ inputs.restore_run }} -R ${{ github.repository }} -n "stickman-output-$NAME" -D "$OUT"
+          ls -la "$OUT"
+      - name: stickman assemble
+        if: needs.plan.outputs.engine == 'stickman'
+        run: |
+          set -euo pipefail
+          OUT="$(dirname "$TARGET")/output"; mkdir -p "$OUT/cache"; cp parts/*.mp4 "$OUT/cache/"
+          PROJ="$(realpath "$TARGET")"
+          if [ "$KIND" = film ]; then node skills/directing-stickman-videos/scripts/autopilot.mjs render "$PROJ" --replace > run.log
+          else node skills/directing-stickman-videos/scripts/autopilot.mjs preview "$PROJ" --seconds "$SECONDS_IN" --replace > run.log; fi
+          R="$OUT/$( [ "$KIND" = film ] && echo film || echo preview )"
+          python3 - "$R-report.json" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print(f"shots {d['shot_count']}, cache hits {d['cache_hits']}, frames {d['frames']}, {d['duration']:.2f} s, decode {d['full_decode']}")
+          if d['cache_hits'] != d['shot_count']:
+              print(f"::warning::only {d['cache_hits']}/{d['shot_count']} shots came from the parallel parts; the join rendered the rest itself")
+          PY
+          mkdir -p final
+          cp "$R.mp4" final/video.mp4; cp "$R.srt" "$R.vtt" "$R-report.json" final/ ; cp "$R-contact-sheet.png" final/b_contact_sheet.png
+      - name: verify, contact sheet, info
+        run: |
+          set -euo pipefail
+          V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 final/video.mp4)
+          [ "$V" = "$N" ] || { echo "final video has $V frames, want $N"; exit 1; }
+          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,nb_frames -of compact final/video.mp4
+          D=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 final/video.mp4)
+          read T C R F < <(python3 -c "import math;d=float('$D');t=min(72,max(8,math.ceil(d)));print(t,8,math.ceil(t/8),t/d)")
+          ffmpeg -v error -y -i final/video.mp4 -vf "fps=$F,scale=270:-1,tile=${C}x${R}:padding=4:margin=8:color=white" -frames:v 1 final/contact_sheet.png
+          W=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 final/video.mp4)
+          printf '{"name":"%s","engine":"%s","target":"%s","frames":%s,"fps":%s,"size":"%s","duration":%s,"run":"%s"}\n' "$NAME" "$ENGINE" "$TARGET" "$N" "$FPS" "$W" "$D" "${{ github.run_id }}" > final/info.json
+          cat final/info.json; echo "### $NAME: $V frames verified, $D s, $W" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: "video-${{ needs.plan.outputs.name }}", path: final/, retention-days: 14 }
+      - name: keep the stickman output folder (needed to approve a preview and render the film)
+        if: needs.plan.outputs.engine == 'stickman'
+        run: |
+          OUT="$(dirname "$TARGET")/output"; mkdir -p keep; cp -r "$OUT"/. keep/; rm -rf keep/cache keep/render.lock
+      - uses: actions/upload-artifact@v4
+        if: needs.plan.outputs.engine == 'stickman'
+        with: { name: "stickman-output-${{ needs.plan.outputs.name }}", path: keep/, retention-days: 30 }

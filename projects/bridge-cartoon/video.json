@@ -1,0 +1,29 @@
+{
+  "name": "bridge-cartoon",
+  "title": "The Bridge That Fell for a Song (2.5D cartoon25d rebuild, same 2025 frames)",
+  "engine": "cartoon25d",
+  "fps": 30,
+  "duration": 67.5,
+  "stills": "3.3,13.3,30,46.7,63.3",
+  "audio": {
+    "mode": "custom",
+    "script": "projects/bridge/script.txt",
+    "voice": "am_michael",
+    "speed": 1.05,
+    "timing": {
+      "anchors_file": "src/videos/bridge/story.ts",
+      "anchors_regex": "\\{ id: \\d+, a: (\\d+), b:",
+      "anchors_unit": "frames",
+      "offset": 0.12
+    },
+    "command": "cd audio && python mix.py",
+    "outputs": [
+      "audio/mix.wav",
+      "audio/stem_voice.wav",
+      "audio/stem_music.wav",
+      "audio/stem_sfx.wav",
+      "audio/cues.md"
+    ]
+  },
+  "scene": "scenes/bridge.js"
+}

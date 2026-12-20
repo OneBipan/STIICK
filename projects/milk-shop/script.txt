@@ -1,0 +1,4 @@
+# Narration for the 6.8 s milk-shop sample. It reads the scene's own burned-in captions
+# (scenes/milk-shop.js: "Ever noticed / the milk / is always / at the / very back?" then "That's / no accident.").
+Ever noticed the milk is always at the very back?
+That's no accident.

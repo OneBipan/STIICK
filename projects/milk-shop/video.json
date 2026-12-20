@@ -1,0 +1,23 @@
+{
+  "name": "milk-shop",
+  "title": "The milk is always at the back (cartoon25d sample, 6.8 s)",
+  "engine": "cartoon25d",
+  "scene": "scenes/milk-shop.js",
+  "fps": 30,
+  "stills": "0.5,2.6,4.2,6",
+  "audio": {
+    "mode": "auto",
+    "script": "projects/milk-shop/script.txt",
+    "voice": "am_michael",
+    "speed": 1.05,
+    "timing": {
+      "anchors": [
+        0.15,
+        3.75
+      ],
+      "offset": 0.0,
+      "tail": 0.3
+    },
+    "cues": "projects/milk-shop/cues.json"
+  }
+}

@@ -1,0 +1,39 @@
+name: setup-engine
+description: "Node + dependencies for one render engine: remotion | cartoon25d | stickman"
+inputs:
+  engine: { description: "remotion | cartoon25d | stickman", required: true }
+  assets: { description: "stickman: asset folders to sparse-fetch from the upstream skill (e.g. 'b1 b2')", default: "b1" }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: "${{ inputs.engine == 'remotion' && 'package-lock.json' || inputs.engine == 'cartoon25d' && 'cartoon25d/web/package-lock.json' || 'skills/directing-stickman-videos/package-lock.json' }}"
+    - if: inputs.engine == 'remotion'
+      shell: bash
+      run: |
+        npm ci --no-audit --no-fund
+        node -e "import('@remotion/renderer').then(m=>m.ensureBrowser())"
+    - if: inputs.engine == 'cartoon25d'
+      shell: bash
+      run: |
+        cd cartoon25d/web && npm ci --no-audit --no-fund
+        echo "CHROME=$(which google-chrome || which chromium || which chromium-browser)" >> "$GITHUB_ENV"
+    - if: inputs.engine == 'stickman'
+      uses: actions/cache@v4
+      with:
+        path: skills/directing-stickman-videos/assets-cache
+        key: "stickman-assets-d0a258a6-${{ inputs.assets }}"
+    - if: inputs.engine == 'stickman'
+      shell: bash
+      env: { ASSETS: "${{ inputs.assets }}" }
+      run: |
+        set -euo pipefail
+        S=skills/directing-stickman-videos
+        mkdir -p $S/assets-cache
+        for f in $ASSETS; do [ -d $S/assets-cache/$f ] && cp -r $S/assets-cache/$f $S/assets/ || true; done
+        bash tools/fetch-stickman-assets.sh "$ASSETS"
+        for f in $ASSETS; do [ -d $S/assets-cache/$f ] || cp -r $S/assets/$f $S/assets-cache/; done
+        cd $S && npm ci --no-audit --no-fund

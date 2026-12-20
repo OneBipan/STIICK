@@ -1,0 +1,19 @@
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+# render / audio outputs (CI artifacts, never committed)
+out/
+final/
+parts/
+voice/
+audio_out/
+audio/_cache/
+audio/mix.wav
+audio/stem_*.wav
+projects/*/output/
+# stickman style assets are fetched at run time (tools/fetch-stickman-assets.sh); only fonts are vendored
+skills/directing-stickman-videos/assets/*
+!skills/directing-stickman-videos/assets/fonts/
+skills/directing-stickman-videos/assets-cache/

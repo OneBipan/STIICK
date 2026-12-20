@@ -1,0 +1,69 @@
+name: audio-mux
+# Phase 1: narration + original score + SFX for the existing Bridge frames. No 3D re-render.
+on:
+  workflow_dispatch:
+    inputs:
+      runs: { description: "render runs holding the parts (later run wins)", default: "49140659709 49155086612" }
+      voice: { description: "kokoro voice", default: "am_michael" }
+      cartoon_run: { description: "optional: a cartoon.yml run id; mux its cartoon-final video instead of the Remotion parts", default: "" }
+permissions: { contents: read, actions: read }
+jobs:
+  mux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
+      - run: pip install -q "kokoro>=0.9.4" soundfile scipy numpy faster-whisper
+      - name: voice
+        env: { VOICE: "${{ inputs.voice }}" }
+        run: python scripts/make_voice.py && python scripts/words.py
+      - name: music + sfx + mix (repo audio code)
+        run: cd audio && python mix.py && ls -la
+      - name: fetch and verify the cartoon video
+        if: inputs.cartoon_run != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          gh run download ${{ inputs.cartoon_run }} -R ${{ github.repository }} -n cartoon-final -D cart
+          V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 cart/cartoon.mp4)
+          [ "$V" = 2025 ] || { echo "cartoon video has $V frames, want 2025"; exit 1; }
+          mkdir -p final
+          ffmpeg -v error -i cart/cartoon.mp4 -i audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -movflags +faststart final/bridge_cartoon.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_type,nb_frames,width,height,sample_rate -of compact final/bridge_cartoon.mp4
+          V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 final/bridge_cartoon.mp4); [ "$V" = 2025 ]
+          ffmpeg -nostats -i final/bridge_cartoon.mp4 -map 0:a -af ebur128 -f null - 2>&1 | grep -A3 "Integrated" | head -4
+          ffmpeg -v error -y -i final/bridge_cartoon.mp4 -vf "fps=1,scale=270:-1,tile=8x9:padding=4:margin=8:color=white" -frames:v 1 final/contact_sheet.png
+          cp voice/words.json voice/fit.json audio/cues.md final/ 2>/dev/null || true
+      - name: fetch and verify video parts
+        if: inputs.cartoon_run == ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          TOTAL=$(grep -oP 'export const TOTAL = \K[0-9]+' src/videos/bridge/story.ts); N=20
+          mkdir -p parts
+          for R in ${{ inputs.runs }}; do gh run download $R -R ${{ github.repository }} -p 'part-*' -D dl_$R; cp dl_$R/*/*.mp4 parts/; done
+          : > list.txt; SUM=0
+          for I in $(seq 0 $((N-1))); do
+            F=parts/part_$(printf %02d $I).mp4; FROM=$(( I * TOTAL / N )); TO=$(( (I + 1) * TOTAL / N - 1 )); WANT=$((TO-FROM+1))
+            GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 $F)
+            ffmpeg -v error -i $F -f null - 2>err.txt; [ ! -s err.txt ] || { echo "decode errors $F"; exit 1; }
+            [ "$GOT" = "$WANT" ] || { echo "$F has $GOT frames, want $WANT ($FROM-$TO)"; exit 1; }
+            echo "$F ok $FROM-$TO $GOT"; SUM=$((SUM+GOT)); echo "file '$F'" >> list.txt
+          done
+          [ "$SUM" = "$TOTAL" ] || { echo "total $SUM != $TOTAL"; exit 1; }
+      - name: stitch + mux
+        if: inputs.cartoon_run == ''
+        run: |
+          set -euo pipefail
+          mkdir -p final
+          # concat-copy leaves timestamp gaps at part joins (68.4 s for 67.5 s of frames), so re-time every frame to N/30 once
+          ffmpeg -v error -f concat -safe 0 -i list.txt -i audio/mix.wav -map 0:v:0 -map 1:a:0 -vf "setpts=N/(30*TB)" -r 30 -fps_mode cfr -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart final/bridge_short.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_type,nb_frames,width,height,sample_rate -of compact final/bridge_short.mp4
+          V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 final/bridge_short.mp4); [ "$V" = 2025 ]
+          ffmpeg -nostats -i final/bridge_short.mp4 -map 0:a -af ebur128 -f null - 2>&1 | grep -A3 "Integrated" | head -4
+          cp voice/words.json voice/fit.json audio/cues.md final/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ inputs.cartoon_run != '' && 'bridge-cartoon-final' || 'bridge-final' }}", path: final/, retention-days: 7 }
