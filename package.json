@@ -1,0 +1,19 @@
+{
+  "name": "animated-shorts",
+  "private": true,
+  "type": "module",
+  "scripts": { "stills": "node scripts/ci-stills.mjs", "render": "node scripts/ci-render.mjs" },
+  "dependencies": {
+    "@react-three/fiber": "8.17.10",
+    "@react-three/postprocessing": "2.16.3",
+    "@remotion/bundler": "4.0.290",
+    "@remotion/renderer": "4.0.290",
+    "@remotion/three": "4.0.290",
+    "postprocessing": "6.36.4",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.290",
+    "three": "0.169.0"
+  },
+  "devDependencies": { "@types/react": "18.3.12", "@types/three": "0.169.0", "typescript": "5.6.3" }
+}

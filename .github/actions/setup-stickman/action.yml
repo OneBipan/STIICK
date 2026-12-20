@@ -1,4 +1,4 @@
-name: setup-engine
+name: setup-stickman
 description: "The upstream stickman Code Engine (B1-B4 runtime) at the pinned commit in upstream.lock.json: sparse fetch (cached) + npm ci of its two dependencies (@napi-rs/canvas, sharp)"
 runs:
   using: composite

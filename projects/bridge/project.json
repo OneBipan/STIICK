@@ -1,0 +1,31 @@
+{
+ "style": "cartoon3d",
+ "engine": "bridge",
+ "title": "The Bridge That Fell for a Song",
+ "about": "Port of upstream's proven example: mromidev/claude-animated-shorts templates/bridge rendered exactly as shipped (world, characters, ink, lens blur, grade, cameras, 2025 frames = 67.5 s) with upstream's own sound code (templates/audio). Only the voice is ours: Kokoro reads upstream's script, each line anchored to its shot start like the original voice.",
+ "facts": [
+  "Broughton Suspension Bridge, Salford, 12 April 1831; 74 men of the 60th Rifle Corps marching four abreast; a badly forged bolt in a stay-chain snapped; one end fell 16-18 ft into the River Irwell, about 2 ft deep there; nobody killed, 20 injured; the British Army then ordered troops to break step on bridges. Source: Wikipedia, Broughton Suspension Bridge (as cited in upstream templates/SCRIPT_example.md)."
+ ],
+ "script": [
+  "Seventy-four soldiers knocked down an iron bridge just by walking across it.",
+  "It's 1831, and the brand new bridge over the river is the pride of the whole town.",
+  "The men are marching home four across, every boot hitting the planks at the exact same moment.",
+  "Halfway over, the bridge starts bouncing under their feet.",
+  "A normal person would slow down, but these guys think it's hilarious.",
+  "Somebody starts whistling a marching tune, and the whole column stomps along to it, a little harder every step.",
+  "The bounce gets bigger, the chains start groaning, and nobody wants to be the one who breaks step.",
+  "Then a single bolt snaps, and the whole end of the bridge drops into the river.",
+  "Luckily, the river was only two feet deep.",
+  "Unluckily, the river was only two feet deep.",
+  "You see, every bridge has a rhythm it naturally likes to sway at.",
+  "Ever pushed a kid on a swing? Each push is tiny, but if they all land at just the right moment, the swing goes higher and higher.",
+  "Seventy-four men stepping together were pushing that bridge like a swing.",
+  "Nobody died, but the army made a rule: never cross a bridge in step.",
+  "So now, the best drilled soldiers in the world cross every bridge like a crowd of tourists."
+ ],
+ "voice": {
+  "voice": "am_michael",
+  "speed": 1.05,
+  "lang": "a"
+ }
+}

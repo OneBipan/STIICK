@@ -1,22 +1,69 @@
 name: preview
-# Quick look without TTS: single frames of a project painted by the upstream engine. TTS projects use estimated
-# timing (word counts, silent track), so word-anchored entrances land roughly where they will. Artifact: stills-<project>.
+# Look check before a full render (recipe step "stills check vs references").
+#   cartoon3d: stills of the staged composition at the given frames (blank = the middle of every shot) at scale 0.5
+#     (540x960, like upstream's look passes) plus side-by-side sheets against upstream reference frames.
+#     timing "estimate" skips TTS (3.7 words/s guess, fast); "voice" makes the real narration first.
+#   stickman: single frames painted by the upstream engine (estimated timing).
+# Artifact: stills-<project>.
 run-name: "preview ${{ inputs.project }}"
 on:
   workflow_dispatch:
     inputs:
-      project: { description: "project folder under projects/", default: "b1-your-channel" }
-      at: { description: "seconds, comma separated; empty = the middle of every shot", default: "" }
+      project: { description: "project folder under projects/", default: "pisa" }
+      at: { description: "cartoon3d: frame numbers; stickman: seconds (comma separated; empty = middle of every shot)", default: "" }
+      scale: { description: "cartoon3d: still scale (0.5 = 540x960, 1 = 1080x1920)", default: "0.5" }
+      timing: { description: "cartoon3d: estimate (no TTS) | voice", default: "estimate" }
 permissions: { contents: read }
 jobs:
-  stills:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { style: "${{ steps.d.outputs.style }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        env: { PROJECT: "${{ inputs.project }}" }
+        run: python3 cartoon/tools/style.py "projects/$PROJECT/project.json" | tee -a "$GITHUB_OUTPUT"
+
+  c3-stills:
+    needs: detect
+    if: needs.detect.outputs.style == 'cartoon3d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { PROJECT: "${{ inputs.project }}", AT: "${{ inputs.at }}", SCALE: "${{ inputs.scale }}", TIMING: "${{ inputs.timing }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-ffmpeg
+      - if: inputs.timing == 'voice'
+        uses: ./.github/actions/setup-voice
+      - uses: ./.github/actions/setup-cartoon
+      - name: prepare, stage, stills, side-by-side
+        run: |
+          set -euo pipefail
+          python3 -c "import PIL" 2>/dev/null || pip install -q pillow numpy
+          if [ "$TIMING" = voice ]; then bash cartoon/tools/prepare.sh "$PROJECT"; else bash cartoon/tools/prepare.sh "$PROJECT" --estimate; fi
+          ENGINE=$(python3 -c "import json;print(json.load(open('build/plan.json'))['engine'])")
+          bash cartoon/tools/stage.sh "$ENGINE" build/story.json
+          [ -n "$AT" ] || AT=$(python3 -c "import json;print(','.join(str((s['a']+s['b'])//2) for s in json.load(open('build/shots.json'))['shots']))")
+          mkdir -p stills; S=$(date +%s)
+          node cartoon/tools/stills.mjs --frames "$AT" --scale "$SCALE" --prefix stills/f_
+          echo "stills took $(( $(date +%s) - S )) s"
+          python3 cartoon/tools/sheets.py stills
+          cp build/timeline.md build/plan.json stills/ 2>/dev/null || true
+          ls -la stills
+      - uses: actions/upload-artifact@v4
+        with: { name: "stills-${{ inputs.project }}", path: stills/, retention-days: 14 }
+
+  sm-stills:
+    needs: detect
+    if: needs.detect.outputs.style == 'stickman'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env: { PROJECT: "${{ inputs.project }}", AT: "${{ inputs.at }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ffmpeg
-      - uses: ./.github/actions/setup-engine
+      - uses: ./.github/actions/setup-stickman
       - name: prepare (estimated timing) and paint stills
         run: |
           set -euo pipefail

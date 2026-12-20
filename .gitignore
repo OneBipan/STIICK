@@ -9,3 +9,7 @@ parts/
 final/
 stills/
 upstream/
+# cartoon3d: staged Remotion sources, Kenney models and the pinned upstream are assembled on the CI machine
+src/
+public/
+upstream-c3/

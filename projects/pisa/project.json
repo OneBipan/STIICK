@@ -1,0 +1,3062 @@
+{
+ "style": "cartoon3d",
+ "engine": "kit",
+ "title": "The Tower That Leaned Before It Was Finished",
+ "facts": [
+  "Construction of the Pisa bell tower began in August 1173 (white marble campanile of Pisa Cathedral, Piazza del Duomo).",
+  "In 1178 the tower began to sink after construction progressed to the second floor: a mere three-metre foundation in weak, unstable subsoil.",
+  "Construction was halted for the better part of a century (wars with Genoa, Lucca and Florence); this let the soil settle, otherwise the tower would almost certainly have toppled.",
+  "In 1272 construction resumed; to compensate for the tilt the engineers built upper floors with one side taller than the other, so the tower is curved.",
+  "1990-2001 stabilisation: 38 cubic metres of soil removed from underneath the raised end reduced the tilt by 45 centimetres; it reopened on 15 December 2001.",
+  "Retaining the tilt was considered important because of its role in promoting Pisa's tourism.",
+  "Source: Wikipedia, Leaning Tower of Pisa (https://en.wikipedia.org/wiki/Leaning_Tower_of_Pisa), read 2026-12-20.",
+  "Analogy (soil consolidation): load squeezes water out of soft clay over time and it gets firmer, like a mattress settling under you."
+ ],
+ "script": [
+  "The most famous tower in Italy started falling over before anyone had even finished building it.",
+  "It's 1173 in Pisa, and the town is putting up a brand new bell tower in shining white marble.",
+  "The builders stack up the first floor, then the second.",
+  "And that's when somebody notices the whole thing is leaning.",
+  "The foundation is only three metres deep, sitting on soft, soggy ground, and one side is sinking.",
+  "Then Pisa goes to war, and the builders put their tools down for almost a hundred years.",
+  "Luckily, that was the best thing that could have happened.",
+  "You see, soft ground gets firmer when you leave a heavy thing on it, like a new mattress slowly settling under you.",
+  "The long break gave the soil time to squeeze tight, so the tower stopped sinking just in time.",
+  "When work restarts, the builders try a clever fix: every new floor is a little taller on the low side.",
+  "So now the tower doesn't just lean, it bends, like a banana.",
+  "In 2001, engineers dug soil out from under the high side and pulled it back by forty-five centimetres.",
+  "But not all the way, because nobody would cross the world to see the Straight Tower of Pisa."
+ ],
+ "voice": {
+  "voice": "am_michael",
+  "speed": 1.08,
+  "lang": "a",
+  "lead": 0.12,
+  "gap": 0.12,
+  "tail": 0.9
+ },
+ "flash": "L2",
+ "world": {
+  "seed": 1173,
+  "paving": [
+   {
+    "disc": [
+     0,
+     0,
+     12.5
+    ],
+    "mat": "cobble"
+   },
+   {
+    "rect": [
+     -2.4,
+     12,
+     2.4,
+     140
+    ],
+    "mat": "cobble"
+   },
+   {
+    "rect": [
+     -140,
+     -2.2,
+     -13,
+     2.2
+    ],
+    "mat": "cobble"
+   }
+  ],
+  "rows": [
+   {
+    "x": -120,
+    "z": -72,
+    "dir": 0,
+    "len": 240,
+    "yaw": 0,
+    "seed": 3
+   },
+   {
+    "x": -78,
+    "z": -60,
+    "dir": 90,
+    "len": 190,
+    "yaw": 90,
+    "seed": 4
+   },
+   {
+    "x": 78,
+    "z": 130,
+    "dir": -90,
+    "len": 190,
+    "yaw": -90,
+    "seed": 5
+   },
+   {
+    "x": -120,
+    "z": 140,
+    "dir": 0,
+    "len": 240,
+    "yaw": 180,
+    "seed": 6
+   }
+  ],
+  "props": [
+   {
+    "kit": "cart",
+    "x": 9.2,
+    "z": 13.5,
+    "h": 1.9,
+    "yaw": 40
+   },
+   {
+    "kit": "lantern",
+    "x": 3.6,
+    "z": 18,
+    "h": 2.8
+   },
+   {
+    "kit": "lantern",
+    "x": -3.6,
+    "z": 30,
+    "h": 2.8
+   },
+   {
+    "kit": "stall-red",
+    "x": -14,
+    "z": 22,
+    "h": 3.2,
+    "yaw": 30
+   },
+   {
+    "kit": "stall-green",
+    "x": 16,
+    "z": 32,
+    "h": 3.2,
+    "yaw": -30
+   }
+  ],
+  "scatter": [
+   {
+    "kinds": [
+     "tree_oak",
+     "tree_default",
+     "tree_detailed",
+     "tree_fat",
+     "tree-high-round",
+     "tree"
+    ],
+    "count": 110,
+    "area": [
+     -150,
+     -150,
+     150,
+     150
+    ],
+    "h": [
+     7,
+     11
+    ],
+    "avoid": [
+     [
+      0,
+      0,
+      34
+     ],
+     [
+      -40,
+      -16,
+      16
+     ],
+     [
+      -4,
+      -44,
+      30
+     ],
+     [
+      0,
+      60,
+      8
+     ]
+    ],
+    "seed": 9
+   },
+   {
+    "kinds": [
+     "plant_bushLarge",
+     "plant_bushDetailed",
+     "plant_bush"
+    ],
+    "count": 26,
+    "area": [
+     -40,
+     14,
+     40,
+     60
+    ],
+    "h": [
+     1.0,
+     1.5
+    ],
+    "avoid": [
+     [
+      0,
+      0,
+      16
+     ],
+     [
+      7,
+      25,
+      4
+     ],
+     [
+      0,
+      30,
+      4
+     ]
+    ],
+    "seed": 12
+   }
+  ],
+  "hills": true,
+  "parts": [
+   {
+    "id": "tower",
+    "shape": "group",
+    "pos": [
+     7.4,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     -3.0
+    ],
+    "keys": [
+     {
+      "at": "L2-0.05",
+      "dur": 0.04,
+      "rot": [
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "at": "L4:leaning",
+      "dur": 0.9,
+      "ease": "out",
+      "rot": [
+       0,
+       0,
+       -2.4
+      ]
+     },
+     {
+      "at": "L5:sinking",
+      "dur": 1.6,
+      "ease": "smooth",
+      "rot": [
+       0,
+       0,
+       -4.2
+      ],
+      "pos": [
+       7.4,
+       -0.55,
+       0
+      ]
+     },
+     {
+      "at": "L10:every",
+      "until": "L11:so",
+      "ease": "lin",
+      "rot": [
+       0,
+       0,
+       -5.2
+      ]
+     },
+     {
+      "at": "L12:pulled",
+      "dur": 1.8,
+      "ease": "smooth",
+      "rot": [
+       0,
+       0,
+       -3.9
+      ]
+     }
+    ]
+   },
+   {
+    "id": "body",
+    "parent": "tower",
+    "shape": "group",
+    "pos": [
+     -7.4,
+     0,
+     0
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "cyl",
+    "size": [
+     7.4,
+     7.7,
+     0.7,
+     56
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "id": "t1",
+    "parent": "body",
+    "shape": "group",
+    "pos": [
+     0,
+     0.7,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0.0
+    ]
+   },
+   {
+    "parent": "t1",
+    "shape": "cyl",
+    "size": [
+     6.4,
+     6.4,
+     8.3,
+     40
+    ],
+    "mat": "cream",
+    "tile": 1.6
+   },
+   {
+    "parent": "t1",
+    "shape": "cyl",
+    "size": [
+     7.199999999999999,
+     7.199999999999999,
+     0.35,
+     48
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t1",
+    "shape": "cyl",
+    "size": [
+     0.2,
+     0.24,
+     7.550000000000001,
+     10
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ],
+    "ring": {
+     "n": 15,
+     "r": 6.85
+    },
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "parent": "t1",
+    "shape": "cyl",
+    "size": [
+     7.25,
+     7.1499999999999995,
+     0.4,
+     48
+    ],
+    "pos": [
+     0,
+     7.9,
+     0
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "id": "t2",
+    "parent": "body",
+    "shape": "group",
+    "pos": [
+     0,
+     9.0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0.0
+    ],
+    "show": [
+     [
+      0,
+      "L2-0.05"
+     ],
+     [
+      "L3:first-0.06",
+      null
+     ]
+    ],
+    "scale": 1,
+    "keys": [
+     {
+      "at": "L3:first-0.06",
+      "dur": 0.03,
+      "scale": [
+       1,
+       0.02,
+       1
+      ]
+     },
+     {
+      "at": "L3:first",
+      "dur": 0.4,
+      "ease": "out",
+      "scale": 1
+     }
+    ]
+   },
+   {
+    "parent": "t2",
+    "shape": "cyl",
+    "size": [
+     6.1,
+     6.1,
+     5.6,
+     40
+    ],
+    "mat": "cream",
+    "tile": 1.6
+   },
+   {
+    "parent": "t2",
+    "shape": "cyl",
+    "size": [
+     7.25,
+     7.25,
+     0.35,
+     48
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t2",
+    "shape": "cyl",
+    "size": [
+     0.2,
+     0.24,
+     4.85,
+     10
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ],
+    "ring": {
+     "n": 24,
+     "r": 6.9
+    },
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "parent": "t2",
+    "shape": "cyl",
+    "size": [
+     7.300000000000001,
+     7.2,
+     0.4,
+     48
+    ],
+    "pos": [
+     0,
+     5.199999999999999,
+     0
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "id": "t3",
+    "parent": "body",
+    "shape": "group",
+    "pos": [
+     0,
+     14.6,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0.0
+    ],
+    "show": [
+     [
+      0,
+      "L2-0.05"
+     ],
+     [
+      "L3:second-0.06",
+      null
+     ]
+    ],
+    "scale": 1,
+    "keys": [
+     {
+      "at": "L3:second-0.06",
+      "dur": 0.03,
+      "scale": [
+       1,
+       0.02,
+       1
+      ]
+     },
+     {
+      "at": "L3:second",
+      "dur": 0.4,
+      "ease": "out",
+      "scale": 1
+     }
+    ]
+   },
+   {
+    "parent": "t3",
+    "shape": "cyl",
+    "size": [
+     6.1,
+     6.1,
+     5.6,
+     40
+    ],
+    "mat": "cream",
+    "tile": 1.6
+   },
+   {
+    "parent": "t3",
+    "shape": "cyl",
+    "size": [
+     7.25,
+     7.25,
+     0.35,
+     48
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t3",
+    "shape": "cyl",
+    "size": [
+     0.2,
+     0.24,
+     4.85,
+     10
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ],
+    "ring": {
+     "n": 24,
+     "r": 6.9
+    },
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "parent": "t3",
+    "shape": "cyl",
+    "size": [
+     7.300000000000001,
+     7.2,
+     0.4,
+     48
+    ],
+    "pos": [
+     0,
+     5.199999999999999,
+     0
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "id": "t4",
+    "parent": "body",
+    "shape": "group",
+    "pos": [
+     0,
+     20.2,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0.6
+    ],
+    "show": [
+     "L10:every-0.02",
+     null
+    ],
+    "scale": [
+     1,
+     0.02,
+     1
+    ],
+    "keys": [
+     {
+      "at": "L10:every",
+      "dur": 0.4,
+      "ease": "out",
+      "scale": 1
+     }
+    ]
+   },
+   {
+    "parent": "t4",
+    "shape": "cyl",
+    "size": [
+     6.1,
+     6.1,
+     5.6,
+     40
+    ],
+    "mat": "cream",
+    "tile": 1.6
+   },
+   {
+    "parent": "t4",
+    "shape": "cyl",
+    "size": [
+     7.25,
+     7.25,
+     0.35,
+     48
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t4",
+    "shape": "cyl",
+    "size": [
+     0.2,
+     0.24,
+     4.85,
+     10
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ],
+    "ring": {
+     "n": 24,
+     "r": 6.9
+    },
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "parent": "t4",
+    "shape": "cyl",
+    "size": [
+     7.300000000000001,
+     7.2,
+     0.4,
+     48
+    ],
+    "pos": [
+     0,
+     5.199999999999999,
+     0
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "id": "t5",
+    "parent": "body",
+    "shape": "group",
+    "pos": [
+     0,
+     25.799999999999997,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     1.0
+    ],
+    "show": [
+     "L10:new-0.02",
+     null
+    ],
+    "scale": [
+     1,
+     0.02,
+     1
+    ],
+    "keys": [
+     {
+      "at": "L10:new",
+      "dur": 0.4,
+      "ease": "out",
+      "scale": 1
+     }
+    ]
+   },
+   {
+    "parent": "t5",
+    "shape": "cyl",
+    "size": [
+     6.1,
+     6.1,
+     5.6,
+     40
+    ],
+    "mat": "cream",
+    "tile": 1.6
+   },
+   {
+    "parent": "t5",
+    "shape": "cyl",
+    "size": [
+     7.25,
+     7.25,
+     0.35,
+     48
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t5",
+    "shape": "cyl",
+    "size": [
+     0.2,
+     0.24,
+     4.85,
+     10
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ],
+    "ring": {
+     "n": 24,
+     "r": 6.9
+    },
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "parent": "t5",
+    "shape": "cyl",
+    "size": [
+     7.300000000000001,
+     7.2,
+     0.4,
+     48
+    ],
+    "pos": [
+     0,
+     5.199999999999999,
+     0
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "id": "t6",
+    "parent": "body",
+    "shape": "group",
+    "pos": [
+     0,
+     31.4,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     1.4
+    ],
+    "show": [
+     "L10:floor-0.02",
+     null
+    ],
+    "scale": [
+     1,
+     0.02,
+     1
+    ],
+    "keys": [
+     {
+      "at": "L10:floor",
+      "dur": 0.4,
+      "ease": "out",
+      "scale": 1
+     }
+    ]
+   },
+   {
+    "parent": "t6",
+    "shape": "cyl",
+    "size": [
+     6.1,
+     6.1,
+     5.6,
+     40
+    ],
+    "mat": "cream",
+    "tile": 1.6
+   },
+   {
+    "parent": "t6",
+    "shape": "cyl",
+    "size": [
+     7.25,
+     7.25,
+     0.35,
+     48
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t6",
+    "shape": "cyl",
+    "size": [
+     0.2,
+     0.24,
+     4.85,
+     10
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ],
+    "ring": {
+     "n": 24,
+     "r": 6.9
+    },
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "parent": "t6",
+    "shape": "cyl",
+    "size": [
+     7.300000000000001,
+     7.2,
+     0.4,
+     48
+    ],
+    "pos": [
+     0,
+     5.199999999999999,
+     0
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "id": "t7",
+    "parent": "body",
+    "shape": "group",
+    "pos": [
+     0,
+     37.0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     1.8
+    ],
+    "show": [
+     "L10:little-0.02",
+     null
+    ],
+    "scale": [
+     1,
+     0.02,
+     1
+    ],
+    "keys": [
+     {
+      "at": "L10:little",
+      "dur": 0.4,
+      "ease": "out",
+      "scale": 1
+     }
+    ]
+   },
+   {
+    "parent": "t7",
+    "shape": "cyl",
+    "size": [
+     6.1,
+     6.1,
+     5.6,
+     40
+    ],
+    "mat": "cream",
+    "tile": 1.6
+   },
+   {
+    "parent": "t7",
+    "shape": "cyl",
+    "size": [
+     7.25,
+     7.25,
+     0.35,
+     48
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t7",
+    "shape": "cyl",
+    "size": [
+     0.2,
+     0.24,
+     4.85,
+     10
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ],
+    "ring": {
+     "n": 24,
+     "r": 6.9
+    },
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "parent": "t7",
+    "shape": "cyl",
+    "size": [
+     7.300000000000001,
+     7.2,
+     0.4,
+     48
+    ],
+    "pos": [
+     0,
+     5.199999999999999,
+     0
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "id": "t8",
+    "parent": "body",
+    "shape": "group",
+    "pos": [
+     0,
+     42.599999999999994,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     2.2
+    ],
+    "show": [
+     "L10:low-0.02",
+     null
+    ],
+    "scale": [
+     1,
+     0.02,
+     1
+    ],
+    "keys": [
+     {
+      "at": "L10:low",
+      "dur": 0.4,
+      "ease": "out",
+      "scale": 1
+     }
+    ]
+   },
+   {
+    "parent": "t8",
+    "shape": "cyl",
+    "size": [
+     4.6,
+     4.6,
+     5.2,
+     40
+    ],
+    "mat": "cream",
+    "tile": 1.6
+   },
+   {
+    "parent": "t8",
+    "shape": "cyl",
+    "size": [
+     5.55,
+     5.55,
+     0.35,
+     48
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t8",
+    "shape": "cyl",
+    "size": [
+     0.22,
+     0.24,
+     4.45,
+     10
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ],
+    "ring": {
+     "n": 12,
+     "r": 5.2
+    },
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "parent": "t8",
+    "shape": "cyl",
+    "size": [
+     5.6000000000000005,
+     5.5,
+     0.4,
+     48
+    ],
+    "pos": [
+     0,
+     4.8,
+     0
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "parent": "t8",
+    "shape": "dome",
+    "size": [
+     3.6799999999999997
+    ],
+    "pos": [
+     0,
+     5.2,
+     0
+    ],
+    "scale": [
+     1,
+     0.42,
+     1
+    ],
+    "mat": "slate:#8f97a8",
+    "tile": 2
+   },
+   {
+    "parent": "body",
+    "shape": "cyl",
+    "size": [
+     0.09,
+     0.09,
+     21.5,
+     6
+    ],
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "ring": {
+     "n": 14,
+     "r": 8.3,
+     "a0": 8
+    },
+    "mat": "wood",
+    "show": [
+     [
+      0,
+      "L6:down"
+     ]
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     8.3,
+     0.1
+    ],
+    "pos": [
+     0,
+     4.5,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     [
+      0,
+      "L6:down"
+     ]
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     8.3,
+     0.1
+    ],
+    "pos": [
+     0,
+     9.5,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     [
+      0,
+      "L6:down"
+     ]
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     8.3,
+     0.1
+    ],
+    "pos": [
+     0,
+     14.8,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     [
+      0,
+      "L6:down"
+     ]
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     8.3,
+     0.1
+    ],
+    "pos": [
+     0,
+     20.2,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     [
+      0,
+      "L6:down"
+     ]
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "cyl",
+    "size": [
+     0.09,
+     0.09,
+     29,
+     6
+    ],
+    "pos": [
+     0,
+     20,
+     0
+    ],
+    "ring": {
+     "n": 14,
+     "r": 7.9,
+     "a0": 8
+    },
+    "mat": "wood",
+    "show": [
+     "L10",
+     "L11"
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     7.9,
+     0.1
+    ],
+    "pos": [
+     0,
+     25,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     "L10",
+     "L11"
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     7.9,
+     0.1
+    ],
+    "pos": [
+     0,
+     30.5,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     "L10",
+     "L11"
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     7.9,
+     0.1
+    ],
+    "pos": [
+     0,
+     36,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     "L10",
+     "L11"
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     7.9,
+     0.1
+    ],
+    "pos": [
+     0,
+     41.5,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     "L10",
+     "L11"
+    ]
+   },
+   {
+    "parent": "body",
+    "shape": "torus",
+    "size": [
+     7.9,
+     0.1
+    ],
+    "pos": [
+     0,
+     47,
+     0
+    ],
+    "mat": "wood",
+    "show": [
+     "L10",
+     "L11"
+    ]
+   },
+   {
+    "shape": "disc",
+    "size": [
+     7.5
+    ],
+    "pos": [
+     8.0,
+     0.025,
+     0.5
+    ],
+    "mat": "mud",
+    "show": [
+     "L5:soft",
+     "L9:tight+0.4"
+    ],
+    "cast": false
+   },
+   {
+    "shape": "disc",
+    "size": [
+     7.5
+    ],
+    "pos": [
+     8.0,
+     0.025,
+     0.5
+    ],
+    "mat": "dirt",
+    "show": [
+     "L9:tight+0.4",
+     null
+    ],
+    "cast": false
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.1,
+     0.55,
+     0.7
+    ],
+    "pos": [
+     -3.6,
+     0,
+     11.6
+    ],
+    "rot": [
+     0,
+     10,
+     0
+    ],
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.1,
+     0.55,
+     0.7
+    ],
+    "pos": [
+     -4.6,
+     0,
+     10.4
+    ],
+    "rot": [
+     0,
+     -20,
+     0
+    ],
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.1,
+     0.55,
+     0.7
+    ],
+    "pos": [
+     -4.1,
+     0,
+     11.0
+    ],
+    "rot": [
+     0,
+     35,
+     0
+    ],
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.1,
+     0.55,
+     0.7
+    ],
+    "pos": [
+     6.9,
+     0,
+     12.2
+    ],
+    "rot": [
+     0,
+     5,
+     0
+    ],
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.0,
+     0.5,
+     0.65
+    ],
+    "pos": [
+     -4.1,
+     0.55,
+     11.0
+    ],
+    "rot": [
+     0,
+     5,
+     0
+    ],
+    "mat": "marble",
+    "tile": 1
+   },
+   {
+    "shape": "cyl",
+    "size": [
+     9.5,
+     9.5,
+     13,
+     48
+    ],
+    "pos": [
+     -40,
+     0,
+     -16
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "shape": "cyl",
+    "size": [
+     10.2,
+     10.2,
+     0.6,
+     48
+    ],
+    "pos": [
+     -40,
+     12.6,
+     -16
+    ],
+    "mat": "cream"
+   },
+   {
+    "shape": "dome",
+    "size": [
+     9.3
+    ],
+    "pos": [
+     -40,
+     13,
+     -16
+    ],
+    "scale": [
+     1,
+     0.72,
+     1
+    ],
+    "mat": "slate:#9aa1b0",
+    "tile": 2
+   },
+   {
+    "shape": "cyl",
+    "size": [
+     1.3,
+     1.5,
+     3.2,
+     16
+    ],
+    "pos": [
+     -40,
+     19.6,
+     -16
+    ],
+    "mat": "marble"
+   },
+   {
+    "shape": "box",
+    "size": [
+     44,
+     17,
+     16
+    ],
+    "pos": [
+     -4,
+     0,
+     -44
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "shape": "box",
+    "size": [
+     44.6,
+     11.6,
+     11.6
+    ],
+    "pos": [
+     -4,
+     12.2,
+     -44
+    ],
+    "rot": [
+     45,
+     0,
+     0
+    ],
+    "mat": "roof:#c9775a",
+    "tile": 2
+   },
+   {
+    "shape": "box",
+    "size": [
+     14,
+     26,
+     14
+    ],
+    "pos": [
+     20,
+     0,
+     -44
+    ],
+    "mat": "marble",
+    "tile": 2
+   },
+   {
+    "shape": "dome",
+    "size": [
+     6.8
+    ],
+    "pos": [
+     20,
+     26,
+     -44
+    ],
+    "scale": [
+     1,
+     0.8,
+     1
+    ],
+    "mat": "slate:#9aa1b0"
+   },
+   {
+    "shape": "box",
+    "size": [
+     2.3,
+     0.32,
+     1.35
+    ],
+    "pos": [
+     7.0,
+     0,
+     25.0
+    ],
+    "mat": "wood",
+    "tile": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.12,
+     1.1,
+     1.35
+    ],
+    "pos": [
+     5.83,
+     0,
+     25.0
+    ],
+    "mat": "wood",
+    "tile": 1
+   },
+   {
+    "id": "mattress",
+    "shape": "box",
+    "size": [
+     2.15,
+     0.3,
+     1.25
+    ],
+    "pos": [
+     7.05,
+     0.32,
+     25.0
+    ],
+    "mat": "paint:#f2ead8",
+    "keys": [
+     {
+      "at": "L8:mattress",
+      "until": "L8:under",
+      "ease": "out",
+      "scale": [
+       1,
+       0.45,
+       1
+      ]
+     }
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.45,
+     0.16,
+     0.9
+    ],
+    "pos": [
+     6.2,
+     0.62,
+     25.0
+    ],
+    "mat": "paint:#ffffff"
+   },
+   {
+    "shape": "sphere",
+    "size": [
+     1
+    ],
+    "pos": [
+     -11.5,
+     -0.2,
+     3.0
+    ],
+    "scale": [
+     0.6,
+     0.25,
+     0.6
+    ],
+    "mat": "mud",
+    "show": [
+     "L12",
+     null
+    ],
+    "keys": [
+     {
+      "at": "L12:dug",
+      "until": "L12:side",
+      "ease": "out",
+      "scale": [
+       2.4,
+       1.1,
+       2.2
+      ]
+     }
+    ]
+   }
+  ],
+  "smoke": [
+   [
+    60,
+    18,
+    -90
+   ],
+   [
+    -90,
+    16,
+    60
+   ]
+  ]
+ },
+ "cast": {
+  "actors": [
+   {
+    "id": "foreman",
+    "outfit": {
+     "base": "townsfolk:0",
+     "jacket": "#b5653f",
+     "pants": "#3b3f52",
+     "boots": "#4a3426",
+     "hat": "hair",
+     "hair": "#3a2a20",
+     "moustache": "#3a2a20",
+     "build": "stout",
+     "skin": 1
+    },
+    "x": 2.6,
+    "z": 10.2,
+    "show": [
+     [
+      0,
+      "L7"
+     ],
+     [
+      "L9",
+      "L12"
+     ]
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "shock",
+      "facing": 1
+     },
+     {
+      "at": "L2",
+      "expr": "smile",
+      "facing": 0
+     },
+     {
+      "at": "L4:notices",
+      "expr": "neutral",
+      "look": 1
+     },
+     {
+      "at": "L4:leaning",
+      "expr": "shock",
+      "look": 0
+     },
+     {
+      "at": "L5:soggy",
+      "expr": "nervous"
+     },
+     {
+      "at": "L6:down",
+      "mode": "sit",
+      "expr": "dazed"
+     },
+     {
+      "at": "L9",
+      "mode": "stand",
+      "expr": "relief"
+     },
+     {
+      "at": "L10:clever",
+      "expr": "grin"
+     }
+    ]
+   },
+   {
+    "id": "luca",
+    "outfit": {
+     "base": "townsfolk:0",
+     "jacket": "#3f6fb5",
+     "pants": "#4a4038",
+     "boots": "#4a3426",
+     "hat": "cap",
+     "cap": "#e2453c",
+     "skin": 0
+    },
+    "x": -1.9,
+    "z": 9.7,
+    "show": [
+     [
+      0,
+      "L7"
+     ],
+     [
+      "L9",
+      "L12"
+     ]
+    ],
+    "hits": [
+     "L3:first",
+     "L3:second",
+     "L10:every",
+     "L10:floor",
+     "L10:low"
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "nervous"
+     },
+     {
+      "at": "L2",
+      "expr": "grin",
+      "prop": "hammer"
+     },
+     {
+      "at": "L4:leaning",
+      "expr": "shock",
+      "prop": null
+     },
+     {
+      "at": "L6:down",
+      "mode": "sit",
+      "expr": "neutral"
+     },
+     {
+      "at": "L10",
+      "mode": "stand",
+      "expr": "grin",
+      "prop": "hammer"
+     }
+    ]
+   },
+   {
+    "id": "gino",
+    "outfit": {
+     "base": "townsfolk:0",
+     "jacket": "#5d7a3a",
+     "pants": "#4a4038",
+     "boots": "#4a3426",
+     "hat": "cap",
+     "cap": "#f3d35a",
+     "skin": 2
+    },
+    "x": 5.6,
+    "z": 9.3,
+    "show": [
+     [
+      0,
+      "L7"
+     ],
+     [
+      "L9",
+      "L12"
+     ]
+    ],
+    "hits": [
+     "L3:stack",
+     "L10:new",
+     "L10:little"
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "shock"
+     },
+     {
+      "at": "L2",
+      "expr": "smile",
+      "prop": "hammer"
+     },
+     {
+      "at": "L4:leaning",
+      "expr": "nervous",
+      "prop": null
+     },
+     {
+      "at": "L5:sinking",
+      "expr": "shock"
+     },
+     {
+      "at": "L6:down",
+      "mode": "sit",
+      "expr": "dazed"
+     },
+     {
+      "at": "L10",
+      "mode": "stand",
+      "expr": "smile",
+      "prop": "hammer"
+     }
+    ]
+   },
+   {
+    "id": "kid",
+    "outfit": "kid",
+    "x": 7.15,
+    "y": 0.62,
+    "z": 25.25,
+    "shots": [
+     8
+    ],
+    "moves": [
+     {
+      "at": "L8:mattress",
+      "until": "L8:under",
+      "to": [
+       7.15,
+       25.25
+      ],
+      "y": 0.47
+     }
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "mode": "sit",
+      "expr": "smile"
+     },
+     {
+      "at": "L8:heavy",
+      "expr": "grin"
+     },
+     {
+      "at": "L8:settling",
+      "expr": "relief"
+     }
+    ]
+   },
+   {
+    "id": "eng1",
+    "outfit": {
+     "base": "townsfolk:2",
+     "jacket": "#f08a2c",
+     "pants": "#3b5b9a",
+     "boots": "#4a3426",
+     "hat": "cap",
+     "cap": "#f3d35a",
+     "skin": 3
+    },
+    "x": -9.4,
+    "z": 6.6,
+    "shots": [
+     12
+    ],
+    "hits": [
+     "L12:dug",
+     "L12:soil",
+     "L12:under"
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "stern",
+      "prop": "hammer"
+     },
+     {
+      "at": "L12:pulled",
+      "expr": "grin",
+      "prop": null
+     }
+    ]
+   },
+   {
+    "id": "eng2",
+    "outfit": {
+     "base": "townsfolk:4",
+     "jacket": "#f08a2c",
+     "pants": "#3b3f52",
+     "boots": "#4a3426",
+     "hat": "cap",
+     "cap": "#f3d35a",
+     "skin": 0
+    },
+    "x": -13.2,
+    "z": 7.6,
+    "shots": [
+     12
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "neutral",
+      "look": 1
+     },
+     {
+      "at": "L12:pulled",
+      "expr": "relief",
+      "look": 0
+     }
+    ]
+   },
+   {
+    "id": "tour1",
+    "outfit": "townsfolk:3",
+    "x": 1.2,
+    "z": 17.2,
+    "shots": [
+     13
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "grin",
+      "wave": 1
+     },
+     {
+      "at": "L13:Straight",
+      "expr": "laugh"
+     }
+    ]
+   },
+   {
+    "id": "tour2",
+    "outfit": "townsfolk:1",
+    "x": 3.4,
+    "z": 18.4,
+    "shots": [
+     13
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "smile",
+      "wave": 0.6
+     }
+    ]
+   },
+   {
+    "id": "tour3",
+    "outfit": "townsfolk:5",
+    "x": -1.3,
+    "z": 19.2,
+    "shots": [
+     13
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "smile_closed",
+      "prop": "icecream"
+     },
+     {
+      "at": "L13:nobody",
+      "expr": "lick"
+     }
+    ]
+   },
+   {
+    "id": "tour4",
+    "outfit": "kid",
+    "x": 4.9,
+    "z": 19.6,
+    "shots": [
+     13
+    ],
+    "acts": [
+     {
+      "at": 0,
+      "expr": "laugh",
+      "wave": true
+     }
+    ]
+   }
+  ],
+  "groups": [
+   {
+    "id": "army",
+    "outfits": [
+     {
+      "base": "soldier:0",
+      "hat": "cap",
+      "cap": "#8d949c",
+      "jacket": "#a8343a",
+      "rifle": false,
+      "belt": "#e8e2d0"
+     },
+     {
+      "base": "soldier:1",
+      "hat": "cap",
+      "cap": "#8d949c",
+      "jacket": "#a8343a",
+      "rifle": false,
+      "belt": "#e8e2d0"
+     },
+     {
+      "base": "soldier:2",
+      "hat": "cap",
+      "cap": "#8d949c",
+      "jacket": "#a8343a",
+      "rifle": false,
+      "belt": "#e8e2d0"
+     },
+     {
+      "base": "soldier:3",
+      "hat": "cap",
+      "cap": "#8d949c",
+      "jacket": "#a8343a",
+      "rifle": false,
+      "belt": "#e8e2d0"
+     }
+    ],
+    "rows": 5,
+    "files": 3,
+    "gap": 1.3,
+    "spacing": 1.0,
+    "x": -9.5,
+    "z": 18.5,
+    "dir": 90,
+    "march": true,
+    "shots": [
+     6
+    ],
+    "exprs": [
+     "stern",
+     "neutral",
+     "stern",
+     "grin"
+    ],
+    "moves": [
+     {
+      "at": "L6",
+      "until": "L6:builders",
+      "to": [
+       3.5,
+       18.5
+      ],
+      "mode": "march"
+     }
+    ]
+   }
+  ],
+  "crowds": [
+   {
+    "id": "town",
+    "outfits": [
+     "townsfolk:0",
+     "townsfolk:1",
+     "townsfolk:2",
+     "townsfolk:3",
+     "townsfolk:4",
+     "townsfolk:5"
+    ],
+    "count": 28,
+    "area": [
+     -16,
+     14,
+     16,
+     26
+    ],
+    "kidEvery": 5,
+    "shots": [
+     2
+    ],
+    "cheer": [
+     [
+      "L2:brand",
+      "L2.end+0.3"
+     ]
+    ],
+    "seed": 2
+   },
+   {
+    "id": "visitors",
+    "outfits": [
+     "townsfolk:1",
+     "townsfolk:3",
+     "townsfolk:4",
+     "townsfolk:0",
+     "townsfolk:5"
+    ],
+    "count": 34,
+    "ring": [
+     0,
+     0,
+     13.5,
+     26
+    ],
+    "kidEvery": 6,
+    "shots": [
+     13
+    ],
+    "cheer": [
+     [
+      "L13:Straight",
+      "end"
+     ]
+    ],
+    "avoid": [
+     [
+      2.5,
+      25,
+      5
+     ],
+     [
+      0,
+      18,
+      5.5
+     ]
+    ],
+    "seed": 4
+   }
+  ]
+ },
+ "fx": [
+  {
+   "at": "L4:leaning",
+   "until": "L4.end+0.3",
+   "kind": "creak",
+   "pos": [
+    7.8,
+    2.6,
+    6.2
+   ],
+   "size": 0.9,
+   "loop": 0.8
+  },
+  {
+   "at": "L5:sinking",
+   "until": "L5.end",
+   "kind": "creak",
+   "pos": [
+    8.8,
+    1.2,
+    5.6
+   ],
+   "size": 0.8,
+   "loop": 0.8
+  },
+  {
+   "at": "L5:soft",
+   "until": "L6",
+   "kind": "ring",
+   "pos": [
+    10.5,
+    0,
+    6.2
+   ],
+   "size": 1.6,
+   "loop": 1.1
+  },
+  {
+   "at": "L5:soggy",
+   "until": "L6",
+   "kind": "ring",
+   "pos": [
+    12.2,
+    0,
+    3.8
+   ],
+   "size": 1.2,
+   "loop": 1.4
+  },
+  {
+   "at": "L12:dug",
+   "kind": "puff",
+   "pos": [
+    -11.0,
+    0.5,
+    4.2
+   ],
+   "size": 1.4,
+   "dur": 0.6
+  },
+  {
+   "at": "L12:soil",
+   "kind": "puff",
+   "pos": [
+    -10.6,
+    0.5,
+    4.8
+   ],
+   "size": 1.2,
+   "dur": 0.6
+  },
+  {
+   "at": "L12:pulled",
+   "kind": "burst",
+   "pos": [
+    -7.4,
+    1.0,
+    5.0
+   ],
+   "size": 1.4,
+   "dur": 0.3
+  },
+  {
+   "at": "L11:banana",
+   "kind": "stars",
+   "pos": [
+    9.5,
+    47,
+    2
+   ],
+   "size": 5,
+   "dur": 1.2
+  },
+  {
+   "at": "L8:settling",
+   "kind": "puff",
+   "pos": [
+    8.1,
+    0.5,
+    25.7
+   ],
+   "size": 0.6,
+   "dur": 0.5
+  }
+ ],
+ "shots": [
+  {
+   "from": "L1",
+   "light": "day",
+   "note": "hook (flash-forward): the half-built tower already leaning, builders aghast",
+   "cams": [
+    {
+     "pos": [
+      7.5,
+      1.5,
+      27
+     ],
+     "look": [
+      2.5,
+      8.5,
+      0
+     ],
+     "fov": 46,
+     "push": 0.0025
+    },
+    {
+     "at": "L1:falling",
+     "dur": 30,
+     "pos": [
+      3.6,
+      1.3,
+      18.5
+     ],
+     "look": [
+      2.0,
+      6.0,
+      0
+     ],
+     "fov": 44,
+     "roll": 0.045,
+     "push": 0.002
+    },
+    {
+     "at": "L1:finished",
+     "cut": true,
+     "pos": [
+      1.9,
+      1.62,
+      14.4
+     ],
+     "look": [
+      2.6,
+      1.55,
+      10.2
+     ],
+     "fov": 38,
+     "roll": -0.035,
+     "push": 0.003
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 9,
+     "focus": {
+      "actor": "foreman",
+      "dy": 1.6
+     }
+    },
+    {
+     "at": "L1:finished",
+     "cInf": 14,
+     "focus": {
+      "actor": "foreman",
+      "dy": 1.6
+     }
+    }
+   ]
+  },
+  {
+   "from": "L2",
+   "light": "day",
+   "note": "establishing: the piazza, the town, the first floor going up",
+   "cams": [
+    {
+     "pos": [
+      46,
+      34,
+      82
+     ],
+     "look": [
+      0,
+      5,
+      4
+     ],
+     "fov": 42,
+     "zoom": true,
+     "push": 0.002
+    },
+    {
+     "at": "L2:brand",
+     "dur": 30,
+     "pos": [
+      22,
+      12,
+      50
+     ],
+     "look": [
+      0,
+      4,
+      8
+     ],
+     "fov": 40,
+     "push": 0.0018
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 0
+    }
+   ]
+  },
+  {
+   "from": "L3",
+   "light": "day",
+   "note": "the masons; floors 2 and 3 pop up on their words",
+   "cams": [
+    {
+     "pos": [
+      -3.4,
+      0.9,
+      19
+     ],
+     "look": [
+      0,
+      6.5,
+      2
+     ],
+     "fov": 44,
+     "push": 0.0022
+    },
+    {
+     "at": "L3:second",
+     "dur": 26,
+     "pos": [
+      -3.0,
+      1.0,
+      21.5
+     ],
+     "look": [
+      0.5,
+      11.5,
+      0
+     ],
+     "fov": 48,
+     "push": 0.002
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 6,
+     "focus": {
+      "actor": "luca",
+      "dy": 1.6
+     }
+    }
+   ]
+  },
+  {
+   "from": "L4",
+   "light": "day",
+   "note": "the foreman notices; cut wide on 'leaning' as it tips",
+   "cams": [
+    {
+     "pos": [
+      2.1,
+      1.66,
+      14.7
+     ],
+     "look": [
+      2.6,
+      1.55,
+      10.2
+     ],
+     "fov": 38,
+     "push": 0.0025
+    },
+    {
+     "at": "L4:leaning",
+     "cut": true,
+     "pos": [
+      16,
+      2.2,
+      44
+     ],
+     "look": [
+      3,
+      11,
+      0
+     ],
+     "fov": 44,
+     "roll": -0.05,
+     "push": 0.003,
+     "punch": 0.006
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 12,
+     "focus": {
+      "actor": "foreman",
+      "dy": 1.6
+     }
+    },
+    {
+     "at": "L4:leaning",
+     "cInf": 0
+    }
+   ],
+   "kicks": [
+    {
+     "at": "L4:leaning",
+     "g": 0.7
+    }
+   ]
+  },
+  {
+   "from": "L5",
+   "light": "day",
+   "note": "low at the soggy low side; the base sinks on 'sinking'",
+   "cams": [
+    {
+     "pos": [
+      15,
+      1.3,
+      17
+     ],
+     "look": [
+      7.5,
+      1.6,
+      3
+     ],
+     "fov": 42,
+     "push": 0.0022
+    },
+    {
+     "at": "L5:sinking",
+     "dur": 24,
+     "pos": [
+      13.5,
+      0.7,
+      14
+     ],
+     "look": [
+      7.8,
+      1.0,
+      3.5
+     ],
+     "fov": 40,
+     "roll": 0.045,
+     "punch": 0.006
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 10,
+     "focus": [
+      8.5,
+      0.8,
+      5
+     ]
+    }
+   ],
+   "kicks": [
+    {
+     "at": "L5:sinking+0.4",
+     "g": 0.6
+    }
+   ]
+  },
+  {
+   "from": "L6",
+   "light": "day",
+   "note": "the army marches through; the builders sit down",
+   "cams": [
+    {
+     "pos": [
+      0.6,
+      1.9,
+      31.5
+     ],
+     "look": [
+      -0.5,
+      3.4,
+      10
+     ],
+     "fov": 42,
+     "push": 0.0018
+    },
+    {
+     "at": "L6:builders",
+     "cut": true,
+     "pos": [
+      1.2,
+      1.35,
+      16.0
+     ],
+     "look": [
+      1.6,
+      1.1,
+      9.8
+     ],
+     "fov": 42,
+     "push": 0.0025
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 8,
+     "focus": {
+      "actor": "army",
+      "dy": 1.6
+     }
+    },
+    {
+     "at": "L6:builders",
+     "cInf": 11,
+     "focus": {
+      "actor": "foreman",
+      "dy": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "from": "L7",
+   "light": "golden",
+   "xfade": 8,
+   "note": "a hundred quiet years: the lonely tower at sunset",
+   "cams": [
+    {
+     "pos": [
+      -24,
+      4.5,
+      58
+     ],
+     "look": [
+      0,
+      10,
+      0
+     ],
+     "fov": 42,
+     "zoom": true,
+     "push": 0.0016
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 5
+    }
+   ]
+  },
+  {
+   "from": "L8",
+   "light": "golden",
+   "xfade": 8,
+   "note": "the mattress analogy, the tower soft in the background",
+   "cams": [
+    {
+     "pos": [
+      8.7,
+      1.25,
+      29.6
+     ],
+     "look": [
+      7.1,
+      0.85,
+      25.2
+     ],
+     "fov": 40,
+     "push": 0.002
+    },
+    {
+     "at": "L8:settling",
+     "dur": 28,
+     "pos": [
+      8.3,
+      1.0,
+      28.0
+     ],
+     "look": [
+      7.1,
+      0.75,
+      25.2
+     ],
+     "fov": 38,
+     "roll": 0.04,
+     "push": 0.0018
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 12,
+     "focus": {
+      "actor": "kid",
+      "dy": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "from": "L9",
+   "light": "day",
+   "xfade": 8,
+   "note": "the soil firms up; the tower holds",
+   "cams": [
+    {
+     "pos": [
+      19,
+      2.2,
+      34
+     ],
+     "look": [
+      4,
+      6.5,
+      0
+     ],
+     "fov": 44,
+     "push": 0.0022
+    },
+    {
+     "at": "L9:stopped",
+     "dur": 26,
+     "pos": [
+      16,
+      1.6,
+      27
+     ],
+     "look": [
+      5,
+      5.5,
+      0
+     ],
+     "fov": 44,
+     "push": 0.002
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 0
+    }
+   ]
+  },
+  {
+   "from": "L10",
+   "light": "day",
+   "note": "work restarts: floors 4-8 rise, each tipped back a little",
+   "cams": [
+    {
+     "pos": [
+      -1.5,
+      1.0,
+      22.5
+     ],
+     "look": [
+      2.0,
+      15,
+      0
+     ],
+     "fov": 50,
+     "push": 0.002
+    },
+    {
+     "at": "L10:floor",
+     "dur": 34,
+     "pos": [
+      4,
+      2.2,
+      42
+     ],
+     "look": [
+      4.5,
+      23,
+      0
+     ],
+     "fov": 50,
+     "push": 0.0018
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 0
+    }
+   ]
+  },
+  {
+   "from": "L11",
+   "light": "day",
+   "note": "the banana: full profile",
+   "cams": [
+    {
+     "pos": [
+      2,
+      22,
+      100
+     ],
+     "look": [
+      5,
+      23,
+      0
+     ],
+     "fov": 38,
+     "push": 0.002
+    },
+    {
+     "at": "L11:bends",
+     "dur": 24,
+     "pos": [
+      2,
+      22,
+      92
+     ],
+     "look": [
+      5.5,
+      23,
+      0
+     ],
+     "fov": 38,
+     "roll": -0.06
+    },
+    {
+     "at": "L11:banana",
+     "dur": 20,
+     "pos": [
+      2,
+      22,
+      86
+     ],
+     "look": [
+      6,
+      24,
+      0
+     ],
+     "fov": 38,
+     "roll": 0.02,
+     "punch": 0.006
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 0
+    }
+   ]
+  },
+  {
+   "from": "L12",
+   "light": "day",
+   "xfade": 8,
+   "note": "2001: engineers dig under the high side; it straightens a little",
+   "cams": [
+    {
+     "pos": [
+      -14.2,
+      1.75,
+      17.5
+     ],
+     "look": [
+      -10.2,
+      2.0,
+      4.5
+     ],
+     "fov": 42,
+     "push": 0.0022
+    },
+    {
+     "at": "L12:pulled",
+     "cut": true,
+     "pos": [
+      -6,
+      14,
+      78
+     ],
+     "look": [
+      3,
+      20,
+      0
+     ],
+     "fov": 42,
+     "push": 0.002
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 10,
+     "focus": {
+      "actor": "eng1",
+      "dy": 1.6
+     }
+    },
+    {
+     "at": "L12:pulled",
+     "cInf": 0
+    }
+   ],
+   "kicks": [
+    {
+     "at": "L12:pulled",
+     "g": 0.5
+    }
+   ]
+  },
+  {
+   "from": "L13",
+   "light": "day",
+   "note": "tourists hold it up; crane out",
+   "cams": [
+    {
+     "pos": [
+      3.0,
+      1.75,
+      26.5
+     ],
+     "look": [
+      1.8,
+      3.2,
+      14
+     ],
+     "fov": 42,
+     "push": 0.0022
+    },
+    {
+     "at": "L13:Straight",
+     "dur": 66,
+     "start": true,
+     "via": [
+      22,
+      16,
+      58
+     ],
+     "pos": [
+      12,
+      26,
+      98
+     ],
+     "look": [
+      4,
+      19,
+      0
+     ],
+     "fov": 44
+    }
+   ],
+   "dof": [
+    {
+     "cInf": 8,
+     "focus": {
+      "actor": "tour1",
+      "dy": 1.6
+     }
+    },
+    {
+     "at": "L13:Straight",
+     "dur": 30,
+     "cInf": 0
+    }
+   ]
+  }
+ ],
+ "music": {
+  "bpm": 120,
+  "key": 58,
+  "seed": 1173,
+  "level": -10,
+  "sections": [
+   {
+    "at": 0,
+    "mood": "hook"
+   },
+   {
+    "at": "L2",
+    "mood": "light"
+   },
+   {
+    "at": "L4:leaning",
+    "mood": "tension"
+   },
+   {
+    "at": "L6",
+    "mood": "march"
+   },
+   {
+    "at": "L7",
+    "mood": "calm"
+   },
+   {
+    "at": "L9",
+    "mood": "light"
+   },
+   {
+    "at": "L10",
+    "mood": "march"
+   },
+   {
+    "at": "L12",
+    "mood": "light"
+   },
+   {
+    "at": "L13",
+    "mood": "finale"
+   }
+  ],
+  "hits": [
+   {
+    "at": "L4:leaning",
+    "kind": "sting"
+   },
+   {
+    "at": "L5:sinking",
+    "kind": "timpani"
+   },
+   {
+    "at": "L11:banana",
+    "kind": "cymbal"
+   },
+   {
+    "at": "L12:pulled",
+    "kind": "timpani"
+   },
+   {
+    "at": "L13:Straight",
+    "kind": "sting"
+   }
+  ]
+ },
+ "sfx": [
+  {
+   "at": "L4:leaning",
+   "kind": "creak",
+   "dur": 1.3,
+   "level": -12
+  },
+  {
+   "at": "L5:sinking",
+   "kind": "groan",
+   "dur": 1.6,
+   "level": -12
+  },
+  {
+   "at": "L5:soggy",
+   "kind": "bubbles",
+   "dur": 0.9,
+   "level": -16
+  },
+  {
+   "at": "L8:settling",
+   "kind": "squeak",
+   "level": -16
+  },
+  {
+   "at": "L11:banana",
+   "kind": "whoosh",
+   "dur": 0.6,
+   "level": -12
+  },
+  {
+   "at": "L12:pulled",
+   "kind": "groan",
+   "dur": 1.4,
+   "level": -12
+  }
+ ]
+}
