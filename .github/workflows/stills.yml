@@ -48,7 +48,9 @@ jobs:
           ls -la out
           N=$(ls out | wc -l); [ "$N" -gt 0 ] || { echo "no stills written"; exit 1; }
           C=$(( N < 5 ? N : 5 )); R=$(( (N + C - 1) / C ))
-          ffmpeg -v error -y -pattern_type glob -i 'out/*.[pj][np]g' -vf "scale=360:-1,tile=${C}x${R}:padding=6:margin=10:color=white" -frames:v 1 out/stills_sheet.png
+          mkdir -p /tmp/sheet; K=0
+          for f in $(ls out | sort); do ffmpeg -v error -y -i "out/$f" -vf "scale=360:-1" /tmp/sheet/$(printf %03d $K).png; K=$((K+1)); done
+          ffmpeg -v error -y -framerate 1 -i /tmp/sheet/%03d.png -vf "tile=${C}x${R}:padding=6:margin=10:color=white" -frames:v 1 out/stills_sheet.png || echo "::warning::could not build the stills sheet"
           echo "### stills: $N images of $TARGET at $AT" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: "stills-${{ steps.info.outputs.name }}", path: out/, retention-days: 7 }
