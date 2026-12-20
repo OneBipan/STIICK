@@ -48,6 +48,20 @@ gh run download <run-id>    -R OneBipan/STIICK -n final-milk-shop
 | `bridge-cartoon` | cartoon25d `scenes/bridge.js` (rebuild of the Bridge on the same 2025 frames) | 67.5 s | custom: same as `bridge` |
 | `stickman-b1-demo` | stickman, style B1 (16:9, 1280x720) | 16.4 s, 492 frames | built in: the bundled original narration, captions |
 
+## Verified runs (2026-12-20, all on GitHub Actions)
+
+| What | Run | Result |
+|---|---|---|
+| stills, milk-shop (cartoon25d) | [50642873295](https://github.com/OneBipan/STIICK/actions/runs/50642873295) | `stills-milk-shop` |
+| stills, stickman-b1-demo (B1) | [50642875698](https://github.com/OneBipan/STIICK/actions/runs/50642875698) | `stills-stickman-b1-demo` |
+| stills, bridge (Remotion, 5 frames, about 40-60 s each) | [50643280912](https://github.com/OneBipan/STIICK/actions/runs/50643280912) | `stills-bridge` |
+| **produce, milk-shop**: 20-way render, then Kokoro voice, words, auto score, then mux | [50644863203](https://github.com/OneBipan/STIICK/actions/runs/50644863203) | `final-milk-shop`: 1080x1920, 204/204 frames, -15.4 LUFS |
+| render, stickman-b1-demo: 6 shards, join with 6/6 cache hits | [50644555785](https://github.com/OneBipan/STIICK/actions/runs/50644555785) | `video-stickman-b1-demo`: 1280x720, 492 frames, with audio |
+| **produce, stickman-b1-demo** | [50643728441](https://github.com/OneBipan/STIICK/actions/runs/50643728441) | `final-stickman-b1-demo` |
+| audio + mux, milk-shop (standalone, chained by run IDs) | [50643725512](https://github.com/OneBipan/STIICK/actions/runs/50643725512), [50644056453](https://github.com/OneBipan/STIICK/actions/runs/50644056453) | `audio-milk-shop`, `final-milk-shop` |
+
+Not run yet: a full Bridge render, either Remotion `bridge` or `bridge-cartoon`. It is 2025 CPU-rendered frames and takes a long time. Its stills are verified.
+
 ---
 
 ## Folder map
