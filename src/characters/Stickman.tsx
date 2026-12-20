@@ -212,8 +212,8 @@ const Head: React.FC<{ t: Tokens; at: P; tilt: number; face: string; gaze: strin
       case "spiky": return <path d={`M-20,${-R + 9} l3,-12 l6,7 l4,-12 l6,9 l5,-11 l4,11 l6,-6 l1,12`} stroke={ink} strokeWidth={lw * 0.8} fill="none" strokeLinejoin="round" />;
       case "long": return <path d={`M${-R + 3},-2 q-2,-30 ${R - 3},-${R - 1} q${R + 1},2 ${R - 1},${R - 4} M${-R + 2},-4 q-6,16 -2,30 M${R - 2},-6 q6,16 2,30`} stroke={ink} strokeWidth={lw * 0.85} fill="none" strokeLinecap="round" />;
       case "bun": return <circle cx={-14} cy={-R - 4} r={8} fill={t.palette.white} stroke={ink} strokeWidth={lw * 0.85} />;
-      case "cap": return <path d={`M${-R + 1},-8 q2,-${R - 2} ${R - 1},-${R - 4} q${R - 3},2 ${R - 1},${R - 6} h16 q2,4 -2,5 h-${2 * R + 13} z`} fill={acc} stroke={ink} strokeWidth={lw * 0.8} strokeLinejoin="round" />;
-      case "beanie": return <path d={`M${-R},-6 q2,-${R} ${R},-${R + 1} q${R - 2},1 ${R},${R + 1} z`} fill={acc} stroke={ink} strokeWidth={lw * 0.8} />;
+      case "cap": return <path d={`M${-R + 2},-13 q2,-${R - 8} ${R - 2},-${R - 9} q${R - 4},1 ${R - 2},${R - 11} h16 q2,4 -2,5 h-${2 * R + 12} z`} fill={acc} stroke={ink} strokeWidth={lw * 0.8} strokeLinejoin="round" />;
+      case "beanie": return <path d={`M${-R + 1},-12 q1,-${R - 10} ${R - 1},-${R - 9} q${R - 2},1 ${R - 1},${R - 9} z`} fill={acc} stroke={ink} strokeWidth={lw * 0.8} />;
       default: return null;
     }
   })();

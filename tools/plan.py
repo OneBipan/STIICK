@@ -450,7 +450,7 @@ def main():
     cues = []
     for toks in line_tokens:
         for text, cs, ce in caption_cues(toks, max_chars, soft_chars):
-            cues.append({"text": text, "start": int(round((cs - 0.05) * fps)), "end": int(round((ce + 0.3) * fps))})
+            cues.append({"text": text, "start": max(0, int(round((cs - 0.05) * fps))), "end": int(round((ce + 0.3) * fps))})
     for i in range(len(cues) - 1):
         cues[i]["end"] = min(cues[i]["end"], cues[i + 1]["start"])
     for c in cues:
