@@ -1,0 +1,13 @@
+{ "cast": { "mia": { "hair": "bun" } },
+  "scenes": [
+    { "id": "a", "say": "You open your phone for just one video.", "bg": { "ground": "table", "groundY": 0.74 },
+      "actions": [
+        { "do": "heading", "text": "JUST ONE\n*VIDEO*...", "y": 0.14 },
+        { "do": "character", "id": "mia", "x": 0.32, "y": 0.74, "pose": "sit", "face": "happy" },
+        { "do": "icon", "name": "phone", "x": 0.66, "y": 0.5, "size": 260, "at": "phone" },
+        { "do": "icon", "name": "mug", "x": 0.86, "y": 0.69, "size": 110 } ] },
+    { "id": "b", "say": "An hour later, you are still scrolling.", "bg": { "ground": "floor", "groundY": 0.76 },
+      "actions": [
+        { "do": "counter", "from": 1, "to": 60, "suffix": " min", "x": 0.68, "y": 0.3, "at": "hour" },
+        { "do": "character", "id": "mia", "x": 0.4, "y": 0.76, "pose": "facepalm", "face": "worried" },
+        { "do": "emote", "target": "mia", "kind": "sweat", "at": "still" } ] } ] }

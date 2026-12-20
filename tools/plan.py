@@ -155,10 +155,12 @@ def synth_all(scenes, voice, speed, lang, est):
     return out, track, total
 
 
-def whisper_words(wav, model, prompt):
+def whisper_words(wav, model):
+    # no initial_prompt and no conditioning on previous text: with the script as a prompt whisper skipped
+    # most of the narration and looped on the last sentence
     from faster_whisper import WhisperModel
     m = WhisperModel(model, device="cpu", compute_type="int8")
-    segs, _ = m.transcribe(wav, word_timestamps=True, language="en", beam_size=5, initial_prompt=prompt[:800])
+    segs, _ = m.transcribe(wav, word_timestamps=True, language="en", beam_size=5, condition_on_previous_text=False)
     return [dict(w=w.word.strip(), s=round(w.start, 3), e=round(w.end, 3)) for sg in segs for w in sg.words]
 
 
@@ -267,8 +269,7 @@ def main():
     if track is not None:
         import soundfile as sf
         sf.write(os.path.join(a.out, "voice.wav"), track, SR, subtype="PCM_16")
-        prompt = " ".join(p[2] for p in placed if p[2])
-        heard = whisper_words(os.path.join(a.out, "voice.wav"), v.get("whisper_model", "small.en"), prompt)
+        heard = whisper_words(os.path.join(a.out, "voice.wav"), v.get("whisper_model", "small.en"))
         json.dump(heard, open(os.path.join(a.out, "words.json"), "w"), indent=0)
     max_s = float(v.get("max_seconds", 180))
     if total > max_s:
@@ -286,6 +287,10 @@ def main():
     for i, (k, j, text, ls, le) in enumerate(placed):
         toks, um = align_line(text, ls, le, by_line[i]) if text else ([], 0)
         unmatched += um; scene_tokens[k] += toks; line_tokens.append(toks)
+
+    n_script = sum(len(tokens_of(p[2])) for p in placed)
+    if track is not None and unmatched > 0.4 * n_script:
+        warn(f"only {n_script - unmatched} of {n_script} script words were matched in the voice; timings of the rest are interpolated")
 
     # 4. scene ranges
     starts = []
@@ -483,7 +488,7 @@ def main():
     open(os.path.join(a.out, "plan.env"), "w").write("".join(f"{k2}={v2}\n" for k2, v2 in env.items()))
 
     md = [f"## plan: {name}", "", f"- style **{style}** ({T['name']}), {aspect} {W}x{H} @ {fps} fps, **{frames} frames = {frames / fps:.2f} s**",
-          f"- voice `{voice}` speed {speed}{' (ESTIMATED timing, no voice)' if a.estimate else ''}; heard {len(heard)} words, {unmatched} script words interpolated",
+          f"- voice `{voice}` speed {speed}{' (ESTIMATED timing, no voice)' if a.estimate else ''}; heard {len(heard)} words, matched {n_script - unmatched} of {n_script} script words",
           f"- captions: {len(cues)} cues, max {max_chars} chars per line; music **{mood}** at {music_db:+.0f} LU vs voice; {len(sfx_events)} SFX cues",
           "", "| scene | start s | end s | narration |", "|---|---|---|---|"]
     for k, sc in enumerate(scenes_out):
