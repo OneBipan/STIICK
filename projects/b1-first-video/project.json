@@ -356,7 +356,7 @@
     },
     {
      "type": "pose",
-     "pose": 1,
+     "pose": 0,
      "x": 720,
      "y": 35,
      "w": 445,
@@ -364,7 +364,7 @@
      "id": "f4-hero",
      "motion": {
       "role": "actor",
-      "reason": "The stick figure pops up to tell the story"
+      "reason": "The stick figure leans in to tell the story"
      },
      "keys": [
       {
@@ -381,7 +381,32 @@
       },
       {
        "t": "story+0.5",
-       "angle": 0.03
+       "angle": -0.04
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "path": "@b1/script-page-crayon.png",
+     "x": 150,
+     "y": 290,
+     "w": 210,
+     "from": "tell",
+     "id": "f4-story",
+     "motion": {
+      "role": "prop",
+      "reason": "The story page lands as the figure tells it"
+     },
+     "keys": [
+      {
+       "t": "tell",
+       "y": 320,
+       "angle": -0.06
+      },
+      {
+       "t": "tell+0.45",
+       "y": 290,
+       "angle": -0.01
       }
      ]
     }
@@ -524,19 +549,22 @@
      "x": 250,
      "y": 290,
      "w": 270,
-     "from": "publish",
      "id": "f6-youtube",
      "motion": {
       "role": "prop",
-      "reason": "The play button pops in on \"publish\""
+      "reason": "The play button pulses on \"publish\""
      },
      "keys": [
       {
        "t": "publish",
-       "w": 250
+       "w": 270
       },
       {
-       "t": "publish+0.5",
+       "t": "publish+0.3",
+       "w": 288
+      },
+      {
+       "t": "publish+0.6",
        "w": 270
       }
      ]

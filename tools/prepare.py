@@ -117,7 +117,7 @@ def align_line(text, ls, le, heard):
             dn = real[n][0] - est[n][0] if n is not None else None
             d = dp if dn is None else dn if dp is None else (dp * (n - i) + dn * (i - p)) / (n - p)
             s, e = est[i][0] + (d or 0), est[i][1] + (d or 0)
-        out.append([tk, s, e])
+        out.append([tk, max(s, ls - 0.08), max(e, ls)])   # whisper often starts the first word at 0.0 of a segment
     for i in range(1, len(out)):  # monotonic, no overlap (upstream groupWords requires it)
         out[i][1] = max(out[i][1], out[i - 1][2] + 0.001); out[i][2] = max(out[i][2], out[i][1] + 0.05)
     return out, len(toks) - len(matched)
