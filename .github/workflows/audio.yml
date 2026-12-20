@@ -44,6 +44,10 @@ jobs:
         run: |
           timeout 300 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null" || echo "::warning::espeak-ng not installed (only needed for out-of-dictionary words)"
           pip install -q -r audio/requirements.txt
+          # misaki pulls spacy-curated-transformers, whose import-time @torch.jit.script breaks on current torch; kokoro
+          # only needs the small spaCy English model, so the transformer plug-in is removed
+          pip uninstall -y -q spacy-curated-transformers curated-transformers curated-tokenizers || true
+          python -c "import torch, kokoro; print('torch', torch.__version__)"
       - id: len
         name: video length
         env: { SEC: "${{ inputs.seconds }}", FR: "${{ inputs.frames }}", FPS: "${{ inputs.fps }}", DUR: "${{ steps.info.outputs.duration }}" }
