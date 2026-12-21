@@ -124,15 +124,15 @@ blanket = Shot(
 )
 
 # shot 3: Pip by his own house; he marches to the side wall under the eave and bangs on it. The lens leads him on his
-# right (+x) side so his face reads; at the wall it sits just clear of the house's front corner.
+# right (+x) side so his face reads; at the wall it stays left of the wall plane so nothing on the wall hides him.
 neighbor = Shot(
     "neighbor",
     T_NEIGHBOR,
     [
         (T_NEIGHBOR, (PIP_FROM[0] + 1.6, 2.35, -3.6), (PIP_FROM[0] + 0.2, 2.4, -9.6), 46),
         (T_MARCH, (PIP_FROM[0] + 1.8, 2.35, -3.5), (PIP_FROM[0] + 0.4, 2.4, -9.6), 47),
-        (T_BANG, (PIP_STOP[0] + 0.3, 2.6, -2.7), (PIP_STOP[0] - 0.2, 2.6, -9.6), 49),
-        (T_ALL + 0.4, (PIP_STOP[0] + 0.3, 2.65, -2.6), (PIP_STOP[0] - 0.2, 2.65, -9.6), 49),
+        (T_BANG, (PIP_STOP[0] - 0.3, 2.6, -2.7), (PIP_STOP[0] - 0.2, 2.6, -9.6), 49),
+        (T_ALL + 0.4, (PIP_STOP[0] - 0.3, 2.65, -2.6), (PIP_STOP[0] - 0.2, 2.65, -9.6), 49),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
@@ -145,10 +145,10 @@ down = Shot(
     "down",
     T_ALL,
     [
-        (T_ALL, (PIP_STOP[0] + 0.35, 1.6, -4.6), (PIP_STOP[0] - 0.15, 4.3, -9.7), 54),
-        (T_HIT, (PIP_STOP[0] + 0.35, 1.65, -4.65), (PIP_STOP[0] - 0.15, 3.9, -9.7), 54),
-        (T_HIT + 1.2, (PIP_STOP[0] + 0.4, 2.3, -3.4), (PIP_STOP[0] - 0.1, 2.5, -9.6), 50),
-        (END + 0.5, (PIP_STOP[0] + 0.4, 2.35, -3.3), (PIP_STOP[0] - 0.1, 2.5, -9.6), 49),
+        (T_ALL, (PIP_STOP[0] - 0.3, 1.6, -4.6), (PIP_STOP[0] - 0.15, 4.3, -9.7), 54),
+        (T_HIT, (PIP_STOP[0] - 0.3, 1.65, -4.65), (PIP_STOP[0] - 0.15, 3.9, -9.7), 54),
+        (T_HIT + 1.2, (PIP_STOP[0] - 0.35, 2.3, -3.4), (PIP_STOP[0] - 0.1, 2.5, -9.6), 50),
+        (END + 0.5, (PIP_STOP[0] - 0.35, 2.35, -3.3), (PIP_STOP[0] - 0.1, 2.5, -9.6), 49),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
