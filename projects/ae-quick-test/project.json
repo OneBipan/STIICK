@@ -1,0 +1,23 @@
+{
+ "engine": "moderngl",
+ "title": "A little snow on top (quick-test)",
+ "note": "Port of nocodehack/animation-engine examples/quick-test: Dew walks into a snowy clearing, hears a rumble, and a clump of snow lands on his cap. Two shots, 6 s. The scene is the engine's own example; the narration is made by STIICK's voice step (Kokoro + faster-whisper) instead of ElevenLabs.",
+ "beats": {
+  "1 hook": "Dew strolls through a snowy clearing at dawn (shot clearing).",
+  "5 escalation": "a rumble from the slope; Dew brakes on a planted step and looks up",
+  "6 disaster": "a snowball drops onto his cap with a thump and a puff of powder (shot snowcap)",
+  "8 callback": "he wears it like a hat and waves"
+ },
+ "brief": {
+  "hardest_shot": "snowcap (3.4-6.0 s)",
+  "start": "close three-quarter on Dew's face as he stops",
+  "follow": "the falling snowball from above frame onto the cap",
+  "on_words": "the thump lands at 4.28 s, after the narration ends; the face reads 'surprised' from 2.62 s",
+  "end": "Dew under his snow cap, waving",
+  "success_test": "snow cap visible on his head by 4.4 s, feet planted (check feet < 2 px)"
+ },
+ "script": ["He fired a cannon at the mountain right above his own village."],
+ "voice": {"provider": "kokoro", "voice": "am_michael", "speed": 1.0, "lang": "a", "lead": 0.05, "gap": 0.12, "tail": 0.3},
+ "moderngl": {"scene": "scene.py", "quality": "preview", "example": "quick-test", "require_checks": true},
+ "credits": "Scene: nocodehack/animation-engine examples/quick-test (Apache-2.0)."
+}

@@ -1,5 +1,4 @@
 {
- "style": "cartoon3d",
  "engine": "bridge",
  "title": "The Bridge That Fell for a Song",
  "about": "Port of upstream's proven example: mromidev/claude-animated-shorts templates/bridge rendered exactly as shipped (world, characters, ink, lens blur, grade, cameras, 2025 frames = 67.5 s) with upstream's own sound code (templates/audio). Only the voice is ours: Kokoro reads upstream's script, each line anchored to its shot start like the original voice.",

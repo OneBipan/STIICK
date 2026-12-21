@@ -1,0 +1,20 @@
+name: setup-three
+description: "The three.js engine (mromidev/claude-animated-shorts): Node 22 + the Remotion/three.js packages (package-lock.json), Chrome headless shell, the pinned mromidev/claude-animated-shorts code and the CC0 Kenney models (cached), REMOTION_TMP on the runner's scratch disk"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: { node-version: 22, cache: npm, cache-dependency-path: package-lock.json }
+    - id: lock
+      shell: bash
+      run: echo "key=c3-$(sha256sum locks/claude-animated-shorts.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with: { path: upstream-c3, key: "${{ steps.lock.outputs.key }}-v1" }
+    - shell: bash
+      run: |
+        set -euo pipefail
+        bash engines/three/tools/fetch.sh
+        npm ci --no-audit --no-fund
+        node -e "import('@remotion/renderer').then(m=>m.ensureBrowser()).then(()=>console.log('browser ok'))"
+        echo "REMOTION_TMP=$RUNNER_TEMP/remotion-tmp" >> "$GITHUB_ENV"
+        echo "GL=swangle" >> "$GITHUB_ENV"

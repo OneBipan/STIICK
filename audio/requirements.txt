@@ -1,7 +1,0 @@
-# CI audio pipeline (produce.yml plan job): Kokoro narration, faster-whisper word timings, numpy/scipy DSP for music, SFX and the mix.
-# torch is installed first from the CPU wheel index (see produce.yml), which keeps the download small.
-kokoro>=0.9.4
-soundfile
-scipy
-numpy
-faster-whisper

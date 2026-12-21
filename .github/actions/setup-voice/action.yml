@@ -4,22 +4,22 @@ runs:
   using: composite
   steps:
     - uses: actions/setup-python@v5
-      with: { python-version: "3.11", cache: pip, cache-dependency-path: cartoon/requirements.txt }
+      with: { python-version: "3.11", cache: pip, cache-dependency-path: pipeline/requirements.txt }
     - uses: actions/cache@v4
       with: { path: ~/.cache/huggingface, key: "hf-models-kokoro-whisper-small-v1" }
     - id: lock
       shell: bash
-      run: echo "key=c3-$(sha256sum cartoon.lock.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      run: echo "key=c3-$(sha256sum locks/claude-animated-shorts.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@v4
       with: { path: upstream-c3, key: "${{ steps.lock.outputs.key }}-v1" }
     - shell: bash
       run: |
         set -euo pipefail
-        timeout 300 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null" || echo "::warning::espeak-ng not installed (only needed for out-of-dictionary words)"
+        timeout 300 bash -c "(sudo apt-get update -qq || true) && sudo apt-get install -y -qq espeak-ng >/dev/null" || echo "::warning::espeak-ng not installed (only needed for out-of-dictionary words)"
         pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-        pip install -q -r cartoon/requirements.txt
+        pip install -q -r pipeline/requirements.txt
         # misaki pulls spacy-curated-transformers, whose import-time @torch.jit.script breaks on current torch;
         # kokoro only needs the small spaCy English model, so the transformer plug-in is removed
         pip uninstall -y -q spacy-curated-transformers curated-transformers curated-tokenizers || true
         python -c "import torch, kokoro, faster_whisper; print('torch', torch.__version__)"
-        bash cartoon/tools/fetch.sh
+        bash engines/three/tools/fetch.sh

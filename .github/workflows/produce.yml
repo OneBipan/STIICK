@@ -1,259 +1,110 @@
 name: produce
-# The one production workflow. projects/<project>/project.json says which style draws the film:
-#   style "cartoon3d" (the main style, default for new shorts): mromidev/claude-animated-shorts's three.js-in-Remotion
-#     engine at the pinned commit (cartoon.lock.json). engine "bridge" = the reference short exactly as upstream ships
-#     it; engine "kit" = any new story through the reusable kit (cartoon/kit drivers around upstream's look modules).
-#     c3-plan : Kokoro voice -> faster-whisper words -> resolved story -> soundtrack (upstream's generators + mix)
-#     c3-render: up to 20 machines, each renders one frame range with Remotion (SwiftShader WebGL), frame count checked
-#     c3-final: join (setpts re-time), crf 16, mux the mix (-map 0:v:0 -map 1:a:0), loudness, upstream short_qa.py,
-#               contact sheet, review frames + a side-by-side against upstream reference frames
-#   no style field (secondary style "stickman"): doorlessai/stickman-video-director Code Engine B (upstream.lock.json).
-# Artifact: final-<project>.
+# The one production workflow: projects/<project>/project.json -> final-<project> (mp4 + QA + review material).
+#   plan   : engine detection, narration (Kokoro TTS; ElevenLabs only when the project asks and the secret exists),
+#            word times (faster-whisper -> words.json [{w,s,e}]), resolved story / scene, soundtrack, frame count
+#   render : up to 20 machines, machine i draws frames [i*N/J, (i+1)*N/J) with the project's renderer, count checked
+#   final  : join, mux the soundtrack, verify every frame decodes, loudness, engine checks + mromidev short_qa.py,
+#            contact sheet, one frame per shot, side-by-side against the engines' reference frames, info.json
+# Renderers ("engine" in project.json):
+#   kit (default) / bridge : mromidev/claude-animated-shorts (three.js inside Remotion, Chrome SwiftShader WebGL)
+#   moderngl              : nocodehack/animation-engine (Python + ModernGL, Mesa llvmpipe through EGL)
 run-name: "produce ${{ inputs.project }}"
 on:
   workflow_dispatch:
     inputs:
       project: { description: "project folder under projects/", default: "pisa" }
       jobs: { description: "parallel render machines, 1-20", default: "20" }
-      scale: { description: "cartoon3d: 1 = 1080x1920, 1.3333 = 1440x2560 (upstream's 2K final)", default: "1" }
-      conc: { description: "cartoon3d: browser tabs per machine (blank = cores / 2)", default: "" }
+      scale: { description: "kit/bridge: 1 = 1080x1920, 1.3333 = 1440x2560 (mromidev's 2K final)", default: "1" }
+      conc: { description: "kit/bridge: browser tabs per machine (blank = cores / 2)", default: "" }
 permissions: { contents: read, actions: read }
 concurrency: { group: "produce-${{ inputs.project }}", cancel-in-progress: false }
 env:
   PROJECT: "${{ inputs.project }}"
+  ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
 jobs:
-  detect:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      style: "${{ steps.d.outputs.style }}"
-      engine: "${{ steps.d.outputs.engine }}"
-    steps:
-      - uses: actions/checkout@v4
-      - id: d
-        run: python3 cartoon/tools/style.py "projects/$PROJECT/project.json" | tee -a "$GITHUB_OUTPUT"
-
-  # ------------------------------------------------------------------ cartoon3d (main style)
-  c3-plan:
-    needs: detect
-    if: needs.detect.outputs.style == 'cartoon3d'
+  plan:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
+      engine: "${{ steps.d.outputs.engine }}"
+      family: "${{ steps.d.outputs.family }}"
       frames: "${{ steps.split.outputs.frames }}"
       jobs: "${{ steps.split.outputs.jobs }}"
       idx: "${{ steps.split.outputs.idx }}"
     steps:
       - uses: actions/checkout@v4
+      - id: d
+        run: python3 pipeline/engine.py "projects/$PROJECT/project.json" | tee -a "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-ffmpeg
       - uses: ./.github/actions/setup-voice
-      - name: voice, word timings, story, soundtrack
+      - if: steps.d.outputs.family == 'moderngl'
+        uses: ./.github/actions/setup-moderngl
+      - name: voice, word times, story, soundtrack
         run: |
           set -euo pipefail
-          bash cartoon/tools/prepare.sh "$PROJECT"
-          { echo "### $PROJECT plan"; cat build/timeline.md 2>/dev/null || true; echo; echo '```'; cat build/voice/fit.json | head -c 3000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          bash pipeline/prepare.sh "$PROJECT"
+          { echo "### $PROJECT plan (${{ steps.d.outputs.engine }})"; cat build/timeline.md 2>/dev/null || true; echo; echo '```'; head -c 3000 build/voice/fit.json 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ -f build/audio/cues.md ] && sed -n '1,12p' build/audio/cues.md >> "$GITHUB_STEP_SUMMARY" || true
       - id: split
-        env: { JOBS: "${{ inputs.jobs }}" }
+        env: { JOBS: "${{ inputs.jobs }}", FAMILY: "${{ steps.d.outputs.family }}" }
         run: |
           N=$(python3 -c "import json;print(json.load(open('build/plan.json'))['frames'])")
-          J=$(python3 -c "print(max(1, min(20, int('$JOBS'), $N // 30)))")
+          # three.js machines pay a ~1-2 min bundle + browser start, so each gets >= 30 frames; ModernGL starts in seconds
+          MIN=$([ "$FAMILY" = moderngl ] && echo 6 || echo 30)
+          J=$(python3 -c "print(max(1, min(20, int('$JOBS'), $N // $MIN)))")
           echo "frames=$N" >> "$GITHUB_OUTPUT"; echo "jobs=$J" >> "$GITHUB_OUTPUT"
           echo "idx=$(python3 -c "import json;print(json.dumps(list(range($J))))")" >> "$GITHUB_OUTPUT"
           echo "### $N frames on $J machines" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        with: { name: "c3plan-${{ inputs.project }}", path: build/, retention-days: 7 }
+        with: { name: "plan-${{ inputs.project }}", path: build/, retention-days: 7, include-hidden-files: false }
 
-  c3-render:
-    needs: [detect, c3-plan]
+  render:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: false
       max-parallel: 20
-      matrix: { i: "${{ fromJson(needs.c3-plan.outputs.idx) }}" }
-    env: { N: "${{ needs.c3-plan.outputs.frames }}", J: "${{ needs.c3-plan.outputs.jobs }}", ENGINE: "${{ needs.detect.outputs.engine }}" }
+      matrix: { i: "${{ fromJson(needs.plan.outputs.idx) }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ffmpeg
-      - uses: ./.github/actions/setup-cartoon
+      - if: needs.plan.outputs.family == 'three'
+        uses: ./.github/actions/setup-three
+      - if: needs.plan.outputs.family == 'moderngl'
+        uses: ./.github/actions/setup-moderngl
       - uses: actions/download-artifact@v4
-        with: { name: "c3plan-${{ inputs.project }}", path: build }
+        with: { name: "plan-${{ inputs.project }}", path: build }
       - name: render this machine's frame range
-        env: { I: "${{ matrix.i }}", SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}" }
-        run: |
-          set -euo pipefail
-          bash cartoon/tools/stage.sh "$ENGINE" build/story.json
-          A=$(( I * N / J )); B=$(( (I + 1) * N / J - 1 )); mkdir -p parts; P=parts/part_$(printf %02d $I).mp4
-          echo "frames $A-$B of $N"; S=$(date +%s)
-          node cartoon/tools/render.mjs --out $P --from $A --to $B --scale "$SCALE" ${CONC:+--conc $CONC}
-          GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 $P)
-          [ "$GOT" = "$((B - A + 1))" ] || { echo "part $I has $GOT frames, want $((B - A + 1))"; exit 1; }
-          echo "part $I ok: $GOT frames ($A-$B) in $(( $(date +%s) - S )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+        env: { SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}" }
+        run: bash pipeline/render.sh "${{ matrix.i }}" "${{ needs.plan.outputs.jobs }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        with: { name: "c3-part-${{ matrix.i }}", path: parts/, retention-days: 3 }
+        with: { name: "part-${{ inputs.project }}-${{ matrix.i }}", path: parts/, retention-days: 3 }
 
-  c3-final:
-    needs: [detect, c3-plan, c3-render]
+  final:
+    needs: [plan, render]
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env: { N: "${{ needs.c3-plan.outputs.frames }}", J: "${{ needs.c3-plan.outputs.jobs }}", ENGINE: "${{ needs.detect.outputs.engine }}" }
+    env: { N: "${{ needs.plan.outputs.frames }}", J: "${{ needs.plan.outputs.jobs }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ffmpeg
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - id: lock
-        run: echo "key=c3-$(sha256sum cartoon.lock.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
+        run: echo "key=c3-$(sha256sum locks/claude-animated-shorts.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
-        with: { path: upstream-c3, key: "${{ steps.lock.outputs.key }}-v1" }
-      - run: pip install -q numpy pillow && bash cartoon/tools/fetch.sh >/dev/null
+        with: { path: upstream-c3, key: "${{ steps.lock.outputs.key }}-qa-v1" }
+      - name: mromidev QA scripts and reference frames
+        run: pip install -q numpy pillow && SKIP_KENNEY=1 bash engines/three/tools/fetch.sh >/dev/null
+      - if: needs.plan.outputs.family == 'moderngl'
+        uses: ./.github/actions/setup-moderngl
       - uses: actions/download-artifact@v4
-        with: { name: "c3plan-${{ inputs.project }}", path: build }
+        with: { name: "plan-${{ inputs.project }}", path: build }
       - uses: actions/download-artifact@v4
-        with: { pattern: "c3-part-*", path: parts, merge-multiple: true }
-      - name: join, re-time, mux, verify
-        run: bash cartoon/tools/final.sh "$PROJECT" "$N" "$J"
-      - uses: actions/upload-artifact@v4
+        with: { pattern: "part-${{ inputs.project }}-*", path: parts, merge-multiple: true }
+      - name: join, mux, verify, checks, review material
+        run: bash pipeline/final.sh "$PROJECT" "$N" "$J"
+      - if: always()
+        uses: actions/upload-artifact@v4
         with: { name: "final-${{ inputs.project }}", path: final/, retention-days: 30 }
-
-  # ------------------------------------------------------------------ stickman (secondary style)
-  sm-plan:
-    needs: detect
-    if: needs.detect.outputs.style == 'stickman'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    outputs:
-      name: "${{ steps.split.outputs.name }}"
-      idx: "${{ steps.split.outputs.idx }}"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-ffmpeg
-      - uses: ./.github/actions/setup-stickman
-      - id: kind
-        name: does the project need TTS?
-        run: |
-          set -euo pipefail
-          [ -f "projects/$PROJECT/project.json" ] || { echo "no projects/$PROJECT/project.json"; exit 1; }
-          python3 -c "import json,sys;p=json.load(open('projects/$PROJECT/project.json'));print('tts='+('yes' if any('say' in s for s in p.get('shots',[])) else 'no'))" >> "$GITHUB_OUTPUT"
-      - if: steps.kind.outputs.tts == 'yes'
-        uses: actions/setup-python@v5
-        with: { python-version: "3.11", cache: pip, cache-dependency-path: audio/requirements.txt }
-      - if: steps.kind.outputs.tts == 'yes'
-        uses: actions/cache@v4
-        with: { path: ~/.cache/huggingface, key: "hf-models-kokoro-whisper-small-v1" }
-      - if: steps.kind.outputs.tts == 'yes'
-        name: python deps (torch CPU, kokoro, faster-whisper, numpy/scipy)
-        run: |
-          set -euo pipefail
-          timeout 300 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null" || echo "::warning::espeak-ng not installed (only needed for out-of-dictionary words)"
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q -r audio/requirements.txt
-          # misaki pulls spacy-curated-transformers, whose import-time @torch.jit.script breaks on current torch;
-          # kokoro only needs the small spaCy English model, so the transformer plug-in is removed
-          pip uninstall -y -q spacy-curated-transformers curated-transformers curated-tokenizers || true
-          python -c "import torch, kokoro, faster_whisper; print('torch', torch.__version__)"
-      - name: prepare the manifest
-        run: |
-          set -euo pipefail
-          python3 tools/prepare.py "$PROJECT" --out build
-          cat build/plan.md >> "$GITHUB_STEP_SUMMARY"
-      - id: split
-        name: validate with the upstream engine and split the frames
-        env: { JOBS: "${{ inputs.jobs }}" }
-        run: |
-          set -euo pipefail
-          ln -sfn "$STICKMAN_ROOT" "build/$PROJECT/up"
-          node tools/engine.mjs plan "build/$PROJECT/project.json" --jobs "$JOBS" --out build/split.json
-          rm "build/$PROJECT/up"
-          echo "name=$PROJECT" >> "$GITHUB_OUTPUT"
-          echo "idx=$(python3 -c "import json;print(json.dumps(json.load(open('build/split.json'))['idx']))")" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
-        with: { name: "plan-${{ steps.split.outputs.name }}", path: build/, retention-days: 7 }
-
-  sm-render:
-    needs: sm-plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      max-parallel: 20
-      matrix: { i: "${{ fromJson(needs.sm-plan.outputs.idx) }}" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-ffmpeg
-      - uses: ./.github/actions/setup-stickman
-      - uses: actions/download-artifact@v4
-        with: { name: "plan-${{ needs.sm-plan.outputs.name }}", path: build }
-      - name: paint and encode this machine's frames
-        run: |
-          set -euo pipefail
-          ln -sfn "$STICKMAN_ROOT" "build/$PROJECT/up"
-          node tools/engine.mjs render "build/$PROJECT/project.json" --split build/split.json --index ${{ matrix.i }} --out parts
-          ls -la parts
-      - uses: actions/upload-artifact@v4
-        with: { name: "sm-part-${{ matrix.i }}", path: parts/, retention-days: 3 }
-
-  sm-final:
-    needs: [sm-plan, sm-render]
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env: { NAME: "${{ needs.sm-plan.outputs.name }}" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-ffmpeg
-      - uses: ./.github/actions/setup-stickman
-      - uses: actions/download-artifact@v4
-        with: { name: "plan-${{ needs.sm-plan.outputs.name }}", path: build }
-      - uses: actions/download-artifact@v4
-        with: { pattern: "sm-part-*", path: parts, merge-multiple: true }
-      - name: join the pieces into upstream's shot cache, then upstream render()
-        run: |
-          set -euo pipefail
-          ln -sfn "$STICKMAN_ROOT" "build/$NAME/up"
-          node tools/engine.mjs assemble "build/$NAME/project.json" --split build/split.json --parts parts
-      - name: verify, loudness, review frames
-        run: |
-          set -euo pipefail
-          O="build/$NAME/output"; mkdir -p final/frames
-          cp "$O/film.mp4" "final/$NAME.mp4"; cp "$O/film.srt" "final/$NAME.srt"; cp "$O/film.vtt" "final/$NAME.vtt"
-          cp "$O/film-contact-sheet.png" final/contact_sheet.png; cp "$O/film-report.json" final/report.json
-          [ -d "$O/film-reference" ] && cp -r "$O/film-reference" final/reference-evidence || true
-          cp build/plan.md build/split.json "build/$NAME/project.json" final/
-          [ -f "build/$NAME/words.json" ] && cp "build/$NAME/words.json" final/ || true
-          F="final/$NAME.mp4"
-          N=$(python3 -c "import json;print(json.load(open('build/split.json'))['frames'])")
-          V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "$F")
-          [ "$V" = "$N" ] || { echo "film has $V frames, want $N"; exit 1; }
-          ffmpeg -v error -i "$F" -f null - 2>err.txt; [ ! -s err.txt ] || { cat err.txt; exit 1; }
-          ffmpeg -nostats -i "$F" -map 0:a -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary/,$p' > final/loudness.txt
-          cat final/loudness.txt
-          # one full-size frame from the middle of every shot (+ 1.5 s), for side-by-side review against upstream's samples
-          python3 - "$F" <<'PY'
-          import json, subprocess, sys
-          f = sys.argv[1]; p = json.load(open("build/split.json")); m = json.load(open(f"build/{__import__('os').environ['NAME']}/project.json"))
-          ts = sorted({1.5} | {round((s["start"] + s["end"]) / 2, 2) for s in m["shots"]})
-          for t in ts:
-              subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(t), "-i", f, "-frames:v", "1", f"final/frames/t{t:06.2f}.png"], check=True)
-          print("frames at", ts)
-          PY
-          python3 - "$F" <<'PY'
-          import json, os, re, subprocess, sys
-          f = sys.argv[1]; L = open("final/loudness.txt").read()
-          g = lambda k: (re.search(k + r":\s+(-?[\d.]+)", L) or [None, None])[1]
-          r = json.load(open("final/report.json")); s = json.load(open("build/split.json"))
-          size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0", f], capture_output=True, text=True).stdout.strip()
-          info = {"project": os.environ["NAME"], "style": s["style"], "file": os.path.basename(f), "resolution": size, "fps": s["fps"], "frames": s["frames"],
-                  "frames_verified": True, "duration_s": round(r["duration"], 3), "shots": r["shot_count"], "machines": s["jobs"], "pieces": len(s["pieces"]),
-                  "cache_hits": r["cache_hits"], "captions": r["caption_count"], "loudness_lufs": float(g("I")) if g("I") else None,
-                  "true_peak_dbfs": float(g("Peak")) if g("Peak") else None, "bytes": os.path.getsize(f),
-                  "engine": "doorlessai/stickman-video-director@" + json.load(open("upstream.lock.json"))["sha"],
-                  "run": os.environ.get("GITHUB_RUN_ID"), "commit": os.environ.get("GITHUB_SHA")}
-          json.dump(info, open("final/info.json", "w"), indent=1); print(json.dumps(info, indent=1))
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as o:
-              o.write(f"### {info['file']}: {size}, {info['frames']} frames verified, {info['duration_s']} s, {info['machines']} machines, "
-                      f"cache hits {info['cache_hits']}/{info['shots']}, {info['loudness_lufs']} LUFS, true peak {info['true_peak_dbfs']} dBFS\n")
-          PY
-          ls -laR final | head -60
-      - uses: actions/upload-artifact@v4
-        with: { name: "final-${{ needs.sm-plan.outputs.name }}", path: final/, retention-days: 30 }

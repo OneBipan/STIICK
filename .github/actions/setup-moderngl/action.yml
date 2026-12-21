@@ -1,0 +1,35 @@
+name: setup-moderngl
+description: "The ModernGL engine (nocodehack/animation-engine at locks/animation-engine.json, cached) + its Python packages + a headless OpenGL 3.3 context: Mesa llvmpipe through EGL (no display), or Mesa under xvfb-run as the fallback. Exports AE_GL_BACKEND and AE_RUN."
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: { python-version: "3.11" }
+    - id: lock
+      shell: bash
+      run: echo "key=ae-$(sha256sum locks/animation-engine.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with: { path: upstream-ae, key: "${{ steps.lock.outputs.key }}-v1" }
+    - shell: bash
+      run: |
+        set -euo pipefail
+        bash engines/moderngl/tools/fetch.sh
+        # opencv-python needs a desktop libGL stack; the headless wheel is the same cv2 API
+        sed 's/^opencv-python\b/opencv-python-headless/' upstream-ae/src/requirements.txt > /tmp/ae-req.txt
+        pip install -q -r /tmp/ae-req.txt
+        apt_get() { timeout 600 bash -c "sudo apt-get update -qq || true; sudo apt-get install -y -qq --no-install-recommends $* >/dev/null"; }
+        echo "LIBGL_ALWAYS_SOFTWARE=1" >> "$GITHUB_ENV"; export LIBGL_ALWAYS_SOFTWARE=1
+        if python3 engines/moderngl/tools/glprobe.py egl; then B=egl; R=""
+        else
+          echo "EGL not ready: installing Mesa EGL"
+          apt_get libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 libgbm1 || true
+          if python3 engines/moderngl/tools/glprobe.py egl; then B=egl; R=""
+          else
+            echo "EGL still failing: Mesa GLX under xvfb"
+            apt_get xvfb xauth libglx-mesa0 libgl1-mesa-dri libgl1 || true
+            xvfb-run -a -s "-screen 0 1280x1024x24" python3 engines/moderngl/tools/glprobe.py x11
+            B=""; R="xvfb-run -a -s '-screen 0 1280x1024x24'"
+          fi
+        fi
+        echo "AE_GL_BACKEND=$B" >> "$GITHUB_ENV"; echo "AE_RUN=$R" >> "$GITHUB_ENV"
+        echo "headless GL: backend=${B:-x11 via xvfb}"

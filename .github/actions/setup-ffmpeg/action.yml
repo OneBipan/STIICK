@@ -1,12 +1,17 @@
 name: setup-ffmpeg
-description: "ffmpeg + ffprobe: static build from GitHub releases (BtbN), apt with a timeout as fallback (one apt mirror once stalled 27 min)"
+description: "ffmpeg + ffprobe with libx264/libmp3lame: the runner's own if it has them, else a static build (FFmpeg-Builds latest, then johnvansickle), else apt (an unreachable third-party apt source must not stop it)"
 runs:
   using: composite
   steps:
     - shell: bash
       run: |
-        if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264; then ffmpeg -version | head -1; exit 0; fi
-        if timeout 180 curl -fsSL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o /tmp/ff.tar.xz; then
-          mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1 && sudo cp /tmp/ff/bin/ffmpeg /tmp/ff/bin/ffprobe /usr/local/bin/
-        else timeout 600 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null"; fi
-        hash -r; ffmpeg -version | head -1; ffprobe -version | head -1
+        ok() { command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264; }
+        if ok; then ffmpeg -version | head -1; exit 0; fi
+        mkdir -p /tmp/ff
+        if timeout 240 curl -fsSL --retry 3 https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-linux64-gpl.tar.xz -o /tmp/ff.tar.xz \
+           && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1; then sudo cp /tmp/ff/bin/ffmpeg /tmp/ff/bin/ffprobe /usr/local/bin/
+        elif timeout 240 curl -fsSL --retry 3 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff2.tar.xz \
+           && tar -xJf /tmp/ff2.tar.xz -C /tmp/ff --strip-components=1; then sudo cp /tmp/ff/ffmpeg /tmp/ff/ffprobe /usr/local/bin/
+        else timeout 600 bash -c "sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg >/dev/null"; fi
+        hash -r; ok || { echo "no usable ffmpeg"; exit 1; }
+        ffmpeg -version | head -1; ffprobe -version | head -1
