@@ -21,8 +21,10 @@ done
 # a join that does not come out at exactly N frames is re-timed and re-encoded once instead
 ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy -movflags +faststart video.mp4
 V=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 video.mp4)
-if [ "$V" != "$N" ]; then
-  echo "::warning::stream-copy join gave $V frames; re-encoding the join"
+AVG=$(ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of default=nw=1:nk=1 video.mp4)
+# the engine's check (OpenCV) insists on exactly 30 fps: a join whose timestamps drift (avg 30.0009) is re-timed too
+if [ "$V" != "$N" ] || [ "$AVG" != "$FPS/1" ]; then
+  echo "::warning::stream-copy join gave $V frames at $AVG fps; re-encoding the join at exactly $FPS fps"
   ffmpeg -v error -y -f concat -safe 0 -i list.txt -vf "setpts=N/($FPS*TB)" -r $FPS -fps_mode cfr -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p -movflags +faststart video.mp4
 fi
 # the style's soundtrack (B: engine.audio.mix; C: mromidev templates/audio through engines/three/audio/score.py)
