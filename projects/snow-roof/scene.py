@@ -61,7 +61,7 @@ T_DROP = T_HIT - 0.5                 # and leaves the eave 0.5 s before
 REN_HOUSE, PIP_HOUSE, W, H = V(-7, 0, -10), V(8, 0, -10), 7.0, 6.0
 D = 0.86 * W
 REN_AT = V(-5.1, 0, -5.4)
-PIP_STOP = V(3.92, 0, -8.4)
+PIP_STOP = V(3.92, 0, -9.6)
 CAD, STRIDE = 2.2, 0.81
 SPEED = CAD * STRIDE
 BRAKE = 0.6
@@ -89,7 +89,7 @@ def world(m):
     for i, (x, z, h) in enumerate([(-13, -6, 7), (-15, -11, 9), (14, -5, 7), (16, -12, 9), (0.5, -14, 8), (-1.5, -12.5, 6)]):
         pine(m, V(x, 0, z), h, i)
         bank(m, V(x, 0.05, z), (1.7, 0.6, 1.4))
-    for x, z, s in [(-10.5, -3.5, 1.2), (-2.5, -4.2, 0.9), (11.5, -4.0, 1.1), (1.8, -10.5, 1.0), (-3.0, 1.5, 1.3), (5.5, 1.0, 1.0)]:
+    for x, z, s in [(-10.5, -3.5, 1.2), (-2.5, -4.2, 0.9), (11.5, -4.0, 1.1), (1.8, -12.6, 1.0), (-3.0, 1.5, 1.3), (5.5, 1.0, 1.0)]:
         bank(m, V(x, 0.03, z), (1.4 * s, 0.45 * s, 1.1 * s))
 
 
@@ -129,10 +129,10 @@ neighbor = Shot(
     "neighbor",
     T_NEIGHBOR,
     [
-        (T_NEIGHBOR, (PIP_FROM[0] + 1.6, 2.35, -3.5), (PIP_FROM[0] + 0.2, 2.4, -8.4), 46),
-        (T_MARCH, (PIP_FROM[0] + 1.8, 2.35, -3.4), (PIP_FROM[0] + 0.4, 2.4, -8.4), 47),
-        (T_BANG, (PIP_STOP[0] + 1.25, 2.6, -3.0), (PIP_STOP[0] - 0.1, 2.6, -8.4), 50),
-        (T_ALL + 0.4, (PIP_STOP[0] + 1.2, 2.65, -2.9), (PIP_STOP[0] - 0.1, 2.65, -8.4), 50),
+        (T_NEIGHBOR, (PIP_FROM[0] + 1.6, 2.35, -3.6), (PIP_FROM[0] + 0.2, 2.4, -9.6), 46),
+        (T_MARCH, (PIP_FROM[0] + 1.8, 2.35, -3.5), (PIP_FROM[0] + 0.4, 2.4, -9.6), 47),
+        (T_BANG, (PIP_STOP[0] + 0.3, 2.6, -2.7), (PIP_STOP[0] - 0.2, 2.6, -9.6), 49),
+        (T_ALL + 0.4, (PIP_STOP[0] + 0.3, 2.65, -2.6), (PIP_STOP[0] - 0.2, 2.65, -9.6), 49),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
@@ -145,10 +145,10 @@ down = Shot(
     "down",
     T_ALL,
     [
-        (T_ALL, (PIP_STOP[0] + 0.95, 1.6, -3.4), (PIP_STOP[0] - 0.1, 4.3, -8.5), 54),
-        (T_HIT, (PIP_STOP[0] + 0.95, 1.65, -3.45), (PIP_STOP[0] - 0.1, 3.9, -8.5), 54),
-        (T_HIT + 1.2, (PIP_STOP[0] + 1.1, 2.3, -2.6), (PIP_STOP[0] - 0.1, 2.5, -8.4), 50),
-        (END + 0.5, (PIP_STOP[0] + 1.1, 2.35, -2.5), (PIP_STOP[0] - 0.1, 2.5, -8.4), 49),
+        (T_ALL, (PIP_STOP[0] + 0.35, 1.6, -4.6), (PIP_STOP[0] - 0.15, 4.3, -9.7), 54),
+        (T_HIT, (PIP_STOP[0] + 0.35, 1.65, -4.65), (PIP_STOP[0] - 0.15, 3.9, -9.7), 54),
+        (T_HIT + 1.2, (PIP_STOP[0] + 0.4, 2.3, -3.4), (PIP_STOP[0] - 0.1, 2.5, -9.6), 50),
+        (END + 0.5, (PIP_STOP[0] + 0.4, 2.35, -3.3), (PIP_STOP[0] - 0.1, 2.5, -9.6), 49),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
@@ -192,7 +192,7 @@ def animate(m, t):
         pi / 2,
         stride=STRIDE,
         cadence=CAD,
-        turn=-0.6 + 0.3 * ease(T_MARCH, T_MARCH + 0.5, t) - 0.4 * ease(T_BANG - 0.3, T_BANG + 0.1, t)
+        turn=-0.6 + 0.3 * ease(T_MARCH, T_MARCH + 0.5, t) - 0.6 * ease(T_BANG - 0.3, T_BANG + 0.1, t)
         + 0.3 * ease(T_SLIDE - 0.2, T_SLIDE + 0.3, t) + scoff,
         nod=0.05 * sin(6 * t) - 0.42 * look_up,
         wave=bang,
