@@ -270,5 +270,6 @@ scene = Scene(
     + [(h, "click") for h in HITS] + [(T_SLIDE, "crack"), (T_DROP, "pass"), (T_HIT, "thump"), (T_HIT + 1.5, "chime")],
 )
 # the scripted actions, measured by engines/moderngl/tools/action_check.py before any frame is rendered
-scene.stiick_actions = [MARCH, BANG, act.Event("load-leaves-eave", T_DROP, radius=0.9, name="roof_load"),
+# (event radius = the object's half-size: the roof load is a lump cluster ~1.3 m from its centre to its near edge)
+scene.stiick_actions = [MARCH, BANG, act.Event("load-leaves-eave", T_DROP, radius=1.4, name="roof_load"),
                         act.Event("load-lands", T_HIT, radius=0.7, name="roof_load")]
