@@ -223,6 +223,11 @@ def animate(m, t):
         expression=face,
     )
     m.air.breath(p, Hp, t)
+    # each knock shows: a puff of snow dust at the fist and a sprinkle of snow shaken off the eave right above him
+    BANG.puff(m, t)
+    for k, h in enumerate(HITS):
+        if h + 0.05 <= t < h + 0.85:
+            m.air.powder(V(WEST_WALL - 0.3, 5.9 - 0.9 * (t - h), PIP_STOP[2] + 0.2 - 0.35 * k), (t - h - 0.05) / 0.8, 0.55)
     cap = p + Hp @ V(0, 0.46, 0)
 
     # the extra load of snow on Pip's roof (his left roof half): sits, slides down the slope, falls from the eave

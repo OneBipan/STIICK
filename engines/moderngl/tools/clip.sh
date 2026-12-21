@@ -60,7 +60,7 @@ for fr in sorted(want):
 # contact sheet: every 5th frame (6 fps), labelled with time and frame
 frames = list(range(ra, rb, 5))
 os.makedirs("sheet_tmp", exist_ok=True)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-vf", "select=not(mod(n\\,5)),scale=216:384", "-vsync", "0", "sheet_tmp/s_%04d.png"], check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-vf", "select=not(mod(n\\,5)),scale=216:384", "-fps_mode", "passthrough", "sheet_tmp/s_%04d.png"], check=True)
 tiles = sorted(os.listdir("sheet_tmp"))
 cols = 8
 W, H = 216, 384 + 22
