@@ -123,30 +123,32 @@ blanket = Shot(
     sd=0.3,
 )
 
-# shot 3: Pip by his own house; he marches to the side wall under the eave and bangs on it
+# shot 3: Pip by his own house; he marches to the side wall under the eave and bangs on it. The lens leads him on his
+# right (+x) side so his face reads; at the wall it sits just clear of the house's front corner.
 neighbor = Shot(
     "neighbor",
     T_NEIGHBOR,
     [
-        (T_NEIGHBOR, (PIP_FROM[0] - 1.7, 2.3, -3.6), (PIP_FROM[0] + 0.3, 2.35, -8.4), 46),
-        (T_MARCH, (PIP_FROM[0] - 1.4, 2.35, -3.4), (PIP_FROM[0] + 0.5, 2.4, -8.4), 47),
-        (T_BANG, (PIP_STOP[0] - 3.0, 2.6, -3.3), (PIP_STOP[0] + 0.2, 2.7, -8.6), 50),
-        (T_ALL + 0.4, (PIP_STOP[0] - 3.2, 2.65, -3.2), (PIP_STOP[0] + 0.2, 2.8, -8.6), 50),
+        (T_NEIGHBOR, (PIP_FROM[0] + 1.6, 2.35, -3.5), (PIP_FROM[0] + 0.2, 2.4, -8.4), 46),
+        (T_MARCH, (PIP_FROM[0] + 1.8, 2.35, -3.4), (PIP_FROM[0] + 0.4, 2.4, -8.4), 47),
+        (T_BANG, (PIP_STOP[0] + 1.25, 2.6, -3.0), (PIP_STOP[0] - 0.1, 2.6, -8.4), 50),
+        (T_ALL + 0.4, (PIP_STOP[0] + 1.2, 2.65, -2.9), (PIP_STOP[0] - 0.1, 2.65, -8.4), 50),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
     sd=0.3,
 )
 
-# shot 4: low under the eave; the load slides, falls and lands on Pip on "down"
+# shot 4: low, in front of the house corner, looking up past Pip to the eave; the load slides, falls and lands on
+# him on "down", then the lens eases back to Pip half buried
 down = Shot(
     "down",
     T_ALL,
     [
-        (T_ALL, (PIP_STOP[0] - 2.9, 1.7, -3.9), (PIP_STOP[0] + 0.2, 4.3, -8.5), 54),
-        (T_HIT, (PIP_STOP[0] - 2.8, 1.75, -4.0), (PIP_STOP[0] + 0.1, 3.9, -8.5), 54),
-        (T_HIT + 1.2, (PIP_STOP[0] - 3.0, 2.3, -2.9), (PIP_STOP[0] + 0.05, 2.5, -8.4), 50),
-        (END + 0.5, (PIP_STOP[0] - 2.9, 2.35, -3.1), (PIP_STOP[0] + 0.05, 2.5, -8.4), 49),
+        (T_ALL, (PIP_STOP[0] + 0.95, 1.6, -3.4), (PIP_STOP[0] - 0.1, 4.3, -8.5), 54),
+        (T_HIT, (PIP_STOP[0] + 0.95, 1.65, -3.45), (PIP_STOP[0] - 0.1, 3.9, -8.5), 54),
+        (T_HIT + 1.2, (PIP_STOP[0] + 1.1, 2.3, -2.6), (PIP_STOP[0] - 0.1, 2.5, -8.4), 50),
+        (END + 0.5, (PIP_STOP[0] + 1.1, 2.35, -2.5), (PIP_STOP[0] - 0.1, 2.5, -8.4), 49),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
@@ -190,7 +192,8 @@ def animate(m, t):
         pi / 2,
         stride=STRIDE,
         cadence=CAD,
-        turn=lerp(turn(t, T_NEIGHBOR, T_NEIGHBOR + 0.6, -0.55, -0.2), 0.0, ease(T_MARCH, T_MARCH + 0.5, t)) + scoff,
+        turn=-0.6 + 0.3 * ease(T_MARCH, T_MARCH + 0.5, t) - 0.4 * ease(T_BANG - 0.3, T_BANG + 0.1, t)
+        + 0.3 * ease(T_SLIDE - 0.2, T_SLIDE + 0.3, t) + scoff,
         nod=0.05 * sin(6 * t) - 0.42 * look_up,
         wave=bang,
         expression=face,
