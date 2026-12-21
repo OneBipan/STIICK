@@ -5,7 +5,9 @@ set -euo pipefail
 I="$1"; J="$2"; STYLE="${3:-B}"
 N=$(python3 -c "import json;print(json.load(open('build/plan.json'))['frames'])")
 ENGINE=$(python3 -c "import json;print(json.load(open('build/plan.json'))['engine'])")
-A=$(( I * N / J )); B=$(( (I + 1) * N / J - 1 )); mkdir -p parts; P=parts/part_$(printf %02d "$I").mp4
+# a range render (produce input "range", moderngl) splits only frames [RANGE_A, RANGE_B) between the machines
+RA=${RANGE_A:-0}; RB=${RANGE_B:-$N}; [ -n "$RA" ] || RA=0; [ -n "$RB" ] || RB=$N; M=$(( RB - RA ))
+A=$(( RA + I * M / J )); B=$(( RA + (I + 1) * M / J - 1 )); mkdir -p parts; P=parts/part_$(printf %02d "$I").mp4
 echo "$ENGINE style $STYLE: frames $A-$B of $N"; S=$(date +%s)
 if [ "$ENGINE" = moderngl ]; then
   eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py render --style $STYLE --from $A --to $B --out $P"

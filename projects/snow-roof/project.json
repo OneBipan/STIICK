@@ -26,7 +26,7 @@
  "beats": {
   "1 crazy action that is secretly smart": "On the coldest night Ren refuses to clear the snow off his roof (shot refused: close on his smug smile, the camera rises over the snowy roof on 'roof').",
   "2 You see, + stakes": "fresh snow is mostly trapped air, so it works like a blanket on the house (shot blanket: close on the roof snow, one glide back to the warm house with chimney smoke that lands on 'blanket').",
-  "3 a doubter with a joke": "his neighbour Pip thinks it is ridiculous, marches to his own wall and bangs on it to shake his snow loose (shot neighbor: Pip walks, planted feet, bangs).",
+  "3 a doubter with a joke": "his neighbour Pip thinks it is ridiculous, marches to his own wall and bangs on it to shake his snow loose (shot neighbor: Pip walks, settles into a planted stance at his wall and knocks on it with his fist 3 times, the first on 'banged').",
   "6 the disaster hits the rival on screen (early)": "it all comes down at once, right on top of him (shot down: the load slides, leaves the eave, lands on Pip on 'down'; Pip half buried with a snow cap)."
  },
  "brief": {
@@ -62,6 +62,52 @@
  "style": "H",
  "mood": "cozy winter night, a smug little comedy",
  "captions": false,
+ "actions": [
+  {
+   "id": "march",
+   "who": "pip",
+   "do": "walk",
+   "from": "style C march start",
+   "to": "pip_house.west_wall",
+   "start": {
+    "word": "neighbor",
+    "offset": 0.1
+   },
+   "arrive": {
+    "word": "banged",
+    "offset": -0.5
+   },
+   "settle": 0.3,
+   "note": "walks from a planted stance, brakes into the last step, closes the feet into a planted stance 0.55 m off his own side wall"
+  },
+  {
+   "id": "bang",
+   "who": "pip",
+   "do": "knock",
+   "target": "pip_house.west_wall",
+   "word": "banged",
+   "hits": 3,
+   "every": 0.3,
+   "hand": "left",
+   "note": "fist touches the wall exactly on each hit, first on 'banged'"
+  },
+  {
+   "id": "load-leaves-eave",
+   "do": "event",
+   "what": "roof_load",
+   "word": "down",
+   "offset": -0.46,
+   "check": "visible"
+  },
+  {
+   "id": "load-lands",
+   "do": "event",
+   "what": "roof_load",
+   "word": "down",
+   "offset": 0.04,
+   "check": "visible"
+  }
+ ],
  "camera": {
   "creep": 0,
   "punch": [

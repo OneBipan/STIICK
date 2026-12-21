@@ -11,8 +11,14 @@ name: produce
 #                           H (the house style, default), B (the engine as shipped) or C (same picture + mromidev
 #                           camera grammar, sound and QA);
 #                           style "both" renders B and C from ONE narration (the machines are shared between them)
-# Artifacts: final-<project>-<style> (A for the three.js engines).
-run-name: "produce ${{ inputs.project }} ${{ inputs.style }}"
+#   action check (moderngl): engines/moderngl/tools/action_check.py runs in the plan job, before any frame renders, and
+#            fails the run if a scripted action (project.json "actions": walk / knock / push / grab / point / event)
+#            does not happen on screen (fist on the target at each hit, hand in frame and not hidden, feet planted ...)
+#   range (moderngl): render only a time range, e.g. "13.8-17.3": the machines split just those frames and the final
+#            job makes a short clip + stills at every scripted contact (and 0.15 s before) + a 6 fps contact sheet
+#            (engines/moderngl/tools/clip.sh) instead of the full film; artifact clip-<project>-<style>
+# Artifacts: final-<project>-<style> (A for the three.js engines); clip-<project>-<style> for a range render.
+run-name: "produce ${{ inputs.project }} ${{ inputs.style }} ${{ inputs.range }}"
 on:
   workflow_dispatch:
     inputs:
@@ -21,11 +27,13 @@ on:
       style: { description: "moderngl: H (house) | B | C | both (blank = the project's \"style\", default H)", default: "" }
       scale: { description: "kit/bridge: 1 = 1080x1920, 1.3333 = 1440x2560 (mromidev's 2K final)", default: "1" }
       conc: { description: "kit/bridge: browser tabs per machine (blank = cores / 2)", default: "" }
+      range: { description: "moderngl: render only this time range in seconds, e.g. 13.8-17.3 (blank = the whole film)", default: "" }
 permissions: { contents: read, actions: read }
 concurrency: { group: "produce-${{ inputs.project }}", cancel-in-progress: false }
 env:
   PROJECT: "${{ inputs.project }}"
   STIICK_STYLE: "${{ inputs.style }}"
+  STIICK_RANGE: "${{ inputs.range }}"
   ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
 jobs:
   plan:
@@ -38,6 +46,8 @@ jobs:
       jobs: "${{ steps.split.outputs.jobs }}"
       matrix: "${{ steps.split.outputs.matrix }}"
       styles: "${{ steps.d.outputs.styles }}"
+      range_a: "${{ steps.split.outputs.range_a }}"
+      range_b: "${{ steps.split.outputs.range_b }}"
     steps:
       - uses: actions/checkout@v4
       - id: d
@@ -63,6 +73,19 @@ jobs:
             python3 engines/moderngl/tools/ae.py mix --style "$S1" --out "build/audio/mix-$S1.wav"
             { echo "### soundtrack $S1"; echo '```'; sed -n '/^## Log/,$p' "build/audio-$S1/cues.md" | head -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
+      - if: steps.d.outputs.family == 'moderngl'
+        name: action check (every scripted action must happen on screen; a miss fails the run before any frame renders)
+        run: |
+          set -euo pipefail
+          CODE=0
+          for S1 in $(echo "${{ steps.d.outputs.style_list }}" | tr , ' '); do
+            set +e
+            eval "${AE_RUN:-} python3 engines/moderngl/tools/action_check.py --style $S1 --out build/action_check-$S1.json" 2>&1 | tee -a build/action_check.txt
+            C=${PIPESTATUS[0]}; set -e
+            [ "$C" = 0 ] || CODE=1
+          done
+          { echo "### action check"; echo '```'; cat build/action_check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $CODE
       - id: split
         env: { JOBS: "${{ inputs.jobs }}", FAMILY: "${{ steps.d.outputs.family }}", STYLES: "${{ steps.d.outputs.style_list }}" }
         run: |
@@ -70,16 +93,27 @@ jobs:
           # three.js machines pay a ~1-2 min bundle + browser start, so each gets >= 30 frames; ModernGL starts in seconds.
           # With two styles the machines are split between them (at most 20 in total).
           MIN=$([ "$FAMILY" = moderngl ] && echo 6 || echo 30)
-          python3 - "$N" "$MIN" "$JOBS" "$STYLES" >> "$GITHUB_OUTPUT" <<'PY'
+          python3 - "$N" "$MIN" "$JOBS" "$STYLES" "$STIICK_RANGE" "$FAMILY" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
           n, mn, jobs, styles = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4].split(",")
-          j = max(1, min(20 // len(styles), jobs // len(styles) or 1, n // mn))
-          print("frames=%d" % n); print("jobs=%d" % j)
+          rng, fam = sys.argv[5].replace(" ", ""), sys.argv[6]
+          a, b = 0, n
+          if rng:
+              if fam != "moderngl":
+                  sys.exit("range renders are for the moderngl engine")
+              lo, hi = (float(x) for x in rng.split("-", 1))
+              a, b = max(0, round(lo * 30)), min(n, round(hi * 30) + 1)
+              if b - a < 2:
+                  sys.exit(f"range {rng} holds no frames of this {n}-frame film")
+          j = max(1, min(20 // len(styles), jobs // len(styles) or 1, (b - a) // mn))
+          print("frames=%d" % n); print("jobs=%d" % j); print("range_a=%s" % (a if rng else "")); print("range_b=%s" % (b if rng else ""))
           print("matrix=" + json.dumps({"include": [{"style": s, "i": i} for s in styles for i in range(j)]}))
           PY
           cat "$GITHUB_OUTPUT" | tail -3
+          [ -z "$STIICK_RANGE" ] || echo "### range render $STIICK_RANGE s: frames $(grep '^range_a=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)-$(grep '^range_b=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2) (exclusive)" >> "$GITHUB_STEP_SUMMARY"
           echo "### $N frames, styles $STYLES, $(grep '^jobs=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2) machines per style" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - if: always()
+        uses: actions/upload-artifact@v4
         with: { name: "plan-${{ inputs.project }}", path: build/, retention-days: 7, include-hidden-files: false }
 
   render:
@@ -100,7 +134,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: "plan-${{ inputs.project }}", path: build }
       - name: render this machine's frame range
-        env: { SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}" }
+        env: { SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}", RANGE_A: "${{ needs.plan.outputs.range_a }}", RANGE_B: "${{ needs.plan.outputs.range_b }}" }
         run: bash pipeline/render.sh "${{ matrix.i }}" "${{ needs.plan.outputs.jobs }}" "${{ matrix.style }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: "part-${{ inputs.project }}-${{ matrix.style }}-${{ matrix.i }}", path: parts/, retention-days: 3 }
@@ -112,7 +146,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { style: "${{ fromJson(needs.plan.outputs.styles) }}" }
-    env: { N: "${{ needs.plan.outputs.frames }}", J: "${{ needs.plan.outputs.jobs }}", STYLE: "${{ matrix.style }}" }
+    env: { N: "${{ needs.plan.outputs.frames }}", J: "${{ needs.plan.outputs.jobs }}", STYLE: "${{ matrix.style }}", RANGE_A: "${{ needs.plan.outputs.range_a }}", RANGE_B: "${{ needs.plan.outputs.range_b }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ffmpeg
@@ -130,8 +164,15 @@ jobs:
         with: { name: "plan-${{ inputs.project }}", path: build }
       - uses: actions/download-artifact@v4
         with: { pattern: "part-${{ inputs.project }}-${{ matrix.style }}-*", path: parts, merge-multiple: true }
-      - name: join, mux, verify, checks, review material
+      - if: inputs.range == ''
+        name: join, mux, verify, checks, review material
         run: bash pipeline/final.sh "$PROJECT" "$N" "$J" "$STYLE"
-      - if: always()
+      - if: inputs.range != ''
+        name: range clip, stills at every scripted contact, 6 fps contact sheet
+        run: bash engines/moderngl/tools/clip.sh "$PROJECT" "$RANGE_A" "$RANGE_B" "$J" "$STYLE"
+      - if: always() && inputs.range == ''
         uses: actions/upload-artifact@v4
         with: { name: "final-${{ inputs.project }}-${{ matrix.style }}", path: final/, retention-days: 30 }
+      - if: always() && inputs.range != ''
+        uses: actions/upload-artifact@v4
+        with: { name: "clip-${{ inputs.project }}-${{ matrix.style }}", path: final/, retention-days: 30 }

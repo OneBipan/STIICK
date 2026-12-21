@@ -98,13 +98,40 @@ where it is on each key WORD, the END frame, and ONE visible success test. Build
   palette {lead, lead2, bass, comp, perc}, sections [{t | word+offset, feel intro|calm|groove|sneaky|tension|payoff|stop}], hits}`
   (no sections: the preset's feel, tension into the first kick, payoff + sting on it), `ambience` (preset name or
   `[{t | word+offset, kind birds-breeze|forest-dawn|breeze|winter-wind|wind|night-crickets|city|water|none}]`; default = the
-  preset's), `sfx` extra cues, `sfx_db`. Staging rule: keep a character >= 1.2 m off a house side wall and the lens on the
-  open side (house() side walls carry window boxes and sills at face height).
+  preset's), `sfx` extra cues, `sfx_db`. Staging rule: house() side walls carry lit window panes and transom bars at face height;
+  for an actor knocking / pushing at a side wall, stand them ~0.5 m off it and draw that wall plain
+  (`stiick_props.house(..., plain=("west",))`) rather than moving them away from the action; keep the lens on the open side.
 - Style C settings, `project.json` `styles.C`: `creep` (per frame, 0.0015-0.0035), `punch` `[{word, nth, rate 0.006, n 24-35}]`,
   `kicks` `[{cue: "thump", nth, g 1-1.6} | {t, g} | {word, g}]`, `xfade` (frames, or `{shot name: frames}`; 6 same place,
   8 place change), `music` (score.py: `bpm`, `key`, `seed`, `level`, `sections` `[{t | word+offset, mood calm|light|march|hook|tension|finale|stop}]`,
   `hits` `[{t | word+offset, kind sting|cymbal|timpani|triangle}]`), extra `sfx`. The scene's own cues are mapped onto
   mromidev's generators (step, thump->thud, crack, click->thud, pass/wind/ski->whoosh, rumble->rattle+timpani, chime->triangle).
+
+## 5b. Story actions (moderngl): script them, build them from the action library, check them
+Never fake an action with the engine's `walk(wave=...)`: that is a hello-wave (the right hand lerps overhead to body-local
+(0.75, 2.71, 0.32) with a sin(16 t) wobble, aimed at nothing), and freezing walk()'s clock leaves the legs in a stride.
+- `project.json` `actions`: the story's actions in story terms, e.g.
+  `{"id": "march", "who": "pip", "do": "walk", "to": "pip_house.west_wall", "start": {"word": "neighbor", "offset": 0.1}, "arrive": {"word": "banged", "offset": -0.5}}`,
+  `{"id": "bang", "who": "pip", "do": "knock", "target": "pip_house.west_wall", "word": "banged", "hits": 3, "every": 0.3}`,
+  `{"id": "load-lands", "do": "event", "what": "roof_load", "word": "down", "offset": 0.04}`. Kinds: walk, stand, knock,
+  push, grab, point, event. ae.py copies them to the story folder as `actions.json`.
+- `scene.py` builds them with `stiick_actions` (= `engines/moderngl/tools/actions.py`, copied next to the scene):
+  `act.Script(HERE)` (times on words.json: `time(spec, "start")`, `hits(id)` snapped to frames), `act.Surface(name, point,
+  normal, size)`, `act.Walk(id, spec, frm, to, t_start, t_arrive, stride, brake, settle, stand_lean)` (planted stance ->
+  walk -> braking last step -> feet close into a planted stance with stable plant ids; `pose(m, t, act=[...], **pose_args)`,
+  `step_times()`), `act.Stand`, `act.Knock(id, actor, surface, hits, side)`, `act.Push(id, actor, surface, t0, t1, side)`,
+  `act.Grab(id, actor, grip_point_or_fn, t0, t1, side)`, `act.Point(id, actor, target, t0, t1, side)`, `act.Event(id, t, radius, name)`
+  with `act.event(m, name, point)` logged each frame by the scene. Use the hand nearer the camera. End the scene with
+  `scene.stiick_actions = [...]`. `stiick_props.house(..., plain=("west",), no_transom=("east",))` = the engine house
+  without the side-wall window panes / transom bars on those sides (for an actor close to a side wall).
+- The plan job runs `engines/moderngl/tools/action_check.py` (artifact `plan-<name>`: `action_check-<style>.json`,
+  `action_check.txt`) and fails the run on any miss: fist / hand within 0.03 m of the target at every contact time,
+  hand inside the safe area (|ndc| <= 0.9) and not hidden (depth buffer + line of sight past the actor's head / torso),
+  body facing the target (yaw <= 30 deg), head not inside the surface; feet planted, still and side by side within
+  0.4 s after a walk arrives; events inside the frame and visible at their time.
+- RULE: every scripted action must pass the action check before any full render. Check a fix with a range render:
+  `produce` with `range: 13.8-17.3` renders only those frames and returns `clip-<name>-<style>` (the clip, a still at
+  every contact and 0.15 s before it, a 6 fps contact sheet, the action check). LOOK at the stills before a full render.
 
 ## 6. Preview stills vs references
 Push, then dispatch `preview` with `project` (and optionally `at`: frames for kit, seconds for moderngl; `timing: voice`

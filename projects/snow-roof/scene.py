@@ -3,6 +3,11 @@ API (Apache-2.0): engine primitives only (terrain, pine, bank, house, characters
 Air snow / breath / smoke / powder). Every time is keyed to the narration's word times in words.json next to this file,
 so the picture follows the locked voice.
 
+Pip's march, stance and knock come from the STIICK action library (stiick_actions.py = engines/moderngl/tools/
+actions.py): the story's actions are scripted in project.json "actions" (copied here as actions.json), their times are
+read from words.json, and engines/moderngl/tools/action_check.py measures them on the real frames before any render
+(the fist touches the wall on every hit, the hand is on screen and not hidden, Pip faces the wall and stands planted).
+
 Fact (checked): fresh snow is mostly air (new snowfall is about 4-10 % water) and snow is a good insulator, "similar to
 the insulation in the ceiling of a house"; snow slides off steep surfaces. Source: NSIDC, Science of Snow,
 https://nsidc.org/learn/parts-cryosphere/snow/science-snow . Ren, Pip and the falling roof load are invented.
@@ -15,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from engine.animation import gesture, turn, walk
+from engine.animation import gesture
 from engine.camera import Shot
 from engine.characters import pose
 from engine.characters.presets import pip, ren
@@ -24,6 +29,10 @@ from engine.environments import bank, house, pine, terrain
 from engine.scene import Scene
 
 HERE = Path(__file__).resolve().parent
+import sys  # noqa: E402
+sys.path.insert(0, str(HERE))
+import stiick_actions as act  # noqa: E402
+from stiick_props import house as plain_house  # noqa: E402
 WORDS = json.loads((HERE / "words.json").read_text(encoding="utf-8-sig"))
 SCRIPT = re.findall(r"\S+", (HERE / "script.txt").read_text(encoding="utf-8-sig")) if (HERE / "script.txt").exists() else []
 
@@ -51,8 +60,10 @@ END = float(WORDS[-1]["e"]) + 1.3
 T_YOU = word("you") - 0.12           # line 2: "You see, fresh snow is mostly trapped air..."
 T_BLANKET = word("blanket")
 T_NEIGHBOR = word("neighbor") - 0.35  # line 3: "His neighbor Pip thought that was ridiculous."
-T_MARCH = word("marched") - 0.9     # he scoffs in place through "ridiculous", then marches (a short walk keeps him
-                                    # well clear of Ren's side wall at the start of the shot)
+ACTS = act.Script(HERE)              # project.json "actions" with times on words.json
+T_MARCH = ACTS.time(ACTS.get("march"), "start")    # he sets off while the line calls him silly (C's timing)
+T_ARRIVE = ACTS.time(ACTS.get("march"), "arrive")  # and is at his wall, feet closing into a stance, before the knock
+HITS = ACTS.hits("bang")           # fist on the wall: first on "banged", then every 0.3 s
 T_BANG = word("banged")
 T_ALL = word("all") - 0.3            # line 5: "It all came down at once."
 T_HIT = word("down") + 0.04          # the roof load lands on Pip
@@ -62,12 +73,14 @@ T_DROP = T_HIT - 0.5                 # and leaves the eave 0.5 s before
 REN_HOUSE, PIP_HOUSE, W, H = V(-7, 0, -10), V(8, 0, -10), 7.0, 6.0
 D = 0.86 * W
 REN_AT = V(-5.1, 0, -5.4)
-PIP_STOP = V(2.9, 0, -10.0)    # mid-wall, between the side windows, 1.6 m off the wall (1.35 m off its sills)
-CAD, STRIDE = 2.2, 0.81
-SPEED = CAD * STRIDE
-BRAKE = 0.6
-WALK = max(0.3, (T_BANG - 0.1 - T_MARCH) - BRAKE)
-PIP_FROM = PIP_STOP - V(SPEED * (WALK + BRAKE / 2), 0, 0)
+WEST_WALL = PIP_HOUSE[0] - W / 2   # x of Pip's own side wall (the engine house's main box face, x = 4.5)
+PIP_STOP = V(WEST_WALL - 0.55, 0, -10.0)   # mid-wall, 0.55 m off the wall; that wall's window panes and transom bars
+                                           # are left out (stiick_props.house plain=("west",)) so nothing sits behind
+                                           # his face while he knocks
+PIP_FROM = V(-1.868, 0, -10.0)       # style C's march start (26b2fa6), so the shot opens with Ren's house on the left
+WALL = act.Surface("pip_house.west_wall", point=(WEST_WALL, 0, PIP_HOUSE[2]), normal=(-1, 0, 0), size=(D, H))
+MARCH = act.Walk("march", pip, PIP_FROM, PIP_STOP, T_MARCH, T_ARRIVE, stride=0.85, brake=0.6, settle=0.3, stand_lean=-0.05)
+BANG = act.Knock("bang", MARCH, WALL, HITS, side=-1)   # his left hand: the one nearer the camera
 SLOPE = 0.48
 DOWNHILL = V(-np.cos(SLOPE), -np.sin(SLOPE), 0)
 SLIDE = 1.6
@@ -81,8 +94,10 @@ def ground(x, z):
 
 def world(m):
     terrain(m, np.linspace(-60, 60, 110), np.linspace(-70, 30, 100), ground)
-    house(m, REN_HOUSE, W, H, 0.42)
-    house(m, PIP_HOUSE, W, H, 0.62)
+    # Ren's east wall keeps its lit windows but not their transom bars: at the start of shot 3 the far one sits right
+    # beside Pip's head (0.02 frame heights off it when projected)
+    plain_house(m, REN_HOUSE, W, H, 0.42, no_transom=("east",))
+    plain_house(m, PIP_HOUSE, W, H, 0.62, plain=("west",))
     rng = np.random.default_rng(11)
     for i in range(80):
         x, z = rng.uniform(-30, 30), rng.uniform(-40, -16)
@@ -127,18 +142,17 @@ blanket = Shot(
     sd=0.3,
 )
 
-# shot 3: wide on Pip's side of the street; he scoffs, marches to his own side wall and bangs on it. The lens stays on
-# the open side (x below Pip's, away from the wall), slightly high and close to Pip's own line, and Pip stops 1.6 m off
-# the wall: seen this way the wall's windows, transom bars and far edge sit >= 0.1 frame-heights clear of his face and
-# nose (checked 2026-12-21 by projecting the house() fixtures on screen for every key of shots 3 and 4).
+# shot 3 (style C's keys, commit 26b2fa6): Pip by his own house; he marches to the side wall under the eave and bangs
+# on it. The lens leads him on his right (+x) side so his face reads; at the wall it stays left of the wall plane so
+# nothing on the wall hides him (the wall's own window panes and bars are left out, see world()). No creep (house).
 neighbor = Shot(
     "neighbor",
     T_NEIGHBOR,
     [
-        (T_NEIGHBOR, (PIP_FROM[0] + 1.2, 3.4, -1.8), (PIP_FROM[0] + 0.6, 2.8, PIP_STOP[2]), 50),
-        (T_MARCH, (PIP_FROM[0] + 1.3, 3.5, -1.9), (PIP_FROM[0] + 0.8, 2.85, PIP_STOP[2]), 50),
-        (T_BANG, (2.6, 4.4, -2.5), (PIP_STOP[0] + 0.6, 3.3, PIP_STOP[2]), 50),
-        (T_ALL + 0.4, (2.6, 4.4, -2.4), (PIP_STOP[0] + 0.6, 3.35, PIP_STOP[2]), 50),
+        (T_NEIGHBOR, (PIP_FROM[0] + 1.6, 2.35, -3.6), (PIP_FROM[0] + 0.2, 2.4, PIP_STOP[2]), 46),
+        (T_NEIGHBOR + 0.75, (PIP_FROM[0] + 1.8, 2.35, -3.5), (PIP_FROM[0] + 0.4, 2.4, PIP_STOP[2]), 47),
+        (T_BANG, (PIP_STOP[0] - 0.3, 2.6, -2.7), (PIP_STOP[0] - 0.2, 2.6, PIP_STOP[2]), 49),
+        (T_ALL + 0.4, (PIP_STOP[0] - 0.3, 2.65, -2.6), (PIP_STOP[0] - 0.2, 2.65, PIP_STOP[2]), 49),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
@@ -179,14 +193,6 @@ def snow_load(m, c, R, split=0.0, drop=0.0, shrink=1.0):
         m.ball(c + R @ o + sag, V(*r) * shrink, 24, v, R)
 
 
-def pip_clock(t):
-    u = t - T_MARCH
-    if u <= 0:
-        return 0.0
-    b = min(BRAKE, max(0.0, u - WALK))
-    return min(u, WALK) + b - b * b / (2 * BRAKE)
-
-
 def animate(m, t):
     # Ren in front of his house, pleased with himself
     ren_face = "blink" if 1.9 < t < 2.03 or 7.4 < t < 7.53 else "smile"
@@ -195,9 +201,9 @@ def animate(m, t):
     # chimney smoke over Ren's warm house
     m.air.smoke(REN_HOUSE + V(0.23 * W, H + 0.4 * W + 0.34, 0), t, 1.2)
 
-    # Pip: scoffs, marches to the wall, bangs on it, looks up, gets buried
+    # Pip: scoffs (feet together), marches to the wall, settles into a planted stance, knocks on it with his fist
+    # (stiick_actions Walk + Knock), looks up, gets buried
     look_up = ease(T_SLIDE - 0.2, T_SLIDE + 0.25, t) * (1 - ease(T_HIT, T_HIT + 0.3, t))
-    bang = gesture(t, T_BANG - 0.05, T_BANG + 1.1)
     if t < T_MARCH:
         face = "squint"
     elif t < T_SLIDE:
@@ -207,18 +213,13 @@ def animate(m, t):
     else:
         face = "blink" if t < T_HIT + 0.18 else "surprised" if t < T_HIT + 1.6 else "sad"
     scoff = 0.3 * gesture(t, T_NEIGHBOR + 0.15, T_MARCH + 0.2) * sin(9 * t)
-    p, Hp = walk(
+    p, Hp = MARCH.pose(
         m,
-        pip_clock(t),
-        pip,
-        PIP_FROM,
-        pi / 2,
-        stride=STRIDE,
-        cadence=CAD,
+        t,
+        act=[BANG],
         turn=-0.6 + 0.3 * ease(T_MARCH, T_MARCH + 0.5, t) - 0.6 * ease(T_BANG - 0.3, T_BANG + 0.1, t)
         + 0.3 * ease(T_SLIDE - 0.2, T_SLIDE + 0.3, t) + scoff,
         nod=0.05 * sin(6 * t) - 0.42 * look_up,
-        wave=bang,
         expression=face,
     )
     m.air.breath(p, Hp, t)
@@ -230,6 +231,7 @@ def animate(m, t):
         u = max(0.0, t - T_SLIDE) / (T_DROP - T_SLIDE)
         c = LOAD0 + DOWNHILL * SLIDE * u * u
         snow_load(m, c, roll(SLOPE), split=0.08 * u)
+        act.event(m, "roof_load", c)
         if t >= T_SLIDE:
             m.air.powder(c + V(-1.0, 0.1, 0), (t - T_SLIDE) * 1.1, 1.2)
             m.air.powder(c + V(0.9, 0.3, 0.4), (t - T_SLIDE) * 0.9, 0.8)
@@ -238,12 +240,14 @@ def animate(m, t):
         c = lerp(EAVE, cap + V(0, 0.6, 0), u * u)
         R = roll(SLOPE * (1 - u) - 0.5 * u)
         snow_load(m, c, R, split=0.08 + 0.45 * u, drop=0.5 * u * u, shrink=1 - 0.25 * u)
+        act.event(m, "roof_load", c)
         m.air.powder(c, u * 0.8, 1.0)
         m.air.powder(c + V(0.6, 0.5, 0.3), u * 0.7, 1.4)
     else:
         age = t - T_HIT
         grow = ease(0, 0.12, age)
         m.ball(cap + V(0, 0.08, 0), V(0.62, 0.36, 0.6) * (0.6 + 0.4 * grow), 24, 0.6)
+        act.event(m, "roof_load", cap + V(0, 0.08, 0))
         m.ball(cap + V(0.28, 0.2, 0.1), V(0.3, 0.22, 0.28) * grow, 24, 0.2)
         m.ball(cap + V(-0.25, 0.18, -0.12), V(0.26, 0.2, 0.25) * grow, 24, 0.9)
         m.ball(V(PIP_STOP[0], 0.0, PIP_STOP[2]), V(1.3, 1.9, 1.25) * grow, 24, 0.4)
@@ -255,7 +259,7 @@ def animate(m, t):
     m.air.snow(m.eye, t)
 
 
-steps = [T_MARCH + j / CAD for j in range(int((WALK + BRAKE / 2) * CAD) + 1)]
+steps = MARCH.step_times()
 scene = Scene(
     length=round(END * 30) / 30,
     shots=[night, blanket, neighbor, down],
@@ -263,6 +267,8 @@ scene = Scene(
     cast=(ren, pip),
     animate=animate,
     cues=[(t, "step") for t in steps]
-    + [(T_BANG + 0.05, "click"), (T_BANG + 0.32, "click"), (T_BANG + 0.6, "click"), (T_SLIDE, "crack"), (T_DROP, "pass"), (T_HIT, "thump"),
-       (T_HIT + 1.5, "chime")],
+    + [(h, "click") for h in HITS] + [(T_SLIDE, "crack"), (T_DROP, "pass"), (T_HIT, "thump"), (T_HIT + 1.5, "chime")],
 )
+# the scripted actions, measured by engines/moderngl/tools/action_check.py before any frame is rendered
+scene.stiick_actions = [MARCH, BANG, act.Event("load-leaves-eave", T_DROP, radius=0.9, name="roof_load"),
+                        act.Event("load-lands", T_HIT, radius=0.7, name="roof_load")]

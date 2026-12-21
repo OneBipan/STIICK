@@ -217,6 +217,13 @@ def prepare(a):
         if f.suffix in (".glsl", ".md") and f.name != "README.md":
             shutil.copyfile(f, STORY / f.name)
     (STORY / "script.txt").write_text(" ".join(P["script"]) + "\n", encoding="utf-8")
+    # the action library + world helpers (a scene imports them as stiick_actions / stiick_props) and the story's scripted
+    # actions (project.json "actions" -> actions.json; the scene resolves their times on words.json and
+    # engines/moderngl/tools/action_check.py checks every one of them before anything renders)
+    tools = Path(__file__).resolve().parent
+    shutil.copyfile(tools / "actions.py", STORY / "stiick_actions.py")
+    shutil.copyfile(tools / "props.py", STORY / "stiick_props.py")
+    (STORY / "actions.json").write_text(json.dumps(P.get("actions", []), indent=1), encoding="utf-8")
     V = P.get("voice", {})
     provider = V.get("provider", "kokoro")
     if a.estimate:

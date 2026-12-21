@@ -29,6 +29,12 @@ The voice for all styles is Kokoro TTS with faster-whisper word times. `style: b
    Artifact `final-<name>-<style>`: `<name>-<style>.mp4`, `contact_sheet.jpg`, `frames/`, `checks/`, `checks.txt`,
    `loudness.txt`, `info.json`; styles C and H also `qa.txt` + `qa/`, `cues.md`, `mix.json`. three.js engines: `final-<name>-A`.
 
+   `range: 13.8-17.3` (moderngl) renders only that time range: artifact `clip-<name>-<style>` with the short clip, a still at
+   every scripted contact and 0.15 s before it, a 6 fps contact sheet and the action check.
+4. **Action check** (moderngl, plan job, before any frame renders): every action in `project.json` `actions` (walk, knock,
+   push, grab, point, event; built with `engines/moderngl/tools/actions.py`) is measured on the real frames
+   (`engines/moderngl/tools/action_check.py`); a miss fails the run. Every scripted action must pass it before a full render.
+
 ## Projects
 
 | project | engine | what it is |
