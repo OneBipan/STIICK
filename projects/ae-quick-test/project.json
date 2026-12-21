@@ -1,7 +1,7 @@
 {
  "engine": "moderngl",
  "title": "A little snow on top (quick-test)",
- "note": "Port of nocodehack/animation-engine examples/quick-test: Dew walks into a snowy clearing, hears a rumble, and a clump of snow lands on his cap. Two shots, 6 s. The scene is the engine's own example, unchanged; STIICK adds a short Kokoro narration (+ faster-whisper word times) in place of the example's ElevenLabs line, which belonged to the avalanche story. A/B test of style B vs style C (produce with style=both).",
+ "note": "Port of nocodehack/animation-engine examples/quick-test: Dew walks into a snowy clearing, hears a rumble, and a clump of snow lands on his cap. Two shots, 6 s. The scene is the engine's own example, unchanged; STIICK adds a short Kokoro narration (+ faster-whisper word times) in place of the example's ElevenLabs line, which belonged to the avalanche story. House-style test (style H): no music block, so the score and ambience are derived from the story's mood field; the scene's lenses are widened by the house camera.",
  "beats": {
   "1 hook": "Dew strolls through a snowy clearing at dawn (shot clearing).",
   "5 escalation": "a rumble from the slope; Dew brakes on a planted step and looks up",
@@ -36,7 +36,34 @@
   "require_checks": true
  },
  "credits": "Scene: nocodehack/animation-engine examples/quick-test (Apache-2.0). Style C camera grammar and sound: mromidev/claude-animated-shorts (MIT).",
- "style": "B",
+ "style": "H",
+ "mood": "a quiet sunny morning walk",
+ "captions": false,
+ "camera": {
+  "creep": 0,
+  "lens": {
+   "clearing": 1.12,
+   "snowcap": 1.35
+  },
+  "punch": [
+   {
+    "word": "rumbled",
+    "zoom": 1.1,
+    "in": 10,
+    "hold": 12,
+    "out": 24
+   }
+  ],
+  "kicks": [
+   {
+    "cue": "thump",
+    "nth": 2,
+    "g": 1.3
+   }
+  ],
+  "xfade": 6,
+  "dof": 0.9
+ },
  "styles": {
   "C": {
    "creep": 0.0015,

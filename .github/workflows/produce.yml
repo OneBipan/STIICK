@@ -8,7 +8,8 @@ name: produce
 # Renderers ("engine" in project.json):
 #   kit (default) / bridge : mromidev/claude-animated-shorts (three.js inside Remotion, Chrome SwiftShader WebGL)
 #   moderngl              : nocodehack/animation-engine (Python + ModernGL, Mesa llvmpipe through EGL), in style
-#                           B (the engine as shipped) or C (same picture + mromidev camera grammar, sound and QA);
+#                           H (the house style, default), B (the engine as shipped) or C (same picture + mromidev
+#                           camera grammar, sound and QA);
 #                           style "both" renders B and C from ONE narration (the machines are shared between them)
 # Artifacts: final-<project>-<style> (A for the three.js engines).
 run-name: "produce ${{ inputs.project }} ${{ inputs.style }}"
@@ -17,7 +18,7 @@ on:
     inputs:
       project: { description: "project folder under projects/", default: "pisa" }
       jobs: { description: "parallel render machines, 1-20 (shared between styles)", default: "20" }
-      style: { description: "moderngl: B | C | both (blank = the project's \"style\")", default: "" }
+      style: { description: "moderngl: H (house) | B | C | both (blank = the project's \"style\", default H)", default: "" }
       scale: { description: "kit/bridge: 1 = 1080x1920, 1.3333 = 1440x2560 (mromidev's 2K final)", default: "1" }
       conc: { description: "kit/bridge: browser tabs per machine (blank = cores / 2)", default: "" }
 permissions: { contents: read, actions: read }
@@ -51,6 +52,17 @@ jobs:
           bash pipeline/prepare.sh "$PROJECT"
           { echo "### $PROJECT plan (${{ steps.d.outputs.engine }})"; cat build/timeline.md 2>/dev/null || true; echo; echo '```'; head -c 3000 build/voice/fit.json 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ -f build/audio/cues.md ] && sed -n '1,12p' build/audio/cues.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: steps.d.outputs.family == 'moderngl'
+        name: soundtrack (styles C and H, made here so a sound fault fails before any frame is rendered)
+        run: |
+          set -euo pipefail
+          for S1 in $(echo "${{ steps.d.outputs.style_list }}" | tr , ' '); do
+            case "$S1" in C|H) ;; *) continue;; esac
+            [ -f upstream-c3/src/templates/audio/dsp.py ] || SKIP_KENNEY=1 bash engines/three/tools/fetch.sh >/dev/null
+            mkdir -p build/audio
+            python3 engines/moderngl/tools/ae.py mix --style "$S1" --out "build/audio/mix-$S1.wav"
+            { echo "### soundtrack $S1"; echo '```'; sed -n '/^## Log/,$p' "build/audio-$S1/cues.md" | head -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
       - id: split
         env: { JOBS: "${{ inputs.jobs }}", FAMILY: "${{ steps.d.outputs.family }}", STYLES: "${{ steps.d.outputs.style_list }}" }
         run: |

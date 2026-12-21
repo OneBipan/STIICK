@@ -3,6 +3,7 @@
 # and (style C) mromidev's frame-by-frame short_qa.py, in final/.
 #   B: the engine's own mix (cues + pizzicato waltz + voice, -14 LUFS); engine check
 #   C: mromidev's score + SFX + ducked voice (-15 LUFS, <= -1.2 dBTP); engine check + short_qa.py (black / frozen gate)
+#   H: the house style (default): C's pipeline with a per-story score + ambience and louder SFX; same checks as C
 #   bash engines/moderngl/tools/final.sh <project> <frames> <machines> <style>
 set -euo pipefail
 NAME="$1"; N="$2"; J="$3"; STYLE="${4:-B}"; FPS=30; AE="python3 engines/moderngl/tools/ae.py"; RUN="${AE_RUN:-}"
@@ -28,8 +29,9 @@ if [ "$V" != "$N" ] || [ "$AVG" != "$FPS/1" ]; then
   ffmpeg -v error -y -f concat -safe 0 -i list.txt -vf "setpts=N/($FPS*TB)" -r $FPS -fps_mode cfr -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p -movflags +faststart video.mp4
 fi
 # the style's soundtrack (B: engine.audio.mix; C: mromidev templates/audio through engines/three/audio/score.py)
-$AE mix --style "$STYLE" --out build/audio/mix-$STYLE.wav
-[ "$STYLE" = C ] && cp build/audio-C/cues.md build/audio-C/mix.json final/ 2>/dev/null || true
+# (C and H: already made in the plan job, so a sound fault fails before any frame is rendered)
+[ -s build/audio/mix-$STYLE.wav ] || $AE mix --style "$STYLE" --out build/audio/mix-$STYLE.wav
+case "$STYLE" in C|H) cp build/audio-$STYLE/cues.md build/audio-$STYLE/mix.json final/ 2>/dev/null || true;; esac
 OUTF="final/$NAME-$STYLE.mp4"
 ffmpeg -v error -y -i video.mp4 -i build/audio/mix-$STYLE.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart "$OUTF"
 V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "$OUTF")
@@ -58,8 +60,8 @@ PY
 # style C: mromidev's frame-by-frame QA (black / white / frozen / pop frames, loudness, 2 s sheets); crossfades and
 # kicks are passed as planned so they are not counted as pops. Black frames or a frozen span >= 12 f fail the run.
 QA=0
-if [ "$STYLE" = C ]; then
-  python3 upstream-c3/src/templates/scripts/short_qa.py "$OUTF" final/qa build/qa-C.json > final/qa.txt 2>&1 || { echo "short_qa.py failed"; cat final/qa.txt; QA=1; }
+if [ "$STYLE" = C ] || [ "$STYLE" = H ]; then
+  python3 upstream-c3/src/templates/scripts/short_qa.py "$OUTF" final/qa build/qa-$STYLE.json > final/qa.txt 2>&1 || { echo "short_qa.py failed"; cat final/qa.txt; QA=1; }
   cat final/qa.txt || true
   python3 - <<'PY' || QA=1
 import re, sys
@@ -101,12 +103,13 @@ summ = {"passed": c.get("passed"), "head": {k: round(v["ratio"], 4) for k, v in 
 info = {"project": p["name"], "engine": "moderngl", "style": style, "file": os.path.basename(f), "resolution": size, "fps": 30, "frames": p["frames"], "frames_verified": True,
         "duration_s": round(p["frames"] / 30, 3), "machines": int(os.environ.get("J", 0)) or None, "quality": p["quality"],
         "loudness_lufs": float(g("I")) if g("I") else None, "true_peak_dbfs": float(g("Peak")) if g("Peak") else None, "bytes": os.path.getsize(f),
-        "checks_exit": check, "checks": summ, "short_qa_exit": qa if style == "C" else None,
-        "style_c": json.load(open(f"build/story-{style}/style.json")) if style == "C" else None, "gl": os.environ.get("AE_GL_BACKEND") or "x11/xvfb",
+        "checks_exit": check, "checks": summ, "short_qa_exit": qa if style in ("C", "H") else None,
+        "style_cfg": json.load(open(f"build/story-{style}/style.json")) if style in ("C", "H") else None,
+        "sound": json.load(open("final/mix.json")) if os.path.exists("final/mix.json") else None, "gl": os.environ.get("AE_GL_BACKEND") or "x11/xvfb",
         "upstream": f"{lock['repo']}@{lock['sha']}", "run": os.environ.get("GITHUB_RUN_ID"), "commit": os.environ.get("GITHUB_SHA")}
 json.dump(info, open("final/info.json", "w"), indent=1); print(json.dumps(info, indent=1))
 if os.environ.get("GITHUB_STEP_SUMMARY"):
-    open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(f"### {info['file']}: {size}, {info['frames']} frames verified, {info['loudness_lufs']} LUFS, TP {info['true_peak_dbfs']} dBFS, style {style}, engine check {'PASS' if check == 0 else 'FAIL'}{', short_qa ' + ('PASS' if qa == 0 else 'FAIL') if style == 'C' else ''}\n\n```\n" + open("final/checks.txt").read()[-3000:] + "\n```\n")
+    open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(f"### {info['file']}: {size}, {info['frames']} frames verified, {info['loudness_lufs']} LUFS, TP {info['true_peak_dbfs']} dBFS, style {style}, engine check {'PASS' if check == 0 else 'FAIL'}{', short_qa ' + ('PASS' if qa == 0 else 'FAIL') if style in ('C', 'H') else ''}\n\n```\n" + open("final/checks.txt").read()[-3000:] + "\n```\n")
 PY
 ls -la final final/frames final/checks | head -60
 if [ "$CHECK" != 0 ] && [ "$REQ" = 1 ]; then echo "engine check failed (see final/checks.txt); the artifact is still uploaded"; exit 1; fi

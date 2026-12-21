@@ -1,12 +1,27 @@
 {
  "engine": "moderngl",
  "title": "The warm roof",
- "note": "New ~25 s story in the nocodehack 8-beat style (beats 1-3 plus an early taste of beat 6), written for the ModernGL engine with the engine's own primitives only. Four shots, Pip walks, one camera glide lands on the word 'blanket', one impact (the roof load lands on Pip on 'down'). A/B test of style B vs style C (produce with style=both).",
+ "note": "New ~22 s story in the nocodehack 8-beat style (beats 1-3 plus an early taste of beat 6), written for the ModernGL engine with the engine's own primitives only. Four shots, Pip walks, one camera glide lands on the word 'blanket', one impact (the roof load lands on Pip on 'down'). House-style test (style H): wide framing, two gentle punch-ins, cozy winter score with winter wind.",
  "facts": [
-  {"claim": "Fresh snow is mostly air: most new snowfall in the US is 4-10 % water by volume, so most of a snow layer's volume is air.", "source": "https://nsidc.org/learn/parts-cryosphere/snow/science-snow", "status": "fact"},
-  {"claim": "Snow is a good insulator, similar to the insulation in the ceiling of a house.", "source": "https://nsidc.org/learn/parts-cryosphere/snow/science-snow", "status": "fact"},
-  {"claim": "Snow slides off steeper surfaces.", "source": "https://nsidc.org/learn/parts-cryosphere/snow/science-snow", "status": "fact"},
-  {"claim": "Ren, Pip, their houses and the roof load falling on Pip.", "status": "invented"}
+  {
+   "claim": "Fresh snow is mostly air: most new snowfall in the US is 4-10 % water by volume, so most of a snow layer's volume is air.",
+   "source": "https://nsidc.org/learn/parts-cryosphere/snow/science-snow",
+   "status": "fact"
+  },
+  {
+   "claim": "Snow is a good insulator, similar to the insulation in the ceiling of a house.",
+   "source": "https://nsidc.org/learn/parts-cryosphere/snow/science-snow",
+   "status": "fact"
+  },
+  {
+   "claim": "Snow slides off steeper surfaces.",
+   "source": "https://nsidc.org/learn/parts-cryosphere/snow/science-snow",
+   "status": "fact"
+  },
+  {
+   "claim": "Ren, Pip, their houses and the roof load falling on Pip.",
+   "status": "invented"
+  }
  ],
  "beats": {
   "1 crazy action that is secretly smart": "On the coldest night Ren refuses to clear the snow off his roof (shot refused: close on his smug smile, the camera rises over the snowy roof on 'roof').",
@@ -19,7 +34,7 @@
   "start": "close and high over Ren's roof: the snow layer fills the frame",
   "follow": "one continuous glide back and down, nothing else moves the camera",
   "on_words": "the glide ends with the whole house, Ren and the chimney smoke in frame exactly on 'blanket'",
-  "end": "the warm house at dusk, held (style C creeps)",
+  "end": "the warm house at dusk, held wide",
   "success_test": "on the 'blanket' frame the full house is in frame and the camera check reports no isolated jerk inside the shot"
  },
  "script": [
@@ -30,19 +45,161 @@
   "It all came down at once.",
   "Right on top of him."
  ],
- "voice": {"provider": "kokoro", "voice": "am_michael", "speed": 1.05, "lang": "a", "lead": 0.15, "gap": 0.22, "tail": 1.0},
- "moderngl": {"scene": "scene.py", "quality": "preview", "require_checks": true},
- "style": "B",
+ "voice": {
+  "provider": "kokoro",
+  "voice": "am_michael",
+  "speed": 1.05,
+  "lang": "a",
+  "lead": 0.15,
+  "gap": 0.22,
+  "tail": 1.0
+ },
+ "moderngl": {
+  "scene": "scene.py",
+  "quality": "preview",
+  "require_checks": true
+ },
+ "style": "H",
+ "mood": "cozy winter night, a smug little comedy",
+ "captions": false,
+ "camera": {
+  "creep": 0,
+  "punch": [
+   {
+    "word": "ridiculous",
+    "zoom": 1.08,
+    "in": 10,
+    "hold": 10,
+    "out": 24
+   },
+   {
+    "word": "down",
+    "zoom": 1.14,
+    "in": 8,
+    "hold": 14,
+    "out": 30
+   }
+  ],
+  "kicks": [
+   {
+    "cue": "thump",
+    "g": 1.5
+   }
+  ],
+  "xfade": {
+   "blanket": 6,
+   "neighbor": 8,
+   "down": 6
+  },
+  "dof": 0.9
+ },
+ "music": {
+  "preset": "cozy-winter",
+  "seed": 4127,
+  "sections": [
+   {
+    "t": 0,
+    "feel": "intro"
+   },
+   {
+    "word": "You",
+    "offset": -0.1,
+    "feel": "calm"
+   },
+   {
+    "word": "neighbor",
+    "offset": -0.35,
+    "feel": "sneaky"
+   },
+   {
+    "word": "all",
+    "offset": -0.3,
+    "feel": "tension"
+   },
+   {
+    "word": "down",
+    "offset": 0.04,
+    "feel": "payoff"
+   }
+  ],
+  "hits": [
+   {
+    "word": "down",
+    "offset": 0.04,
+    "kind": "sting"
+   }
+  ]
+ },
+ "ambience": [
+  {
+   "t": 0,
+   "kind": "winter-wind"
+  },
+  {
+   "word": "neighbor",
+   "offset": -0.35,
+   "kind": "wind"
+  }
+ ],
  "styles": {
   "C": {
    "creep": 0.0015,
-   "punch": [{"word": "ridiculous", "rate": 0.006, "n": 30}, {"word": "down", "rate": 0.006, "n": 24}],
-   "kicks": [{"cue": "thump", "g": 1.5}],
-   "xfade": {"blanket": 6, "neighbor": 8, "down": 6},
+   "punch": [
+    {
+     "word": "ridiculous",
+     "rate": 0.006,
+     "n": 30
+    },
+    {
+     "word": "down",
+     "rate": 0.006,
+     "n": 24
+    }
+   ],
+   "kicks": [
+    {
+     "cue": "thump",
+     "g": 1.5
+    }
+   ],
+   "xfade": {
+    "blanket": 6,
+    "neighbor": 8,
+    "down": 6
+   },
    "music": {
-    "bpm": 116, "key": 58, "seed": 4127, "level": -10,
-    "sections": [{"t": 0, "mood": "calm"}, {"word": "neighbor", "offset": -0.35, "mood": "march"}, {"word": "all", "offset": -0.3, "mood": "tension"}, {"word": "down", "offset": 0.04, "mood": "hook"}],
-    "hits": [{"word": "down", "offset": 0.04, "kind": "sting"}]
+    "bpm": 116,
+    "key": 58,
+    "seed": 4127,
+    "level": -10,
+    "sections": [
+     {
+      "t": 0,
+      "mood": "calm"
+     },
+     {
+      "word": "neighbor",
+      "offset": -0.35,
+      "mood": "march"
+     },
+     {
+      "word": "all",
+      "offset": -0.3,
+      "mood": "tension"
+     },
+     {
+      "word": "down",
+      "offset": 0.04,
+      "mood": "hook"
+     }
+    ],
+    "hits": [
+     {
+      "word": "down",
+      "offset": 0.04,
+      "kind": "sting"
+     }
+    ]
    }
   }
  },

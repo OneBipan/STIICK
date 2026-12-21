@@ -12,6 +12,18 @@ templates/bridge/story.ts (MIT). The engine itself is not modified: this module 
               one fades in with alpha (f - (a - x/2) + 1) / (x + 1))
   * no captions (mromidev's rule)
 
+House style (style H, the default; settings in build/story-H/style.json, written by ae.py from project.json):
+  * creep 0 by default (no constant push), shots stay as wide as the scene frames them
+  * lens    : per-shot widening of the lens ({"shot name" or "*": factor}, 1.2 = 20 % wider), tan(fov/2) * factor
+  * bump    : a punch-in that eases IN to `zoom` (<= 1.25, gentle, never a full close-up) so it peaks on the word,
+              holds, and eases back OUT to the shot's own framing (smoothstep edges), at most 2 per short
+  * kicks + crossfades exactly as style C
+  * dof     : extra background blur on close / medium shots (the engine's own depth-of-field pass, its `blur`
+              uniform raised by up to 1 + dof when the focus distance is under ~10 m; wide shots are unchanged)
+  * captions: off by default; when on, the engine's one-word Fredoka pop captions, placed per shot in the band
+              (lower third, low, top, high) that covers the least of the characters' heads and bodies, found from the
+              engine's own character mask at three moments of the shot
+
 The zoom changes only the fov column of each Shot spline, so the engine's camera check (eye path speed / jerk /
 rotation) still measures the same eye path; the kick and crossfade are 2D effects on the rendered frame.
 
@@ -39,15 +51,19 @@ class GrammarSpline:
     """The engine's camera spline (scipy CubicSpline over [eye xyz, aim dir xyz, focus, fov, bank]) with the push-in
     applied to the fov column. Derivatives (nu > 0) are the original ones: the engine only reads the eye columns."""
 
-    def __init__(self, base, start_frame, creep, punches):
-        self.base, self.a, self.creep = base, start_frame, creep
+    def __init__(self, base, start_frame, creep, punches, bumps=(), lens=1.0):
+        self.base, self.a, self.creep, self.lens = base, start_frame, creep, float(lens)
         self.p = [(fp, *_ramp_table(rate, creep, n)) for fp, rate, n in punches]
+        self.bumps = list(bumps)          # (peak frame, ln zoom, in frames, hold frames, out frames)
 
     def push(self, t):
-        x = np.asarray(t, float) * FPS - self.a
+        f = np.asarray(t, float) * FPS
+        x = f - self.a
         s = self.creep * np.maximum(x, 0)
         for fp, gx, gc in self.p:
-            s = s + np.interp(np.asarray(t, float) * FPS - fp, gx, gc, left=0.0, right=gc[-1])
+            s = s + np.interp(f - fp, gx, gc, left=0.0, right=gc[-1])
+        for peak, lz, n_in, hold, n_out in self.bumps:
+            s = s + lz * bump_env(f, peak, n_in, hold, n_out)
         return np.exp(s)
 
     def __call__(self, t, nu=0, extrapolate=None):
@@ -57,8 +73,28 @@ class GrammarSpline:
         y = np.array(y, float, copy=True)
         z = self.push(t)
         fov = y[..., 7]
-        y[..., 7] = np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(fov) / 2) / z))
+        y[..., 7] = np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(fov) / 2) * self.lens / z))
         return y
+
+
+def _smooth(x):
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def bump_env(f, peak, n_in, hold, n_out):
+    """0 -> 1 over n_in frames ending at `peak`, 1 for `hold` frames, 1 -> 0 over n_out frames (smoothstep edges)"""
+    f = np.asarray(f, float)
+    up = _smooth((f - (peak - n_in)) / max(1.0, n_in))
+    down = 1 - _smooth((f - (peak + hold)) / max(1.0, n_out))
+    return np.minimum(up, down)
+
+
+def lens_for(cfg, name):
+    L = cfg.get("lens", 1.0)
+    if isinstance(L, dict):
+        return float(L.get(name, L.get("*", 1.0)))
+    return float(L or 1.0)
 
 
 def apply(scene, cfg):
@@ -74,7 +110,13 @@ def apply(scene, cfg):
             fp = p["t"] * FPS - 2
             if a <= fp + 2 < b:
                 punches.append((fp, float(p.get("rate", 0.006)), int(p.get("n", 35))))
-        s.spline = GrammarSpline(s.spline, a, creep, punches)
+        bumps = []
+        for p in cfg.get("bumps", []):
+            peak = p["t"] * FPS
+            if a <= peak < b:
+                bumps.append((peak, math.log(min(1.25, max(1.0, float(p.get("zoom", 1.12))))), float(p.get("in", 12)),
+                              float(p.get("hold", 12)), float(p.get("out", 24))))
+        s.spline = GrammarSpline(s.spline, a, creep, punches, bumps, lens_for(cfg, s.name))
     scene.stiick_style = dict(cfg)
     return scene
 
@@ -102,16 +144,94 @@ def xfade_spans(scene, cfg):
     return out
 
 
+def dof_gain(focus, dof):
+    """house depth of field: 1 on wide shots (focus >= 10 m), up to 1 + dof on close ones (focus <= 4 m)"""
+    if not dof:
+        return 1.0
+    return 1.0 + float(dof) * float(_smooth((10.0 - focus) / 6.0))
+
+
+CAPTION_BANDS = (0.80, 0.70, 0.13, 0.22)     # centre heights as a fraction of the frame, in order of preference
+
+
 def styled_renderer(Base):
-    """A subclass of the engine's Renderer that adds the kicks and crossfades and draws no captions."""
+    """A subclass of the engine's Renderer that adds the kicks and crossfades, the house depth of field and (only when
+    switched on) safe-zone captions."""
     import cv2 as cv
+    import engine.renderer as ER
 
     class StyledRenderer(Base):
-        def __init__(self, scene, width, cfg):
+        def __init__(self, scene, width, cfg, words=()):
             super().__init__(scene, width, ())
             self.cfg = cfg
             self.kicks = [(float(k[0]), float(k[1])) for k in cfg.get("kicks", [])]
             self.spans = xfade_spans(scene, cfg)
+            self.cap_words = [w for w in words if w["s"] >= scene.audio_start] if cfg.get("captions") else []
+            self.zones = {}
+            self.dof = float(cfg.get("dof", 0) or 0)
+            if self.dof and not getattr(ER, "_stiick_dof", False):
+                orig, me = ER._set_uniform, self
+
+                def set_uniform(p, **args):
+                    if p is me.post and "blur" in args and "focus" in args:
+                        args["blur"] = float(args["blur"]) * dof_gain(float(args["focus"]), me.dof)
+                    return orig(p, **args)
+
+                ER._set_uniform = set_uniform
+                ER._stiick_dof = True
+
+        def caption_zone(self, k):
+            """the band for shot k: least character coverage (heads count 4x), sampled at 25/50/75 % of the shot"""
+            if k in self.zones:
+                return self.zones[k]
+            shot = self.scene.shots[k]
+            r = self.scene.frames(shot.name)
+            H = self.h
+            score = np.zeros(len(CAPTION_BANDS))
+            for q in (0.25, 0.5, 0.75):
+                f = int(r.start + q * (len(r) - 1))
+                self.final.use(); self.final.clear()
+                self._select(shot)
+                self._exposure(f / self.scene.fps, 1.0)
+                ids = self._mask()[..., 0]
+                for idx in [v for v in np.unique(ids) if v]:
+                    ys, xs = np.nonzero(ids == idx)
+                    top, bot = ys.min(), ys.max()
+                    head = ys < top + 0.4 * (bot - top + 1)
+                    for j, c in enumerate(CAPTION_BANDS):
+                        y0, y1 = (c - 0.07) * H, (c + 0.07) * H
+                        inside = (ys >= y0) & (ys <= y1)
+                        score[j] += inside.sum() + 3 * (inside & head).sum()
+            j = int(np.argmin(score + np.arange(len(CAPTION_BANDS)) * 1e-6))     # ties go to the preferred band
+            self.zones[k] = CAPTION_BANDS[j]
+            print(f"captions: shot {shot.name} -> band {CAPTION_BANDS[j]:.2f} (character px per band {score.astype(int).tolist()})", flush=True)
+            return self.zones[k]
+
+        def caption(self, frame, f, k):
+            # engine.export.caption (pinned commit) with the band chosen per shot instead of the fixed 0.685
+            from engine.export import _label
+            from engine.core import ease
+            words, t = self.cap_words, f / self.scene.fps + self.scene.audio_start
+            i = next((i for i in reversed(range(len(words))) if words[i]["s"] <= t + 0.016), -1)
+            if i < 0 or t > words[i]["e"] + 0.3:
+                return
+            word = words[i]["w"].strip('" ')
+            if i and words[i - 1]["w"].lower() in "the a an on in one to of his your he it are you and so is".split() \
+                    and words[i]["s"] - words[i - 1]["s"] < 0.3 and len(word) + len(words[i - 1]["w"]) <= 10:
+                word = words[i - 1]["w"] + " " + word
+            if not word:
+                return
+            im = _label(word)
+            H, W = frame.shape[:2]
+            dt = t - words[i]["s"]
+            pop = 0.94 + 0.14 * ease(0, 0.044, dt) - 0.08 * ease(0.044, 0.109, dt)
+            scale = min(W * 0.00054, W * 0.86 / im.shape[1]) * pop
+            w, h = [max(1, round(a * scale)) for a in im.shape[1::-1]]
+            data = cv.resize(im, (w, h), interpolation=cv.INTER_AREA if scale < 1 else cv.INTER_CUBIC)
+            x = (W - w) // 2
+            y = int(np.clip(self.caption_zone(k) * H - h // 2, 0, H - h))
+            roi = frame[y: y + h, x: x + w]
+            roi[:] = roi + data[:, :, 3:] / 255.0 * (data[:, :, 2::-1].astype(float) - roi)
 
         def _draw_shot(self, f, shot, still=False):
             # the engine's Renderer.draw (engine/renderer/__init__.py at the pinned commit), with the shot given
@@ -134,6 +254,9 @@ def styled_renderer(Base):
             return cv.resize(arr, (self.w, self.h), interpolation=cv.INTER_AREA)[::-1, :, ::-1].copy()
 
         def draw(self, f, still=False):
+            k_now = self.scene.shots.index(self.scene.shot(f))
+            if self.cap_words:
+                self.caption_zone(k_now)        # decided before the frame is drawn (it uses the same buffers)
             span = next((x for x in self.spans if x[1] <= f < x[2]), None)
             if span is None:
                 frame = self._draw_shot(f, self.scene.shot(f), still)
@@ -150,6 +273,8 @@ def styled_renderer(Base):
                 M[0, 2] += px
                 M[1, 2] -= 0.6 * px
                 frame = cv.warpAffine(frame, M, (self.w, self.h), flags=cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE)
+            if self.cap_words:
+                self.caption(frame, f, k_now)
             return frame
 
     return StyledRenderer

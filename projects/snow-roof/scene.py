@@ -61,7 +61,7 @@ T_DROP = T_HIT - 0.5                 # and leaves the eave 0.5 s before
 REN_HOUSE, PIP_HOUSE, W, H = V(-7, 0, -10), V(8, 0, -10), 7.0, 6.0
 D = 0.86 * W
 REN_AT = V(-5.1, 0, -5.4)
-PIP_STOP = V(3.3, 0, -10.0)    # mid-wall, between the side windows, 1.2 m off the wall
+PIP_STOP = V(2.9, 0, -10.0)    # mid-wall, between the side windows, 1.6 m off the wall (1.35 m off its sills)
 CAD, STRIDE = 2.2, 0.81
 SPEED = CAD * STRIDE
 BRAKE = 0.6
@@ -93,67 +93,88 @@ def world(m):
         bank(m, V(x, 0.03, z), (1.4 * s, 0.45 * s, 1.1 * s))
 
 
-# shot 1: close on Ren, who smiles; the camera rises over his house so the snowy roof fills the frame on "roof"
+# House style framing: mostly wide so the whole place reads (houses, roofs, the street of snow), one medium opening
+# on Ren's smile; no constant creep (the house style punches in gently only on the marked words, then eases back).
+
+# shot 1: medium on Ren, who smiles; the camera rises and pulls back over his house so the whole snowy roof shows on "roof"
 night = Shot(
     "refused",
     0,
     [
-        (-0.4, (-4.35, 2.6, -1.75), (-5.15, 2.65, -5.4), 44),
-        (word("refused") + 0.3, (-4.15, 2.75, -1.35), (-5.2, 2.8, -5.5), 45),
-        (word("roof") + 0.15, (-2.6, 5.9, 4.6), (-7.0, 6.4, -10), 50, -2),
-        (T_YOU + 0.5, (-2.45, 6.1, 4.9), (-7.0, 6.5, -10), 50, -2),
+        (-0.4, (-4.4, 2.5, 0.6), (-5.2, 2.55, -5.4), 46),
+        (word("refused") + 0.3, (-4.2, 2.7, 1.2), (-5.25, 2.75, -5.5), 47),
+        (word("roof") + 0.15, (-2.4, 8.6, 5.8), (-7.0, 5.6, -10), 52, -2),
+        (T_YOU + 0.5, (-2.3, 8.7, 6.1), (-7.0, 5.6, -10), 52, -2),
     ],
     light="dusk",
     shadow=((0, 0, -8), 24),
     sd=0.3,
 )
 
-# shot 2: close on the roof's snow, one glide back that lands on the whole warm house exactly on "blanket"
+# shot 2: over the roof's snow, one glide back that lands on the whole warm house exactly on "blanket"
 blanket = Shot(
     "blanket",
     T_YOU,
     [
-        (T_YOU, (-5.2, 9.7, -3.4), (-7.4, 8.2, -9.6), 40),
-        (T_YOU + 0.8, (-5.0, 9.6, -2.9), (-7.4, 8.1, -9.6), 41),
-        (T_BLANKET, (-1.6, 4.6, 6.4), (-6.6, 5.0, -9.5), 52, 1.5),
-        (T_NEIGHBOR + 0.4, (-1.3, 4.5, 6.8), (-6.6, 5.0, -9.5), 52, 1.5),
+        (T_YOU, (-4.4, 10.4, -1.6), (-7.2, 8.0, -9.6), 46),
+        (T_YOU + 0.8, (-4.3, 10.3, -1.2), (-7.2, 7.9, -9.6), 47),
+        (T_BLANKET, (-1.2, 4.8, 8.2), (-6.6, 4.9, -9.5), 52, 1.5),
+        (T_NEIGHBOR + 0.4, (-1.0, 4.8, 8.5), (-6.6, 4.9, -9.5), 52, 1.5),
     ],
     light="dusk",
     shadow=((0, 0, -8), 24),
     sd=0.3,
 )
 
-# shot 3: Pip by his own house; he marches to the side wall under the eave and bangs on it. The lens leads him on his
-# right (+x) side so his face reads; at the wall it stays left of the wall plane so nothing on the wall hides him.
+# shot 3: wide on Pip's side of the street; he marches to his own side wall and bangs on it. The lens stays on the
+# open side (x below Pip's, away from the wall) and Pip stops 1.6 m off the wall, so the wall's windows and sills sit
+# behind and beside him, never across his face.
 neighbor = Shot(
     "neighbor",
     T_NEIGHBOR,
     [
-        (T_NEIGHBOR, (PIP_FROM[0] + 1.6, 2.35, -3.6), (PIP_FROM[0] + 0.2, 2.4, PIP_STOP[2]), 46),
-        (T_MARCH, (PIP_FROM[0] + 1.8, 2.35, -3.5), (PIP_FROM[0] + 0.4, 2.4, PIP_STOP[2]), 47),
-        (T_BANG, (PIP_STOP[0] - 0.3, 2.6, -2.7), (PIP_STOP[0] - 0.2, 2.6, PIP_STOP[2]), 49),
-        (T_ALL + 0.4, (PIP_STOP[0] - 0.3, 2.65, -2.6), (PIP_STOP[0] - 0.2, 2.65, PIP_STOP[2]), 49),
+        (T_NEIGHBOR, (PIP_FROM[0] + 1.0, 2.9, -1.2), (PIP_FROM[0] + 0.6, 2.7, PIP_STOP[2]), 50),
+        (T_MARCH, (PIP_FROM[0] + 1.2, 2.9, -1.1), (PIP_FROM[0] + 1.0, 2.75, PIP_STOP[2]), 50),
+        (T_BANG, (0.9, 3.2, -0.8), (PIP_STOP[0] + 0.4, 3.4, PIP_STOP[2]), 50),
+        (T_ALL + 0.4, (0.85, 3.25, -0.75), (PIP_STOP[0] + 0.4, 3.45, PIP_STOP[2]), 50),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
     sd=0.3,
 )
 
-# shot 4: low, in front of the house corner, looking up past Pip to the eave; the load slides, falls and lands on
-# him on "down", then the lens eases back to Pip half buried
+# shot 4: wide and a little low from the open side: the eave, the roof load and Pip in one frame; the load slides,
+# falls and lands on him on "down" (the house style's gentle punch-in), then the lens eases back to Pip half buried
 down = Shot(
     "down",
     T_ALL,
     [
-        (T_ALL, (PIP_STOP[0] - 0.3, 1.6, -4.6), (PIP_STOP[0] - 0.15, 4.3, PIP_STOP[2] - 0.1), 54),
-        (T_HIT, (PIP_STOP[0] - 0.3, 1.65, -4.65), (PIP_STOP[0] - 0.15, 3.9, PIP_STOP[2] - 0.1), 54),
-        (T_HIT + 1.2, (PIP_STOP[0] - 0.35, 2.3, -3.4), (PIP_STOP[0] - 0.1, 2.5, PIP_STOP[2]), 50),
-        (END + 0.5, (PIP_STOP[0] - 0.35, 2.35, -3.3), (PIP_STOP[0] - 0.1, 2.5, PIP_STOP[2]), 49),
+        (T_ALL, (0.4, 1.8, -1.6), (PIP_STOP[0] + 0.3, 3.6, PIP_STOP[2]), 54),
+        (T_HIT, (0.45, 1.85, -1.65), (PIP_STOP[0] + 0.3, 3.4, PIP_STOP[2]), 54),
+        (T_HIT + 1.2, (0.5, 2.2, -1.4), (PIP_STOP[0] + 0.1, 2.6, PIP_STOP[2]), 52),
+        (END + 0.5, (0.5, 2.25, -1.35), (PIP_STOP[0] + 0.1, 2.6, PIP_STOP[2]), 52),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
     sd=0.3,
 )
+
+
+# the roof load as snow, not a slab: a soft cluster of rounded lumps with a curled lip at its downhill edge (local x is
+# down the slope, y off the roof, z along the ridge); it breaks into pieces as it falls
+LUMPS = [((-0.1, 0.0, -0.85), (1.2, 0.36, 0.45), 0.2), ((0.05, 0.02, -0.3), (1.25, 0.4, 0.42), 0.7),
+         ((-0.05, 0.0, 0.3), (1.2, 0.38, 0.44), 0.4), ((0.1, 0.01, 0.85), (1.15, 0.35, 0.42), 0.9),
+         ((0.3, 0.3, -0.5), (0.7, 0.3, 0.55), 0.1), ((-0.2, 0.3, 0.4), (0.75, 0.32, 0.6), 0.6),
+         ((0.55, 0.22, 0.65), (0.5, 0.25, 0.4), 0.3), ((0.2, 0.42, 0.0), (0.45, 0.2, 0.4), 0.8),
+         ((-1.15, 0.06, -0.7), (0.38, 0.32, 0.46), 0.5), ((-1.2, 0.08, 0.0), (0.4, 0.34, 0.5), 0.2),
+         ((-1.15, 0.05, 0.7), (0.36, 0.3, 0.45), 0.7)]
+
+
+def snow_load(m, c, R, split=0.0, drop=0.0, shrink=1.0):
+    for j, (off, r, v) in enumerate(LUMPS):
+        o = V(*off) * (1 + split)
+        sag = V(0, -drop * (0.4 + 0.6 * ((j * 0.618) % 1)), 0)
+        m.ball(c + R @ o + sag, V(*r) * shrink, 24, v, R)
 
 
 def pip_clock(t):
@@ -202,29 +223,33 @@ def animate(m, t):
     cap = p + Hp @ V(0, 0.46, 0)
 
     # the extra load of snow on Pip's roof (his left roof half): sits, slides down the slope, falls from the eave
+    # breaking up, lands on him in a burst of powder
     if t < T_DROP:
         u = max(0.0, t - T_SLIDE) / (T_DROP - T_SLIDE)
         c = LOAD0 + DOWNHILL * SLIDE * u * u
-        m.box(c, V(2.4, 0.8, 2.3), 24, 0, roll(SLOPE))
-        m.ball(c + V(0.3, 0.35, 0.2), V(0.9, 0.42, 0.8), 24, 0, roll(SLOPE))
+        snow_load(m, c, roll(SLOPE), split=0.08 * u)
         if t >= T_SLIDE:
             m.air.powder(c + V(-1.0, 0.1, 0), (t - T_SLIDE) * 1.1, 1.2)
+            m.air.powder(c + V(0.9, 0.3, 0.4), (t - T_SLIDE) * 0.9, 0.8)
     elif t < T_HIT:
         u = (t - T_DROP) / (T_HIT - T_DROP)
         c = lerp(EAVE, cap + V(0, 0.6, 0), u * u)
         R = roll(SLOPE * (1 - u) - 0.5 * u)
-        m.box(c, V(2.4, 0.8, 2.3) * (1 - 0.3 * u), 24, 0, R)
-        m.ball(c + V(0.3, 0.35, 0.2), V(0.9, 0.42, 0.8), 24, 0, R)
+        snow_load(m, c, R, split=0.08 + 0.45 * u, drop=0.5 * u * u, shrink=1 - 0.25 * u)
         m.air.powder(c, u * 0.8, 1.0)
+        m.air.powder(c + V(0.6, 0.5, 0.3), u * 0.7, 1.4)
     else:
         age = t - T_HIT
         grow = ease(0, 0.12, age)
-        m.ball(cap + V(0, 0.08, 0), V(0.62, 0.36, 0.6) * (0.6 + 0.4 * grow), 24)
-        m.ball(V(PIP_STOP[0], 0.0, PIP_STOP[2]), V(1.3, 1.9, 1.25) * grow, 24)
-        for dx, dz in [(-0.9, 0.6), (0.7, 0.8), (0.2, -1.0)]:
-            m.ball(V(PIP_STOP[0] + dx, 0.0, PIP_STOP[2] + dz), V(0.7, 0.5, 0.7) * grow, 24)
+        m.ball(cap + V(0, 0.08, 0), V(0.62, 0.36, 0.6) * (0.6 + 0.4 * grow), 24, 0.6)
+        m.ball(cap + V(0.28, 0.2, 0.1), V(0.3, 0.22, 0.28) * grow, 24, 0.2)
+        m.ball(cap + V(-0.25, 0.18, -0.12), V(0.26, 0.2, 0.25) * grow, 24, 0.9)
+        m.ball(V(PIP_STOP[0], 0.0, PIP_STOP[2]), V(1.3, 1.9, 1.25) * grow, 24, 0.4)
+        for k, (dx, dz) in enumerate([(-0.9, 0.6), (0.7, 0.8), (0.2, -1.0), (-1.3, -0.5), (1.1, -0.2)]):
+            m.ball(V(PIP_STOP[0] + dx, 0.0, PIP_STOP[2] + dz), V(0.7, 0.5, 0.7) * (1 - 0.25 * (k > 2)) * grow, 24, 0.2 * k)
         m.air.powder(cap, age * 1.4, 1.5)
         m.air.powder(V(PIP_STOP[0], 0.4, PIP_STOP[2]), age * 1.1, 2.0)
+        m.air.powder(V(PIP_STOP[0] + 0.8, 0.2, PIP_STOP[2] + 0.6), age * 1.3, 1.4)
     m.air.snow(m.eye, t)
 
 

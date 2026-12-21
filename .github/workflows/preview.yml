@@ -2,7 +2,7 @@ name: preview
 # Look check before a full render (SKILL.md step 7): stills of chosen frames, plus side-by-side sheets against the
 # engine's reference frames. timing "estimate" skips TTS (3.7 words/s guess, fast); "voice" makes the real narration.
 #   kit / bridge : Remotion stills at scale 0.5 (540x960, like mromidev's look passes), sbs vs references/frames
-#   moderngl     : the engine's own `still` (540x960) + grid.jpg per style (stills/B, stills/C: C shows the push-in
+#   moderngl     : the engine's own `still` (540x960) + grid.jpg per style (stills/H, stills/B, stills/C: C and H show the zoom
 #                  zoom and no captions; kicks and crossfades exist only in the rendered film), next to frames of its
 #                  docs/img README gifs
 # Artifact: stills-<project>.
@@ -14,7 +14,7 @@ on:
       at: { description: "kit/bridge: frame numbers; moderngl: seconds (comma separated; empty = middle of every shot)", default: "" }
       scale: { description: "kit/bridge: still scale (0.5 = 540x960, 1 = 1080x1920)", default: "0.5" }
       timing: { description: "estimate (no TTS) | voice", default: "estimate" }
-      style: { description: "moderngl: B | C | both (blank = the project's \"style\")", default: "" }
+      style: { description: "moderngl: H (house) | B | C | both (blank = the project's \"style\", default H)", default: "" }
 permissions: { contents: read }
 env:
   PROJECT: "${{ inputs.project }}"

@@ -8,9 +8,13 @@ to ./upstream-ae/src by engines/moderngl/tools/fetch.sh. The engine itself runs 
   * makes the engine's own soundtrack (engine.audio.mix) once for the whole film,
   * runs the engine's CLI (still / sheet / check) with the same backend.
 
-  * builds one story folder per style: build/story-B (the engine exactly: its camera, captions, -14 LUFS mix) and
+  * builds one story folder per style: build/story-B (the engine exactly: its camera, captions, -14 LUFS mix),
     build/story-C (the same scene wrapped with mromidev's camera grammar, grammar.py; no captions; mromidev's
-    score + SFX + ducking mix at -15 LUFS through engines/three/audio/score.py).
+    score + SFX + ducking mix at -15 LUFS through engines/three/audio/score.py) and build/story-H, the HOUSE style
+    (the default): style C's picture and sound pipeline with the user's rules - captions switch (off by default,
+    safe-zone placement when on), a score + ambience chosen per story (project.json "mood" / "music" / "ambience"),
+    wide framing with no creep and at most 2 gentle punch-ins that ease back out, impact kicks + crossfades kept,
+    louder SFX, soft background blur on close / medium shots.
 
   python3 engines/moderngl/tools/ae.py prepare <project> [--estimate] [--styles B,C] -> build/story-<S>/, plan.json, shots.json
   python3 engines/moderngl/tools/ae.py render --style B --from A --to B --out part.mp4 [--quality preview]
@@ -27,7 +31,7 @@ STORY = BUILD / "story"
 SIZES = {"draft": 540, "preview": 1080, "final": 2160}
 sys.path.insert(0, str(UP))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-STYLES = ("B", "C")
+STYLES = ("B", "C", "H")
 
 
 def gl_patch():
@@ -80,12 +84,12 @@ def strict_words(words):
 
 
 def resolve_styles(P, arg):
-    """B, C or both (B,C): the produce/preview input, else the project's "style" (default B)"""
-    raw = (arg or os.environ.get("STIICK_STYLE", "") or P.get("style", "B")).upper().replace(" ", "")
+    """H (house, the default), B, C or both (B,C): the produce/preview input, else the project's "style" """
+    raw = (arg or os.environ.get("STIICK_STYLE", "") or P.get("style", "H")).upper().replace(" ", "")
     styles = ["B", "C"] if raw in ("BOTH", "B,C", "C,B", "BC") else [raw]
     for x in styles:
         if x not in STYLES:
-            sys.exit(f"style must be B, C or both, not {raw!r}")
+            sys.exit(f"style must be H, B, C or both, not {raw!r}")
     return styles
 
 
@@ -131,6 +135,46 @@ def style_c(P, scene, words):
     return cfg
 
 
+def resolve_kicks(spec, scene, words):
+    cues, shift, out = list(scene.cues), scene.audio_start, []
+    for k in spec:
+        if "t" in k:
+            ts = [float(k["t"])]
+        elif "cue" in k:
+            ts = [float(t) for t, c in cues if c == k["cue"]]
+            if "nth" in k:
+                ts = ts[int(k["nth"]) - 1: int(k["nth"])]
+        else:
+            t = word_time(words, k["word"], k.get("nth", 1))
+            ts = [] if t is None else [t - shift]
+        out += [[round(t, 3), float(k.get("g", 1.0))] for t in ts]
+    return out
+
+
+def style_h(P, scene, words):
+    """style.json for build/story-H, the house style. project.json keys (all optional):
+      "captions": false            one-word pop captions in a safe band, only when true
+      "camera": {"creep": 0, "lens": {"shot": 1.2}, "punch": [{"word", "nth", "zoom" <= 1.25, "in", "hold", "out"}] (<= 2),
+                 "kicks": [{"cue"|"word"|"t", "nth", "g"}], "xfade": 6 | {"shot": n}, "dof": 0.9}"""
+    cam = dict(P.get("camera", {}))
+    cfg = dict(style="H", creep=float(cam.get("creep", 0.0)), punch=[], bumps=[], kicks=resolve_kicks(cam.get("kicks", []), scene, words),
+               xfade=cam.get("xfade", 6), lens=cam.get("lens", 1.0), dof=float(cam.get("dof", 0.9)), captions=bool(P.get("captions", False)))
+    punches = list(cam.get("punch", []))
+    if len(punches) > 2:
+        print(f"::warning::house style allows at most 2 punch-ins per short; using the first 2 of {len(punches)}")
+        punches = punches[:2]
+    for p in punches:
+        t = p.get("t")
+        if t is None:
+            t = word_time(words, p["word"], p.get("nth", 1))
+            if t is None:
+                print(f"::warning::house punch word {p['word']!r} not heard in the narration: skipped"); continue
+            t -= scene.audio_start
+        cfg["bumps"].append(dict(t=round(float(t) + float(p.get("offset", 0)), 3), zoom=min(1.25, float(p.get("zoom", 1.12))),
+                                 **{k: float(p.get(k, d)) for k, d in (("in", 12), ("hold", 12), ("out", 24))}, word=p.get("word")))
+    return cfg
+
+
 def make_style(P, st, scene, words, N):
     d = BUILD / f"story-{st}"
     if d.exists():
@@ -139,12 +183,12 @@ def make_style(P, st, scene, words, N):
     if st == "B":
         (d / "style.json").write_text(json.dumps(dict(style="B", captions=True), indent=1))
         return
-    cfg = style_c(P, scene, words)
+    cfg = style_c(P, scene, words) if st == "C" else style_h(P, scene, words)
     (d / "style.json").write_text(json.dumps(cfg, indent=1))
     os.rename(d / "scene.py", d / "scene_base.py")
     shutil.copyfile(Path(__file__).resolve().parent / "grammar.py", d / "stiick_grammar.py")
     (d / "scene.py").write_text(
-        "# STIICK style C: the project's scene (scene_base.py) with mromidev/claude-animated-shorts' camera grammar\n"
+        f"# STIICK style {st}: the project's scene (scene_base.py) with mromidev/claude-animated-shorts' camera grammar\n"
         "# (stiick_grammar.py = engines/moderngl/tools/grammar.py, settings in style.json). Generated by ae.py prepare.\n"
         "import json, runpy, sys\nfrom pathlib import Path\n\n_d = Path(__file__).resolve().parent\nsys.path.insert(0, str(_d))\n"
         "from stiick_grammar import apply  # noqa: E402\n\n"
@@ -152,11 +196,11 @@ def make_style(P, st, scene, words, N):
     sc = load_scene(d)
     import grammar
     if len(sc.frames()) != N:
-        sys.exit("style C changed the frame count")
+        sys.exit(f"style {st} changed the frame count")
     meta = json.load(open(BUILD / "shots.json"))
     meta["xfade"] = [[a, b] for _, a, b, _ in grammar.xfade_spans(sc, cfg)]
     meta["planned"] = [[round(t * sc.fps), round(t * sc.fps) + 7] for t, _ in cfg["kicks"]]
-    json.dump(meta, open(BUILD / "qa-C.json", "w"))
+    json.dump(meta, open(BUILD / f"qa-{st}.json", "w"))
 
 
 def prepare(a):
@@ -219,6 +263,11 @@ def prepare(a):
              "| shot | name | frames | seconds |", "|---|---|---|---|"]
     lines += [f"| {s['id']} | {s['name']} | {s['a']}-{s['b']} | {s['a'] / 30:.2f}-{s['b'] / 30:.2f} |" for s in shots]
     lines += ["", "words: " + " ".join(f"{w['w']}@{w['s']:.2f}" for w in words)]
+    if "H" in styles:
+        c = json.load(open(BUILD / "story-H" / "style.json"))
+        lines += ["", f"house style H: captions {'on' if c['captions'] else 'off'}; creep {c['creep'] * 100:.2f} %/f; lens {c['lens']}; punch-ins "
+                  + (", ".join(f"{p.get('word') or ''}@{p['t']:.2f}s x{p['zoom']}" for p in c["bumps"]) or "none")
+                  + "; kicks " + ", ".join(f"{k[0]:.2f}s x{k[1]}" for k in c["kicks"]) + f"; crossfade {c['xfade']} f; dof {c['dof']}"]
     if "C" in styles:
         c = json.load(open(BUILD / "story-C" / "style.json"))
         lines += ["", f"style C: creep {c['creep'] * 100:.2f} %/f; punch " + ", ".join(f"{p.get('word') or ''}@{p['t']:.2f}s" for p in c["punch"])
@@ -236,9 +285,9 @@ def render(a):
     scene = load_scene(story)
     words = json.load(open(story / "words.json", encoding="utf-8-sig"))
     w = SIZES[a.quality]; h = w * 16 // 9
-    if a.style == "C":
+    if a.style in ("C", "H"):
         import grammar
-        r = grammar.styled_renderer(Renderer)(scene, w, json.load(open(story / "style.json")))
+        r = grammar.styled_renderer(Renderer)(scene, w, json.load(open(story / "style.json")), words)
     else:
         r = Renderer(scene, w, words)          # the engine as shipped: its camera and its one-word captions
     print("style", a.style, flush=True)
@@ -272,8 +321,10 @@ def mix(a):
         # nocodehack: synthesized cues + pizzicato waltz + voice, mastered to -14 LUFS (engine.audio.mix)
         from engine.audio import mix as engine_mix
         engine_mix(scene, story / "voice.mp3", scene.frames(), Path(a.out))
-    else:
+    elif a.style == "C":
         mix_c(scene, story, Path(a.out))
+    else:
+        mix_h(scene, story, Path(a.out))
     print("mix", a.style, a.out)
 
 
@@ -336,6 +387,75 @@ def mix_c(scene, story, out):
     shutil.copyfile(d / "mix.wav", out)
 
 
+# house style: every scene cue gets an audible sound (levels are LU of the event's loudest 400 ms vs the voice's
+# integrated loudness, with no extra -6 dB as in style C): footsteps clearly there, impacts a few LU under the words
+SFX_H = {"step": ("step", -17), "thump": ("thud", -5), "crack": ("crack", -8), "click": ("boot", -9), "pass": ("whoosh", -9),
+         "wind": ("whoosh", -12), "ski": ("whoosh", -10)}
+
+
+def _resolve_words(items, words, what):
+    for item in items:
+        if isinstance(item, dict) and "word" in item and "t" not in item:
+            t = word_time(words, item["word"], item.get("nth", 1))
+            if t is None:
+                sys.exit(f"house {what}: word {item['word']!r} not heard in the narration")
+            item["t"] = round(t + float(item.get("offset", 0)), 3)
+
+
+def mix_h(scene, story, out):
+    """House soundtrack: engines/three/audio/score.py in its house mode (mromidev's instruments / SFX generators / dsp,
+    an arrangement and ambience chosen per story from project.json "mood" / "music" / "ambience", or derived from the
+    story text when the project sets none), music ducked under the words, louder SFX, -15 LUFS, <= -1.2 dBTP."""
+    plan = json.load(open(BUILD / "plan.json"))
+    P = json.load(open(ROOT / "projects" / plan["name"] / "project.json", encoding="utf-8"))
+    cfg = json.load(open(story / "style.json"))
+    if scene.audio_start:
+        sys.exit("the house style mixes the Kokoro narration from 0 s: audio_start must be 0")
+    if not (BUILD / "voice" / "voice.wav").exists():
+        sys.exit("the house style needs the Kokoro narration (build/voice/voice.wav)")
+    import grammar
+    faded = {k for k, *_ in grammar.xfade_spans(scene, cfg)}
+    shots = [dict(a=scene.frames(s.name).start, b=scene.frames(s.name).stop, light=s.light, name=s.name, cams=[], xfade=k in faded)
+             for k, s in enumerate(scene.shots)]
+    words = json.load(open(story / "words.json", encoding="utf-8-sig"))
+    music = json.loads(json.dumps(P.get("music", {})))
+    music["house"] = True
+    music.setdefault("lufs", -15.0)
+    music.setdefault("seed", int(__import__("hashlib").sha1(plan["name"].encode()).hexdigest()[:6], 16))
+    _resolve_words(music.get("sections", []) + music.get("hits", []), words, "music")
+    amb = P.get("ambience")
+    amb = json.loads(json.dumps(amb)) if isinstance(amb, list) else amb
+    if isinstance(amb, list):
+        _resolve_words(amb, words, "ambience")
+    hits, sfx = list(music.get("hits", [])), []
+    kick_t = [k[0] for k in cfg.get("kicks", [])]
+    for t, c in scene.cues:
+        t = float(t)
+        if c == "chime":
+            hits.append(dict(kind="triangle", t=t))
+        elif c == "rumble":
+            hits.append(dict(kind="timpani", t=t))
+            sfx.append(dict(kind="rattle", t=t, dur=1.6, level=-8))
+        elif c == "thump" and any(abs(t - k) < 0.05 for k in kick_t):
+            continue                      # the kick's own impact sound plays here
+        elif c in SFX_H:
+            sfx.append(dict(kind=SFX_H[c][0], t=t, level=SFX_H[c][1]))
+        else:
+            print(f"::warning::house style has no sound for cue {c!r}")
+    sfx += P.get("sfx", [])
+    music["hits"] = hits
+    story_text = " ".join([P.get("title", ""), P.get("mood", "") if isinstance(P.get("mood"), str) else "", " ".join(P.get("script", []))])
+    S = dict(name=plan["name"], fps=scene.fps, total=len(scene.frames()), music=music, mood=P.get("mood"), story_text=story_text,
+             ambience=amb, shots=shots, flash=None, kicks=cfg.get("kicks", []), cast=dict(actors=[], groups=[], crowds=[]), fx=[], sfx=sfx,
+             sfx_db=float(P.get("sfx_db", 0.0)), kick_level=-4.0)
+    d = BUILD / "audio-H"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "score-input.json").write_text(json.dumps(S, indent=1))
+    subprocess.run([sys.executable, str(ROOT / "engines/three/audio/score.py"), str(d / "score-input.json"), str(BUILD / "voice"),
+                    "--up", str(ROOT / "upstream-c3/src/templates/audio"), "--out", str(d)], check=True)
+    shutil.copyfile(d / "mix.wav", out)
+
+
 def still(a):
     """stills of either style at the given seconds (1 shutter sample, like the engine's `still`), 540x960 by default:
     build/story-<S>/out/frame-NNNNN.png + grid.jpg. Style C shows its zoom, kick and crossfade, and no captions."""
@@ -347,9 +467,9 @@ def still(a):
     scene = load_scene(story)
     words = json.load(open(story / "words.json", encoding="utf-8-sig"))
     w = SIZES[a.quality]
-    if a.style == "C":
+    if a.style in ("C", "H"):
         import grammar
-        r = grammar.styled_renderer(Renderer)(scene, w, json.load(open(story / "style.json")))
+        r = grammar.styled_renderer(Renderer)(scene, w, json.load(open(story / "style.json")), words)
     else:
         r = Renderer(scene, w, words)
     out = story / "out"; out.mkdir(parents=True, exist_ok=True)
