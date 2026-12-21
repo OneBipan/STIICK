@@ -1,80 +1,120 @@
-# STIICK project format
+---
+name: stiick-shorts
+description: Make a new ~55-65 s vertical animated story Short in the STIICK repo (OneBipan/STIICK), rendered entirely on GitHub Actions. Two foundations, one pipeline - mromidev/claude-animated-shorts (2D ink-outlined bean characters in a painted three.js world, lens blur, warm grade; engine "kit", the default) and nocodehack/animation-engine (Python + ModernGL bean characters on a rig in snowy 3D worlds; engine "moderngl"). Use for any "make a short about ..." request in this repo.
+---
 
-A project is one folder, `projects/<name>/`, holding `project.json` and any artwork it uses.
-`project.json` **is an upstream Code Engine B manifest** (B1-B4), the same file upstream's
-`node scripts/autopilot.mjs validate|preview|render` reads. Its full reference is upstream's
-`references/autopilot-runtime.md`; the runnable model is upstream's `examples/b1/project.json`
-(ported here as `projects/b1-your-channel`). STIICK adds one optional `stiick` block, which `tools/prepare.py`
-removes before the engine sees the file.
+# STIICK: make a new Short
 
-Before authoring a style, read its upstream reference (`references/b1-minimal-handdrawn.md`, `b2-colorful-handdrawn.md`,
-`b3-television.md`, `b4-survival-storytelling.md`) and look at its samples (`assets/b1/approved-2026-10-23.mp4`,
-`assets/b1/approved-2026-10-23-contact-sheet.png`, `assets/readme/*.gif`).
+You are director and developer. The whole film is one folder, `projects/<name>/`, and two workflows:
+`preview` (stills, minutes) and `produce` (the film on up to 20 machines). Nothing renders on your own machine: push
+the folder, dispatch the workflow through the GitHub API, read its artifact.
 
-## Manifest essentials (upstream)
+Follow the steps in order. Each step names the file it writes and the check that ends it.
 
-```json
-{
-  "version": 1, "style": "B1", "width": 1280, "height": 720, "fps": 30,
-  "voice": {"path": "narration.m4a", "lead": 0, "tail": 0, "contains_sfx": true},
-  "captions": [{"start": 0.291, "end": 2.716, "text": "Want a YouTube channel without being on camera?"}],
-  "shots": [
-    {"start": 0, "end": 2.85, "layers": [
-      {"type": "text", "text": "YOUR CHANNEL.", "x": 95, "y": 110, "size": 58, "bold": true},
-      {"type": "text", "text": "NOT YOUR FACE.", "x": 95, "y": 185, "size": 58, "bold": true, "color": "#EC4338"},
-      {"type": "pose", "pose": 1, "x": 720, "y": 35, "w": 445},
-      {"type": "image", "path": "@b1/youtube-crayon.png", "x": 120, "y": 300, "w": 270},
-      {"type": "image", "path": "@b1/camera-handdrawn.png", "x": 405, "y": 335, "w": 160,
-       "keys": [{"t": 0, "angle": -0.08}, {"t": 0.5, "angle": 0.06}, {"t": 0.9, "angle": 0}]}
-    ]}
-  ],
-  "sfx": []
-}
-```
+## 0. Pick the renderer (`"engine"` in project.json)
 
-- Coordinates are in a 1280-wide design plane (720 high for 16:9), scaled uniformly to the output size.
-- Shots are back to back (`start` of one = `end` of the previous); the last ends at the voice length (+ lead + tail).
-- Layer types: `text`, `image` (PNG/JPEG), `pose` (B1 only: `@b1/character-pose-sheet-v6.png`, pose 0 = leaning in
-  and talking, 1 = shocked, hands on head, 2 = worried, hand on chin), `line`, `arrow`, `underline`; B4 adds `shadow`;
-  B3 adds `group`, `path`, `rect`, `ellipse` and a `television` finish.
-- `from`/`to` (seconds from the shot start) show a layer for part of the shot; `keys` animate
-  `x, y, w, angle, alpha, progress, scaleX, scaleY`.
-- B1 look: big expressive character (pose `w` about 435-465 at 720p, i.e. two thirds of the frame height), a bold
-  two-line headline at the top left (size 55-58, second line red `#EC4338`), one or two crayon props, a quiet
-  handwritten one-line caption at the bottom (drawn by the engine from `captions`). One visible change at a time.
-- Bundled B1 art: `@b1/youtube-crayon.png`, `camera-handdrawn.png`, `idea-bulb-crayon.png`, `idea-note-crayon.png`,
-  `clapper-crayon.png`, `calendar-crayon.png`, `open-source-crayon.png`, `script-page-crayon.png`.
-  New stories usually need new art in the same drawing language; put the PNGs in the project folder and use relative paths.
-- Upstream files beyond `@b1/` can be used through the `up/` link the workflows add (`"up/assets/b3/accepted-dog.png"`)
-  or copied in with `stiick.upstream_files`.
+| engine | foundation | look | pick it when |
+|---|---|---|---|
+| `kit` (default) | mromidev/claude-animated-shorts, `engines/three/kit` | flat 2D bean-head cards with plum ink in a painted, saturated 3D town; black ink on the world; lens blur; day + golden light; march score | history/science stories in towns, crowds, buildings, rivers, bridges (most topics) |
+| `moderngl` | nocodehack/animation-engine, `engines/moderngl` | rounded 3D bean characters on a rig with rim light, snowy alpine worlds, particles, one-word pop captions, pizzicato bed | snow/mountain/outdoor stories, one hero and a hard continuous camera move, when you want measured feet/head/rim checks |
+| `bridge` | mromidev's reference short exactly as shipped | - | only to re-render `projects/bridge` |
 
-## The `stiick` block (optional)
+`moderngl` has two styles (`"style"` in project.json, or the `style` input of preview/produce; `both` renders the two
+from one narration so only the style differs):
+- **B** = nocodehack exactly: the scene's camera, its synth SFX + pizzicato waltz mixed to -14 LUFS, one-word pop
+  captions in Fredoka, its head / rim / feet / camera checks and 1 fps sheet.
+- **C** = the same picture, engine and checks, with mromidev's sound (original march score + synth SFX, music ducked under
+  the voice, -15 LUFS, <= -1.2 dBTP; `engines/three/audio/score.py`), mromidev's camera grammar (`engines/moderngl/tools/grammar.py`:
+  creep 0.15-0.35 %/f on every frame, 0.6 %/f punch-in on key words, 7-frame flip kicks on impacts, 6-8 f crossfades),
+  no captions, and `short_qa.py` (black frames or a frozen span >= 12 f fail the run).
 
-```json
-"stiick": {
-  "upstream_files": {"narration.m4a": "examples/b1/narration.m4a"},
-  "tts":   {"voice": "am_michael", "speed": 1.0},
-  "music": {"mood": "calm", "db": -16},
-  "sfx":   "auto",
-  "lufs":  -15,
-  "gap":   0.4
-}
-```
+Read once before the first project in an engine: for `kit` the pinned upstream `SKILL.md` and `references/STYLE_BIBLE.md`
+(fetched on the runner into `upstream-c3/src/`, or on GitHub at the SHA in `locks/claude-animated-shorts.json`);
+for `moderngl` the pinned `engine/SCENE_API.md` and `examples/*/scene.py` (`locks/animation-engine.json`).
 
-- `upstream_files`: copy files from the pinned upstream skill into the project before rendering.
-- **TTS projects**: give every shot `"say": "<narration for this shot>"` and no `start`/`end`/`captions`.
-  Kokoro voices each shot (`tts.voice`, any Kokoro voice id), faster-whisper times every word, each shot starts just
-  before its first word, captions are grouped from the timed words by upstream's `autopilot.mjs captions`, and the
-  voice is mixed with an original music bed (`music.mood`: bright, calm, tense, march, or `"none"`) and SFX
-  (`sfx: "auto"`: soft pop on art that enters mid-shot, quiet whoosh on cuts; `"none"` for silence) at `lufs`.
-  `"after": 0.4` on a shot adds a pause after it.
-- In TTS projects `from`, `to` and key `t` may be a **spoken word of that shot** instead of seconds: `"camera"`,
-  `"one#2"` (second time), `"camera+0.2"`, `"end"` (end of the last word), `"end-0.5"`. A layer may set
-  `"sfx": "ding"` (whoosh, pop, ding, chime, boot, step, stomp, hammer, thump, splash, clink, crack, snare, cymbal,
-  timpani, oof, whoa, hurrah, applause, swoosh) or `"none"`.
+## 1. Topic and facts -> `facts`
+One surprising TRUE story with a physical cause and effect you can show, plus an everyday object that explains the
+mechanism (a mattress settling, a kid on a swing, snow on a car roof). Write each fact with its source URL in
+`project.json` `facts`. Mark what is invented (names, jokes) as invented. No real person's likeness.
 
-## Run
+## 2. Story in eight beats -> `beats`, `script`
+Both foundations agree on this shape (nocodehack prompts/storytelling.md, mromidev STYLE_BIBLE):
+1. **Hook (0-3 s):** the crazy-but-true action as a picture, stated as fact in one line, no setup.
+2. **"You see," / setting + stakes:** year, place, who has something to lose, in one breath.
+3. **Doubter:** someone says what the viewer thinks, with a joke line.
+4. **Rival / temptation:** the option that looks smarter.
+5. **Escalation:** 2-3 pictures, each bigger.
+6. **Disaster / snap:** on screen, the moment it breaks.
+7. **"Wait, what?" + mechanism:** the real cause through the everyday object.
+8. **Callback twist:** the last line changes the meaning of the first. The video ends on the last word.
+55-65 s, 190-230 words, ~3.7 words/s, present tense, plain spoken English, one script line per shot (8-15 lines).
+Never narrate what the picture already shows. `script` = the lines; `beats` = which line is which beat.
 
-- **produce** (`project`, `jobs` up to 20) -> artifact `final-<name>`.
-- **preview** (`project`, optional `at` seconds) -> artifact `stills-<name>`, no TTS.
-- Validation errors come from upstream's `loadProject()` in the plan job (step "validate with the upstream engine").
+## 3. Voice and word times (locked before any picture work)
+`project.json` `voice`: `{"provider": "kokoro", "voice": "am_michael", "speed": 1.05-1.1, "lang": "a", "lead": 0.12, "gap": 0.12, "tail": 0.9}`.
+The plan job runs `pipeline/voice.py` (Kokoro, one line at a time) and `pipeline/words.py` (faster-whisper small.en ->
+`words.json` `[{w,s,e}]`, the format both engines read; mismatches against the script are printed). `moderngl` projects may set
+`"provider": "elevenlabs"` (+ `voice_id`) when the repo secret `ELEVENLABS_API_KEY` exists; without it Kokoro is used.
+From here the voice is the clock: picture follows words, never the reverse. Check in the plan summary: words/s 3.5-4.1,
+no mismatched key words, total length.
+
+## 4. Camera brief for the hardest shot -> `brief`
+Pick the shot most likely to fail (fast, long, many things on cue). Write: where the camera STARTS, what we FOLLOW,
+where it is on each key WORD, the END frame, and ONE visible success test. Build and preview that shot first.
+
+## 5. Shot plan
+**kit** (`projects/<name>/project.json`, see `projects/pisa/make_project.py` as the model; times are word anchors resolved by
+`engines/three/tools/resolve.py`: `"L3"`, `"L3:bolt"`, `"L3.end"`, `"bolt#2"`, `"end"`, `+0.3`):
+- `shots`: one per script line, `from` = its line, `light` day|golden, `xfade` 6-8 at place/time changes, `note`.
+- `cams`: keys `{at, dur 18-40 | cut, pos, look, fov 38-50, roll ±0.04-0.06 rad, push 0.0015-0.0035, punch 0.006, follow, via}`.
+  Grammar (mromidev, measured): hard cut only on a big reframe; otherwise a smootherstep glide centred on its word;
+  every hold creeps (push); punch on punch words; 4-5 deg rolls; `kicks` (7-frame flip shake) on impacts; `flash` after the hook.
+- `dof`: `cInf` px at 1080: close-ups 12-16, medium 8-12, wides/aerials 0; focus on the eyes (`{"actor": id}`).
+- `world` (ground, paving, water, houses/rows, Kenney props, scatter, hills, `parts` built from box/cyl/cone/dome/torus
+  with `keys` and `show`), `cast` (actors with `acts`/`moves`/`hits`, marching `groups`, `crowds`), `fx`, `music`, `sfx`.
+- **Framing rules (learned on pisa):** a medium shot puts the lens 4-5 m from the character, ~1.4-1.7 m high, look point
+  on the character (x within 0.3 m) so nobody sits on the frame edge; keep characters 7-9 m in front of big buildings
+  so the building reads behind them instead of a wall filling the frame; a low lens (0.8-1 m) with fov 48-52 to show a
+  tall structure over a character; no crowd member within 7 m of a lens; every new prop is re-checked from every camera near it.
+
+**moderngl** (`projects/<name>/scene.py` + `project.json` `{"engine": "moderngl", "moderngl": {"scene": "scene.py", "quality": "preview"}}`):
+- `Scene(length, shots, world, animate, cast, cues)`; `Shot(name, start, keys=[(t, eye, aim, fov[, bank])], light, shadow, sd)`.
+  Times are scene seconds; take every key word's time from `words.json` (the plan summary prints them).
+- `animate(m, t)` must be a pure function of `t` with fixed seeds (it is how 20 machines render one film).
+- Start from an engine example (`examples/quick-test`, `character-swap`, `avalanche`): `projects/ae-quick-test` is the port.
+- `require_checks: true` (default) fails the run when `check` fails; fix the scene, never loosen a check.
+- A scene can read `words.json` and `script.txt` next to it (`Path(__file__).parent`) and key every time on a word
+  (see `projects/snow-roof/scene.py`: `word("blanket")`, with a script-position fallback when the recogniser hears a word differently).
+- Style C settings, `project.json` `styles.C`: `creep` (per frame, 0.0015-0.0035), `punch` `[{word, nth, rate 0.006, n 24-35}]`,
+  `kicks` `[{cue: "thump", nth, g 1-1.6} | {t, g} | {word, g}]`, `xfade` (frames, or `{shot name: frames}`; 6 same place,
+  8 place change), `music` (score.py: `bpm`, `key`, `seed`, `level`, `sections` `[{t | word+offset, mood calm|light|march|hook|tension|finale|stop}]`,
+  `hits` `[{t | word+offset, kind sting|cymbal|timpani|triangle}]`), extra `sfx`. The scene's own cues are mapped onto
+  mromidev's generators (step, thump->thud, crack, click->thud, pass/wind/ski->whoosh, rumble->rattle+timpani, chime->triangle).
+
+## 6. Preview stills vs references
+Push, then dispatch `preview` with `project` (and optionally `at`: frames for kit, seconds for moderngl; `timing: voice`
+to use the real narration). Download `stills-<name>` and LOOK at every still:
+- kit: `sbs_*.jpg` row 1 ours, row 2 mromidev reference frames. Expect: 2D ink-outlined characters large in frame in a
+  painted 3D world, lens blur on close shots, saturated warm day / peach-violet golden. Fix: characters tiny or cut by
+  the edge, walls filling the frame, cameras inside props, unreadable props (see mromidev's readability traps).
+- moderngl: `grid.jpg` + `sbs_00.jpg` against the engine's README frames (tower.gif / flight.gif).
+Ask of every still: does it show what the narration says at that moment? Repeat until yes.
+
+## 7. Produce on 20 machines
+Dispatch `produce` with `project`, `jobs: 20` and (moderngl) `style` B, C or both. plan (voice, words, story, soundtrack) -> render (machine i draws frames
+[i*N/J, (i+1)*N/J) and its frame count is checked) -> final (one per style). Artifact `final-<name>-<style>` (`A` for kit/bridge): `<name>-<style>.mp4` (moderngl) / `<name>.mp4`, `contact_sheet`, `frames/`
+(one per shot), `review/` (side-by-side vs references), `qa/` + `qa.txt` (mromidev short_qa.py), `loudness.txt`,
+`info.json`; moderngl also `checks/checks.json`, `checks/feet.json`, `checks.txt`.
+
+## 8. QA (a fix is done when a number says so)
+- `info.json`: frames_verified, resolution 1080x1920 (kit) / per quality (moderngl), loudness -14 LUFS (style B) / -15 LUFS (kit, bridge, style C), true peak <= -1 dBTP.
+- `qa.txt` (kit/bridge and moderngl style C): no unplanned black, white, frozen (>= 12 f) or pop frames.
+- moderngl `checks.txt` (nocodehack): head ratio inside its band, rim >= +20 %, feet slip < 2 px, camera no isolated jerk/rotation spikes.
+- Contact sheet, one frame per second, read next to the words: **where does the picture stop keeping up with the story?**
+  Name the second, the change, what stays fixed (always the voice), and compare the same frames after the fix.
+- Then compare `frames/` with the references by eye and write down honestly what still differs.
+
+## Rules
+- One repo, `main` only; everything renders on Actions. Upstreams are fetched at their pinned SHAs (`locks/`), never vendored.
+- Story, characters and voice are always our own; reference frames are style study only, never published.
+- Never change the voice timing to fit the picture. Never loosen a check to pass it.

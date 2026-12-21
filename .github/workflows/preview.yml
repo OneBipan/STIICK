@@ -2,9 +2,11 @@ name: preview
 # Look check before a full render (SKILL.md step 7): stills of chosen frames, plus side-by-side sheets against the
 # engine's reference frames. timing "estimate" skips TTS (3.7 words/s guess, fast); "voice" makes the real narration.
 #   kit / bridge : Remotion stills at scale 0.5 (540x960, like mromidev's look passes), sbs vs references/frames
-#   moderngl     : the engine's own `still` (540x960) + grid.jpg, next to frames of its docs/img README gifs
+#   moderngl     : the engine's own `still` (540x960) + grid.jpg per style (stills/B, stills/C: C shows the push-in
+#                  zoom and no captions; kicks and crossfades exist only in the rendered film), next to frames of its
+#                  docs/img README gifs
 # Artifact: stills-<project>.
-run-name: "preview ${{ inputs.project }}"
+run-name: "preview ${{ inputs.project }} ${{ inputs.style }}"
 on:
   workflow_dispatch:
     inputs:
@@ -12,12 +14,14 @@ on:
       at: { description: "kit/bridge: frame numbers; moderngl: seconds (comma separated; empty = middle of every shot)", default: "" }
       scale: { description: "kit/bridge: still scale (0.5 = 540x960, 1 = 1080x1920)", default: "0.5" }
       timing: { description: "estimate (no TTS) | voice", default: "estimate" }
+      style: { description: "moderngl: B | C | both (blank = the project's \"style\")", default: "" }
 permissions: { contents: read }
 env:
   PROJECT: "${{ inputs.project }}"
   AT: "${{ inputs.at }}"
   SCALE: "${{ inputs.scale }}"
   TIMING: "${{ inputs.timing }}"
+  STIICK_STYLE: "${{ inputs.style }}"
   ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
 jobs:
   stills:
@@ -26,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: d
-        run: python3 pipeline/engine.py "projects/$PROJECT/project.json" | tee -a "$GITHUB_OUTPUT"
+        run: python3 pipeline/engine.py "projects/$PROJECT/project.json" "$STIICK_STYLE" | tee -a "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-ffmpeg
       - if: inputs.timing == 'voice'
         uses: ./.github/actions/setup-voice
@@ -42,9 +46,11 @@ jobs:
           mkdir -p stills; S=$(date +%s)
           if [ "${{ steps.d.outputs.family }}" = moderngl ]; then
             [ -n "$AT" ] || AT=$(python3 -c "import json;print(','.join(f\"{(s['a']+s['b'])/2/30:.2f}\" for s in json.load(open('build/shots.json'))['shots']))")
-            eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py engine still build/story --at ${AT//,/ }"
-            cp build/story/out/*.png build/story/out/grid.jpg stills/
-            python3 engines/moderngl/tools/refs.py stills
+            for S1 in $(echo "${{ steps.d.outputs.style_list }}" | tr , ' '); do
+              eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py still --style $S1 --at ${AT//,/ }"
+              mkdir -p stills/$S1; cp build/story-$S1/out/*.png build/story-$S1/out/grid.jpg stills/$S1/
+              python3 engines/moderngl/tools/refs.py stills/$S1
+            done
           else
             bash engines/three/tools/stage.sh "${{ steps.d.outputs.engine }}" build/story.json
             [ -n "$AT" ] || AT=$(python3 -c "import json;print(','.join(str((s['a']+s['b'])//2) for s in json.load(open('build/shots.json'))['shots']))")

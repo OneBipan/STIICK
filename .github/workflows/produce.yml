@@ -7,19 +7,24 @@ name: produce
 #            contact sheet, one frame per shot, side-by-side against the engines' reference frames, info.json
 # Renderers ("engine" in project.json):
 #   kit (default) / bridge : mromidev/claude-animated-shorts (three.js inside Remotion, Chrome SwiftShader WebGL)
-#   moderngl              : nocodehack/animation-engine (Python + ModernGL, Mesa llvmpipe through EGL)
-run-name: "produce ${{ inputs.project }}"
+#   moderngl              : nocodehack/animation-engine (Python + ModernGL, Mesa llvmpipe through EGL), in style
+#                           B (the engine as shipped) or C (same picture + mromidev camera grammar, sound and QA);
+#                           style "both" renders B and C from ONE narration (the machines are shared between them)
+# Artifacts: final-<project>-<style> (A for the three.js engines).
+run-name: "produce ${{ inputs.project }} ${{ inputs.style }}"
 on:
   workflow_dispatch:
     inputs:
       project: { description: "project folder under projects/", default: "pisa" }
-      jobs: { description: "parallel render machines, 1-20", default: "20" }
+      jobs: { description: "parallel render machines, 1-20 (shared between styles)", default: "20" }
+      style: { description: "moderngl: B | C | both (blank = the project's \"style\")", default: "" }
       scale: { description: "kit/bridge: 1 = 1080x1920, 1.3333 = 1440x2560 (mromidev's 2K final)", default: "1" }
       conc: { description: "kit/bridge: browser tabs per machine (blank = cores / 2)", default: "" }
 permissions: { contents: read, actions: read }
 concurrency: { group: "produce-${{ inputs.project }}", cancel-in-progress: false }
 env:
   PROJECT: "${{ inputs.project }}"
+  STIICK_STYLE: "${{ inputs.style }}"
   ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
 jobs:
   plan:
@@ -30,11 +35,12 @@ jobs:
       family: "${{ steps.d.outputs.family }}"
       frames: "${{ steps.split.outputs.frames }}"
       jobs: "${{ steps.split.outputs.jobs }}"
-      idx: "${{ steps.split.outputs.idx }}"
+      matrix: "${{ steps.split.outputs.matrix }}"
+      styles: "${{ steps.d.outputs.styles }}"
     steps:
       - uses: actions/checkout@v4
       - id: d
-        run: python3 pipeline/engine.py "projects/$PROJECT/project.json" | tee -a "$GITHUB_OUTPUT"
+        run: python3 pipeline/engine.py "projects/$PROJECT/project.json" "$STIICK_STYLE" | tee -a "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-ffmpeg
       - uses: ./.github/actions/setup-voice
       - if: steps.d.outputs.family == 'moderngl'
@@ -46,15 +52,21 @@ jobs:
           { echo "### $PROJECT plan (${{ steps.d.outputs.engine }})"; cat build/timeline.md 2>/dev/null || true; echo; echo '```'; head -c 3000 build/voice/fit.json 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ -f build/audio/cues.md ] && sed -n '1,12p' build/audio/cues.md >> "$GITHUB_STEP_SUMMARY" || true
       - id: split
-        env: { JOBS: "${{ inputs.jobs }}", FAMILY: "${{ steps.d.outputs.family }}" }
+        env: { JOBS: "${{ inputs.jobs }}", FAMILY: "${{ steps.d.outputs.family }}", STYLES: "${{ steps.d.outputs.style_list }}" }
         run: |
           N=$(python3 -c "import json;print(json.load(open('build/plan.json'))['frames'])")
-          # three.js machines pay a ~1-2 min bundle + browser start, so each gets >= 30 frames; ModernGL starts in seconds
+          # three.js machines pay a ~1-2 min bundle + browser start, so each gets >= 30 frames; ModernGL starts in seconds.
+          # With two styles the machines are split between them (at most 20 in total).
           MIN=$([ "$FAMILY" = moderngl ] && echo 6 || echo 30)
-          J=$(python3 -c "print(max(1, min(20, int('$JOBS'), $N // $MIN)))")
-          echo "frames=$N" >> "$GITHUB_OUTPUT"; echo "jobs=$J" >> "$GITHUB_OUTPUT"
-          echo "idx=$(python3 -c "import json;print(json.dumps(list(range($J))))")" >> "$GITHUB_OUTPUT"
-          echo "### $N frames on $J machines" >> "$GITHUB_STEP_SUMMARY"
+          python3 - "$N" "$MIN" "$JOBS" "$STYLES" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          n, mn, jobs, styles = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4].split(",")
+          j = max(1, min(20 // len(styles), jobs // len(styles) or 1, n // mn))
+          print("frames=%d" % n); print("jobs=%d" % j)
+          print("matrix=" + json.dumps({"include": [{"style": s, "i": i} for s in styles for i in range(j)]}))
+          PY
+          cat "$GITHUB_OUTPUT" | tail -3
+          echo "### $N frames, styles $STYLES, $(grep '^jobs=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2) machines per style" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: "plan-${{ inputs.project }}", path: build/, retention-days: 7, include-hidden-files: false }
 
@@ -65,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 20
-      matrix: { i: "${{ fromJson(needs.plan.outputs.idx) }}" }
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ffmpeg
@@ -77,15 +89,18 @@ jobs:
         with: { name: "plan-${{ inputs.project }}", path: build }
       - name: render this machine's frame range
         env: { SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}" }
-        run: bash pipeline/render.sh "${{ matrix.i }}" "${{ needs.plan.outputs.jobs }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: bash pipeline/render.sh "${{ matrix.i }}" "${{ needs.plan.outputs.jobs }}" "${{ matrix.style }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        with: { name: "part-${{ inputs.project }}-${{ matrix.i }}", path: parts/, retention-days: 3 }
+        with: { name: "part-${{ inputs.project }}-${{ matrix.style }}-${{ matrix.i }}", path: parts/, retention-days: 3 }
 
   final:
     needs: [plan, render]
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env: { N: "${{ needs.plan.outputs.frames }}", J: "${{ needs.plan.outputs.jobs }}" }
+    strategy:
+      fail-fast: false
+      matrix: { style: "${{ fromJson(needs.plan.outputs.styles) }}" }
+    env: { N: "${{ needs.plan.outputs.frames }}", J: "${{ needs.plan.outputs.jobs }}", STYLE: "${{ matrix.style }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ffmpeg
@@ -102,9 +117,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: "plan-${{ inputs.project }}", path: build }
       - uses: actions/download-artifact@v4
-        with: { pattern: "part-${{ inputs.project }}-*", path: parts, merge-multiple: true }
+        with: { pattern: "part-${{ inputs.project }}-${{ matrix.style }}-*", path: parts, merge-multiple: true }
       - name: join, mux, verify, checks, review material
-        run: bash pipeline/final.sh "$PROJECT" "$N" "$J"
+        run: bash pipeline/final.sh "$PROJECT" "$N" "$J" "$STYLE"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "final-${{ inputs.project }}", path: final/, retention-days: 30 }
+        with: { name: "final-${{ inputs.project }}-${{ matrix.style }}", path: final/, retention-days: 30 }

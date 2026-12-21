@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Render step: machine I of J draws frames [I*N/J, (I+1)*N/J) into parts/part_II.mp4 and the frame count is checked.
-#   bash pipeline/render.sh <I> <J>      (build/ from the plan step)
+#   bash pipeline/render.sh <I> <J> [style]      (build/ from the plan step; style B or C for the moderngl engine)
 set -euo pipefail
-I="$1"; J="$2"
+I="$1"; J="$2"; STYLE="${3:-B}"
 N=$(python3 -c "import json;print(json.load(open('build/plan.json'))['frames'])")
 ENGINE=$(python3 -c "import json;print(json.load(open('build/plan.json'))['engine'])")
 A=$(( I * N / J )); B=$(( (I + 1) * N / J - 1 )); mkdir -p parts; P=parts/part_$(printf %02d "$I").mp4
-echo "$ENGINE: frames $A-$B of $N"; S=$(date +%s)
+echo "$ENGINE style $STYLE: frames $A-$B of $N"; S=$(date +%s)
 if [ "$ENGINE" = moderngl ]; then
-  eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py render --from $A --to $B --out $P"
+  eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py render --style $STYLE --from $A --to $B --out $P"
 else
   bash engines/three/tools/stage.sh "$ENGINE" build/story.json
   node engines/three/tools/render.mjs --out "$P" --from $A --to $B --scale "${SCALE:-1}" ${CONC:+--conc $CONC}

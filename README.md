@@ -1,47 +1,40 @@
 # STIICK
 
-Stickman videos made on GitHub Actions with the **upstream Stickman Video Director engine**
-([doorlessai/stickman-video-director](https://github.com/doorlessai/stickman-video-director), MIT), pinned to commit
-`d0a258a6d01139b2671c23f39d218ad15f287da2` in [`upstream.lock.json`](upstream.lock.json).
+Vertical animated story Shorts (1080x1920, 30 fps) made entirely on GitHub Actions, from two open-source
+foundations pinned in `locks/`:
 
-STIICK does not redraw anything. Every frame is painted by upstream's own Code Engine B runtime
-(`skills/directing-stickman-videos/scripts/autopilot-render.mjs`: `painter()` and `render()`), with upstream's own
-hand-drawn character pose sheet, crayon props and fonts. The engine and the art are fetched at run time (sparse,
-blob-filtered git fetch of that commit, about 60 MB instead of 756 MB) and cached with `actions/cache`. Nothing from
-upstream is committed here.
+- **[mromidev/claude-animated-shorts](https://github.com/mromidev/claude-animated-shorts)** (MIT): 2D ink-outlined bean
+  characters in a painted three.js world, camera grammar, march score + synthesized SFX, frame QA. Engines `kit`
+  (any new story, default) and `bridge` (its reference short).
+- **[nocodehack/animation-engine](https://github.com/nocodehack/animation-engine)** (Apache-2.0): Python + ModernGL
+  rounded bean characters on a rig in snowy 3D worlds, its own sound, captions and numeric checks. Engine `moderngl`,
+  rendered headless on Mesa llvmpipe through EGL.
 
-What STIICK adds:
+## ModernGL styles
 
-- **20-machine rendering**: the film's frames are split into up to 20 equal ranges (cut at shot boundaries); each
-  machine paints its ranges; the joining machine turns the pieces into upstream's content-addressed shot cache, so
-  upstream `render()` assembles the finished film with 100 % cache hits.
-- **Free narration for new stories**: Kokoro TTS, faster-whisper word timings, shot timing and word-anchored
-  entrances from the real speech, captions grouped by upstream's own `autopilot.mjs captions`, and an original
-  procedural music/SFX bed mixed to a loudness target (`audio/`).
+| style | picture | camera | sound | captions | checks |
+|---|---|---|---|---|---|
+| **B** | nocodehack engine | the scene's own splines | the engine's cue synth + pizzicato waltz + voice, -14 LUFS | one-word pop captions (Fredoka) | engine head / rim / feet / camera, 1 fps sheet |
+| **C** | the same engine and scene | + mromidev grammar: creep on every frame, punch-in on key words, 7-frame impact kicks, crossfades | mromidev's original march-band score + synth SFX, music ducked under the voice, -15 LUFS, <= -1.2 dBTP | none (mromidev's rule) | the same engine checks + mromidev `short_qa.py` (black / frozen gate) |
+
+The voice for both is Kokoro TTS with faster-whisper word times. `style: both` renders B and C from one narration.
 
 ## Use
 
-1. Add `projects/<name>/project.json` (format: [SKILL.md](SKILL.md)).
-2. Run **Actions → produce** with `project = <name>` (jobs: 20).
-3. Download the `final-<name>` artifact: `<name>.mp4`, `.srt`, `.vtt`, `contact_sheet.png`, `frames/` (one full-size
-   frame per shot), `report.json` (upstream's render report), `reference-evidence/` (upstream's B1-B3 comparison pack),
-   `loudness.txt`, `info.json`.
-
-**preview** paints single frames without TTS (estimated timing) for a quick layout check: artifact `stills-<name>`.
+1. Add `projects/<name>/project.json` (+ `scene.py` for moderngl). Format and recipe: [SKILL.md](SKILL.md).
+2. **Actions -> preview** (`project`, `timing: voice`, `style`): stills per style, artifact `stills-<name>`.
+3. **Actions -> produce** (`project`, `jobs: 20`, `style: B | C | both`): plan (voice, words, scene per style) ->
+   render (frames split over up to 20 machines, shared between the styles) -> final per style.
+   Artifact `final-<name>-<style>`: `<name>-<style>.mp4`, `contact_sheet.jpg`, `frames/`, `checks/`, `checks.txt`,
+   `loudness.txt`, `info.json`; style C also `qa.txt` + `qa/`, `cues.md`, `mix.json`. three.js engines: `final-<name>-A`.
 
 ## Projects
 
-| project | what it is |
-|---|---|
-| `b1-your-channel` | upstream's own runnable B1 example (`examples/b1/project.json`) with its bundled narration. Its first shot is the README B1 poster. |
-| `b1-first-video` | a new story in the same B1 grammar with upstream's pose sheet and crayon props, narrated by Kokoro. |
-
-## Styles
-
-The engine renders **B1 Minimal Line Art, B2 Colorful Hand-Drawn, B3 Retro TV and B4 Survival Thriller** (upstream's
-shared manifest runtime). B1 ships with reusable art (three-pose character sheet + eight crayon props). B2 and B4 need
-story-specific artwork (upstream makes it with an image model; put the PNGs in the project folder). B3 is drawn from
-code paths and shapes in the manifest. Upstream's other ten B styles and the A (video-model) styles use separate,
-project-local routes and are not wired here. See [docs/styles.md](docs/styles.md).
+| project | engine | what it is |
+|---|---|---|
+| `ae-quick-test` | moderngl | nocodehack `examples/quick-test` (Dew in a snowy clearing, 6 s) with a short Kokoro narration |
+| `snow-roof` | moderngl | new ~25 s story (beats 1-3 + the disaster): why Ren keeps the snow on his roof |
+| `pisa` | kit | a new story in mromidev's look |
+| `bridge` | bridge | mromidev's reference short as shipped |
 
 Credits and licences: [CREDITS.md](CREDITS.md).

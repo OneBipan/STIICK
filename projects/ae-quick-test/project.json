@@ -1,7 +1,7 @@
 {
  "engine": "moderngl",
  "title": "A little snow on top (quick-test)",
- "note": "Port of nocodehack/animation-engine examples/quick-test: Dew walks into a snowy clearing, hears a rumble, and a clump of snow lands on his cap. Two shots, 6 s. The scene is the engine's own example; the narration is made by STIICK's voice step (Kokoro + faster-whisper) instead of ElevenLabs.",
+ "note": "Port of nocodehack/animation-engine examples/quick-test: Dew walks into a snowy clearing, hears a rumble, and a clump of snow lands on his cap. Two shots, 6 s. The scene is the engine's own example, unchanged; STIICK adds a short Kokoro narration (+ faster-whisper word times) in place of the example's ElevenLabs line, which belonged to the avalanche story. A/B test of style B vs style C (produce with style=both).",
  "beats": {
   "1 hook": "Dew strolls through a snowy clearing at dawn (shot clearing).",
   "5 escalation": "a rumble from the slope; Dew brakes on a planted step and looks up",
@@ -12,12 +12,75 @@
   "hardest_shot": "snowcap (3.4-6.0 s)",
   "start": "close three-quarter on Dew's face as he stops",
   "follow": "the falling snowball from above frame onto the cap",
-  "on_words": "the thump lands at 4.28 s, after the narration ends; the face reads 'surprised' from 2.62 s",
+  "on_words": "'rumbled' (~2.4-2.8 s) meets the engine's rumble cue at 2.42 s and the surprised face from 2.62 s; the thump lands at 4.28 s after the narration ends, so the impact sound is heard on its own",
   "end": "Dew under his snow cap, waving",
   "success_test": "snow cap visible on his head by 4.4 s, feet planted (check feet < 2 px)"
  },
- "script": ["He fired a cannon at the mountain right above his own village."],
- "voice": {"provider": "kokoro", "voice": "am_michael", "speed": 1.0, "lang": "a", "lead": 0.05, "gap": 0.12, "tail": 0.3},
- "moderngl": {"scene": "scene.py", "quality": "preview", "example": "quick-test", "require_checks": true},
- "credits": "Scene: nocodehack/animation-engine examples/quick-test (Apache-2.0)."
+ "script": [
+  "Dew just wanted a quiet walk.",
+  "Then the mountain rumbled."
+ ],
+ "voice": {
+  "provider": "kokoro",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "lang": "a",
+  "lead": 0.15,
+  "gap": 0.25,
+  "tail": 0.3
+ },
+ "moderngl": {
+  "scene": "scene.py",
+  "quality": "preview",
+  "example": "quick-test",
+  "require_checks": true
+ },
+ "credits": "Scene: nocodehack/animation-engine examples/quick-test (Apache-2.0). Style C camera grammar and sound: mromidev/claude-animated-shorts (MIT).",
+ "style": "B",
+ "styles": {
+  "C": {
+   "creep": 0.0015,
+   "punch": [
+    {
+     "word": "rumbled",
+     "rate": 0.006,
+     "n": 30
+    }
+   ],
+   "kicks": [
+    {
+     "cue": "thump",
+     "nth": 2,
+     "g": 1.3
+    }
+   ],
+   "xfade": 6,
+   "music": {
+    "bpm": 120,
+    "key": 58,
+    "seed": 2611,
+    "level": -10,
+    "sections": [
+     {
+      "t": 0,
+      "mood": "light"
+     },
+     {
+      "t": 2.3,
+      "mood": "tension"
+     },
+     {
+      "t": 4.28,
+      "mood": "hook"
+     }
+    ],
+    "hits": [
+     {
+      "kind": "sting",
+      "t": 4.28
+     }
+    ]
+   }
+  }
+ }
 }

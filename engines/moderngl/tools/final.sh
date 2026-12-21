@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# moderngl final: parts -> one verified film with the engine's own soundtrack, the engine's sheet + check, and
-# mromidev's frame-by-frame short_qa.py, in final/.
-#   bash engines/moderngl/tools/final.sh <project> <frames> <machines>
+# moderngl final for one style: parts -> one verified film with that style's soundtrack, the engine's sheet + check,
+# and (style C) mromidev's frame-by-frame short_qa.py, in final/.
+#   B: the engine's own mix (cues + pizzicato waltz + voice, -14 LUFS); engine check
+#   C: mromidev's score + SFX + ducked voice (-15 LUFS, <= -1.2 dBTP); engine check + short_qa.py (black / frozen gate)
+#   bash engines/moderngl/tools/final.sh <project> <frames> <machines> <style>
 set -euo pipefail
-NAME="$1"; N="$2"; J="$3"; FPS=30; AE="python3 engines/moderngl/tools/ae.py"; RUN="${AE_RUN:-}"
+NAME="$1"; N="$2"; J="$3"; STYLE="${4:-B}"; FPS=30; AE="python3 engines/moderngl/tools/ae.py"; RUN="${AE_RUN:-}"
+STORY="build/story-$STYLE"
 mkdir -p final/frames final/review final/checks build/audio
 : > list.txt; SUM=0
 for I in $(seq 0 $((J-1))); do
@@ -22,10 +25,11 @@ if [ "$V" != "$N" ]; then
   echo "::warning::stream-copy join gave $V frames; re-encoding the join"
   ffmpeg -v error -y -f concat -safe 0 -i list.txt -vf "setpts=N/($FPS*TB)" -r $FPS -fps_mode cfr -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p -movflags +faststart video.mp4
 fi
-# the engine's soundtrack: synthesized cues + pizzicato bed + voice, mastered to -14 LUFS (engine.audio.mix)
-$AE mix --out build/audio/mix.wav
-OUTF="final/$NAME.mp4"
-ffmpeg -v error -y -i video.mp4 -i build/audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart "$OUTF"
+# the style's soundtrack (B: engine.audio.mix; C: mromidev templates/audio through engines/three/audio/score.py)
+$AE mix --style "$STYLE" --out build/audio/mix-$STYLE.wav
+[ "$STYLE" = C ] && cp build/audio-C/cues.md build/audio-C/mix.json final/ 2>/dev/null || true
+OUTF="final/$NAME-$STYLE.mp4"
+ffmpeg -v error -y -i video.mp4 -i build/audio/mix-$STYLE.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart "$OUTF"
 V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "$OUTF")
 [ "$V" = "$N" ] || { echo "final has $V frames, want $N"; exit 1; }
 ffmpeg -v error -i "$OUTF" -f null - 2>err.txt; [ ! -s err.txt ] || { cat err.txt; exit 1; }
@@ -36,10 +40,10 @@ $AE engine sheet "$OUTF" | tee final/sheet.txt
 mv final/sheet.jpg final/contact_sheet.jpg
 # engine check: head / rim / feet / camera against the finished film (exit 1 = a check failed)
 set +e
-eval "$RUN $AE engine check build/story --video $OUTF" 2>&1 | tee final/checks.txt
+eval "$RUN $AE engine check $STORY --video $OUTF" 2>&1 | tee final/checks.txt
 CHECK=${PIPESTATUS[0]}
 set -e
-cp build/story/out/checks.json build/story/out/feet.json final/checks/ 2>/dev/null || true
+cp $STORY/out/checks.json $STORY/out/feet.json final/checks/ 2>/dev/null || true
 REQ=$(python3 -c "import json;print(int(json.load(open('projects/$NAME/project.json')).get('moderngl',{}).get('require_checks',True)))")
 # one full-size frame from the middle of every shot + the engine still grid of the same frames
 python3 - "$OUTF" <<'PY'
@@ -49,9 +53,23 @@ for sh in json.load(open("build/shots.json"))["shots"]:
     m = (sh["a"] + sh["b"]) // 2
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-vf", f"select=eq(n\\,{m})", "-frames:v", "1", f"final/frames/shot{sh['id']:02d}_f{m:05d}.png"], check=True)
 PY
-# mromidev's frame-by-frame QA (black / white / frozen / pop frames, loudness, 2 s sheets)
-python3 upstream-c3/src/templates/scripts/short_qa.py "$OUTF" final/qa build/shots.json > final/qa.txt 2>&1 || echo "::warning::short_qa.py failed"
-tail -n 30 final/qa.txt || true
+# style C: mromidev's frame-by-frame QA (black / white / frozen / pop frames, loudness, 2 s sheets); crossfades and
+# kicks are passed as planned so they are not counted as pops. Black frames or a frozen span >= 12 f fail the run.
+QA=0
+if [ "$STYLE" = C ]; then
+  python3 upstream-c3/src/templates/scripts/short_qa.py "$OUTF" final/qa build/qa-C.json > final/qa.txt 2>&1 || { echo "short_qa.py failed"; cat final/qa.txt; QA=1; }
+  cat final/qa.txt || true
+  python3 - <<'PY' || QA=1
+import re, sys
+t = open("final/qa.txt").read()
+m = re.search(r"FRAMES (\d+); black (\[.*?\]); unplanned white (\[.*?\]); frozen spans >=12f (\[.*?\])", t)
+if not m: sys.exit("short_qa: no FRAMES line")
+black, frozen = eval(m.group(2)), eval(m.group(4))
+pops = re.search(r"POPS[^:]*: (\[.*?\])", t)
+print("short_qa gate: black", black, "frozen", frozen, "pops (report only)", pops.group(1) if pops else "?")
+sys.exit(1 if black or frozen else 0)
+PY
+fi
 # reference frames for review: the engine's own README frames (docs/img), study only
 python3 - <<'PY'
 from PIL import Image, ImageSequence
@@ -64,11 +82,12 @@ for g in ("tower", "flight"):
         fr[k].save(f"final/review/ref_{g}_{k:03d}.png")
 open("final/review/README.txt", "w").write("ref_*.png: frames of nocodehack/animation-engine docs/img/tower.gif and flight.gif (the engine's README frames), for look comparison only.\n")
 PY
-cp build/plan.json build/shots.json build/timeline.md build/story/words.json build/story/scene.py final/ 2>/dev/null || true
+cp build/plan.json build/shots.json build/timeline.md $STORY/words.json $STORY/scene.py $STORY/style.json final/ 2>/dev/null || true
+[ -f $STORY/scene_base.py ] && cp $STORY/scene_base.py final/ || true
 [ -f build/voice/fit.json ] && cp build/voice/fit.json final/ || true
-python3 - "$OUTF" "$CHECK" <<'PY'
+python3 - "$OUTF" "$CHECK" "$STYLE" "$QA" <<'PY'
 import json, os, re, subprocess, sys
-f, check = sys.argv[1], int(sys.argv[2]); L = open("final/loudness.txt").read()
+f, check, style, qa = sys.argv[1], int(sys.argv[2]), sys.argv[3], int(sys.argv[4]); L = open("final/loudness.txt").read()
 g = lambda k: (re.search(k + r":\s+(-?[\d.]+)", L) or [None, None])[1]
 size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0", f], capture_output=True, text=True).stdout.strip()
 p = json.load(open("build/plan.json")); lock = json.load(open("locks/animation-engine.json"))
@@ -77,14 +96,16 @@ summ = {"passed": c.get("passed"), "head": {k: round(v["ratio"], 4) for k, v in 
         "rim_gain_pct": {k: round(v["gain_pct"], 1) for k, v in c.get("rim", {}).items()},
         "feet_max_px": round(c.get("feet", {}).get("max_px", float("nan")), 4) if c.get("feet") else None,
         "camera": {k: dict(jerk_pct=round(v["isolated_jerk_pct"], 3), rot_deg=round(v["isolated_rotation_deg"], 4), passed=v["passed"]) for k, v in c.get("camera", {}).items()}}
-info = {"project": p["name"], "engine": "moderngl", "file": os.path.basename(f), "resolution": size, "fps": 30, "frames": p["frames"], "frames_verified": True,
+info = {"project": p["name"], "engine": "moderngl", "style": style, "file": os.path.basename(f), "resolution": size, "fps": 30, "frames": p["frames"], "frames_verified": True,
         "duration_s": round(p["frames"] / 30, 3), "machines": int(os.environ.get("J", 0)) or None, "quality": p["quality"],
         "loudness_lufs": float(g("I")) if g("I") else None, "true_peak_dbfs": float(g("Peak")) if g("Peak") else None, "bytes": os.path.getsize(f),
-        "checks_exit": check, "checks": summ, "gl": os.environ.get("AE_GL_BACKEND") or "x11/xvfb",
+        "checks_exit": check, "checks": summ, "short_qa_exit": qa if style == "C" else None,
+        "style_c": json.load(open(f"build/story-{style}/style.json")) if style == "C" else None, "gl": os.environ.get("AE_GL_BACKEND") or "x11/xvfb",
         "upstream": f"{lock['repo']}@{lock['sha']}", "run": os.environ.get("GITHUB_RUN_ID"), "commit": os.environ.get("GITHUB_SHA")}
 json.dump(info, open("final/info.json", "w"), indent=1); print(json.dumps(info, indent=1))
 if os.environ.get("GITHUB_STEP_SUMMARY"):
-    open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(f"### {info['file']}: {size}, {info['frames']} frames verified, {info['loudness_lufs']} LUFS, TP {info['true_peak_dbfs']} dBFS, engine check {'PASS' if check == 0 else 'FAIL'}\n\n```\n" + open("final/checks.txt").read()[-3000:] + "\n```\n")
+    open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(f"### {info['file']}: {size}, {info['frames']} frames verified, {info['loudness_lufs']} LUFS, TP {info['true_peak_dbfs']} dBFS, style {style}, engine check {'PASS' if check == 0 else 'FAIL'}{', short_qa ' + ('PASS' if qa == 0 else 'FAIL') if style == 'C' else ''}\n\n```\n" + open("final/checks.txt").read()[-3000:] + "\n```\n")
 PY
 ls -la final final/frames final/checks | head -60
 if [ "$CHECK" != 0 ] && [ "$REQ" = 1 ]; then echo "engine check failed (see final/checks.txt); the artifact is still uploaded"; exit 1; fi
+if [ "$QA" != 0 ]; then echo "short_qa gate failed (see final/qa.txt); the artifact is still uploaded"; exit 1; fi
