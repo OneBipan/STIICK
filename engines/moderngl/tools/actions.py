@@ -379,12 +379,12 @@ class Knock(_Contact):
         g, w = self.gap(t)
         return self.side, self.fist(g), w
 
-    def puff(self, m, t, size=0.32, dur=0.4):
-        """a small burst of snow dust where the fist meets the surface, starting on each hit: makes the contact read
-        even when the camera sees the surface at a grazing angle (call from animate)"""
+    def puff(self, m, t, size=0.38, dur=0.4, pop=0.18):
+        """a small burst of snow dust where the fist meets the surface, already open on the impact frame (age `pop`):
+        makes the contact read even when the camera sees the surface at a grazing angle (call from animate)"""
         for h in self.hits:
-            if h <= t < h + dur:
-                m.air.powder(self.P + self.surface.normal * 0.06 + up * 0.02, (t - h) / dur, size)
+            if h - 0.5 / FPS <= t < h + dur:
+                m.air.powder(self.P + self.surface.normal * 0.06 + up * 0.02, min(0.99, pop + max(0.0, t - h) / dur * (1 - pop)), size)
 
     def spec_dict(self):
         return dict(id=self.id, do=self.kind, who=self.actor.who, side=self.side, times=self.hits, surface=self.surface.spec(),
