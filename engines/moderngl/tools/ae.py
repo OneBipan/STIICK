@@ -51,6 +51,22 @@ def load_scene(folder=STORY):
     return scene
 
 
+def script_spelling(words, script):
+    """Keep the recogniser's times but the script's spelling (captions read "Dew", not "Du"): wherever the heard words
+    and the script words differ one-for-one, the script word is used."""
+    import difflib
+    ref = re.findall(r"\S+", script)
+    a, b = [_norm(x) for x in ref], [_norm(w["w"]) for w in words]
+    out = [dict(w) for w in words]
+    for op, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op in ("equal", "replace") and j - i == l - k:
+            for n in range(j - i):
+                if a[i + n] != b[k + n]:
+                    print(f"words: heard {words[k + n]['w']!r}, script says {ref[i + n]!r}")
+                out[k + n]["w"] = ref[i + n]
+    return out
+
+
 def strict_words(words):
     """faster-whisper times -> the engine's words.json contract: ordered, s <= e, no overlap, non-empty words."""
     out, last = [], 0.0
@@ -182,7 +198,7 @@ def prepare(a):
         subprocess.run([sys.executable, str(ROOT / "pipeline/voice.py"), str(proj_dir / "project.json"), "--out", str(vd)], check=True)
         subprocess.run([sys.executable, str(ROOT / "pipeline/words.py"), str(vd / "voice.wav"), str(proj_dir / "project.json")], check=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(vd / "voice.wav"), "-ac", "1", "-ar", "44100", "-b:a", "192k", str(STORY / "voice.mp3")], check=True)
-        words = strict_words(json.load(open(vd / "words.json")))
+        words = strict_words(script_spelling(json.load(open(vd / "words.json")), " ".join(P["script"])))
         json.dump(words, open(STORY / "words.json", "w"), indent=2, ensure_ascii=False)
     from engine.voice import _validate
     words = _validate(json.load(open(STORY / "words.json", encoding="utf-8-sig")))
