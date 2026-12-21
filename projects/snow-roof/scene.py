@@ -61,7 +61,7 @@ T_DROP = T_HIT - 0.5                 # and leaves the eave 0.5 s before
 REN_HOUSE, PIP_HOUSE, W, H = V(-7, 0, -10), V(8, 0, -10), 7.0, 6.0
 D = 0.86 * W
 REN_AT = V(-5.1, 0, -5.4)
-PIP_STOP = V(3.92, 0, -9.6)
+PIP_STOP = V(3.72, 0, -10.0)   # mid-wall, between the side windows, 0.8 m from the wall
 CAD, STRIDE = 2.2, 0.81
 SPEED = CAD * STRIDE
 BRAKE = 0.6
@@ -129,10 +129,10 @@ neighbor = Shot(
     "neighbor",
     T_NEIGHBOR,
     [
-        (T_NEIGHBOR, (PIP_FROM[0] + 1.6, 2.35, -3.6), (PIP_FROM[0] + 0.2, 2.4, -9.6), 46),
-        (T_MARCH, (PIP_FROM[0] + 1.8, 2.35, -3.5), (PIP_FROM[0] + 0.4, 2.4, -9.6), 47),
-        (T_BANG, (PIP_STOP[0] - 0.3, 2.6, -2.7), (PIP_STOP[0] - 0.2, 2.6, -9.6), 49),
-        (T_ALL + 0.4, (PIP_STOP[0] - 0.3, 2.65, -2.6), (PIP_STOP[0] - 0.2, 2.65, -9.6), 49),
+        (T_NEIGHBOR, (PIP_FROM[0] + 1.6, 2.35, -3.6), (PIP_FROM[0] + 0.2, 2.4, PIP_STOP[2]), 46),
+        (T_MARCH, (PIP_FROM[0] + 1.8, 2.35, -3.5), (PIP_FROM[0] + 0.4, 2.4, PIP_STOP[2]), 47),
+        (T_BANG, (PIP_STOP[0] - 0.3, 2.6, -2.7), (PIP_STOP[0] - 0.2, 2.6, PIP_STOP[2]), 49),
+        (T_ALL + 0.4, (PIP_STOP[0] - 0.3, 2.65, -2.6), (PIP_STOP[0] - 0.2, 2.65, PIP_STOP[2]), 49),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
@@ -145,10 +145,10 @@ down = Shot(
     "down",
     T_ALL,
     [
-        (T_ALL, (PIP_STOP[0] - 0.3, 1.6, -4.6), (PIP_STOP[0] - 0.15, 4.3, -9.7), 54),
-        (T_HIT, (PIP_STOP[0] - 0.3, 1.65, -4.65), (PIP_STOP[0] - 0.15, 3.9, -9.7), 54),
-        (T_HIT + 1.2, (PIP_STOP[0] - 0.35, 2.3, -3.4), (PIP_STOP[0] - 0.1, 2.5, -9.6), 50),
-        (END + 0.5, (PIP_STOP[0] - 0.35, 2.35, -3.3), (PIP_STOP[0] - 0.1, 2.5, -9.6), 49),
+        (T_ALL, (PIP_STOP[0] - 0.3, 1.6, -4.6), (PIP_STOP[0] - 0.15, 4.3, PIP_STOP[2] - 0.1), 54),
+        (T_HIT, (PIP_STOP[0] - 0.3, 1.65, -4.65), (PIP_STOP[0] - 0.15, 3.9, PIP_STOP[2] - 0.1), 54),
+        (T_HIT + 1.2, (PIP_STOP[0] - 0.35, 2.3, -3.4), (PIP_STOP[0] - 0.1, 2.5, PIP_STOP[2]), 50),
+        (END + 0.5, (PIP_STOP[0] - 0.35, 2.35, -3.3), (PIP_STOP[0] - 0.1, 2.5, PIP_STOP[2]), 49),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
