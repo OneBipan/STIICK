@@ -389,7 +389,7 @@ def mix_c(scene, story, out):
 
 # house style: every scene cue gets an audible sound (levels are LU of the event's loudest 400 ms vs the voice's
 # integrated loudness, with no extra -6 dB as in style C): footsteps clearly there, impacts a few LU under the words
-SFX_H = {"step": ("step", -17), "thump": ("thud", -5), "crack": ("crack", -8), "click": ("boot", -9), "pass": ("whoosh", -9),
+SFX_H = {"step": ("step", -14), "thump": ("thud", -5), "crack": ("crack", -7), "click": ("boot", -7), "pass": ("whoosh", -9),
          "wind": ("whoosh", -12), "ski": ("whoosh", -10)}
 
 

@@ -14,19 +14,20 @@ foundations pinned in `locks/`:
 
 | style | picture | camera | sound | captions | checks |
 |---|---|---|---|---|---|
+| **H** (house, default) | the same engine and scene, soft background blur on close / medium shots | mostly wide, no creep, <= 2 gentle punch-ins that ease back out, impact kicks, crossfades | a score + ambience chosen per story (`mood` / `music` / `ambience` presets), louder SFX, ducked, -15 LUFS, <= -1.2 dBTP | off by default (`"captions": true` = one-word pop captions in a safe band away from the characters) | as C |
 | **B** | nocodehack engine | the scene's own splines | the engine's cue synth + pizzicato waltz + voice, -14 LUFS | one-word pop captions (Fredoka) | engine head / rim / feet / camera, 1 fps sheet |
 | **C** | the same engine and scene | + mromidev grammar: creep on every frame, punch-in on key words, 7-frame impact kicks, crossfades | mromidev's original march-band score + synth SFX, music ducked under the voice, -15 LUFS, <= -1.2 dBTP | none (mromidev's rule) | the same engine checks + mromidev `short_qa.py` (black / frozen gate) |
 
-The voice for both is Kokoro TTS with faster-whisper word times. `style: both` renders B and C from one narration.
+The voice for all styles is Kokoro TTS with faster-whisper word times. `style: both` renders B and C from one narration.
 
 ## Use
 
 1. Add `projects/<name>/project.json` (+ `scene.py` for moderngl). Format and recipe: [SKILL.md](SKILL.md).
 2. **Actions -> preview** (`project`, `timing: voice`, `style`): stills per style, artifact `stills-<name>`.
-3. **Actions -> produce** (`project`, `jobs: 20`, `style: B | C | both`): plan (voice, words, scene per style) ->
+3. **Actions -> produce** (`project`, `jobs: 20`, `style: H | B | C | both`, blank = the project's, default H): plan (voice, words, scene per style) ->
    render (frames split over up to 20 machines, shared between the styles) -> final per style.
    Artifact `final-<name>-<style>`: `<name>-<style>.mp4`, `contact_sheet.jpg`, `frames/`, `checks/`, `checks.txt`,
-   `loudness.txt`, `info.json`; style C also `qa.txt` + `qa/`, `cues.md`, `mix.json`. three.js engines: `final-<name>-A`.
+   `loudness.txt`, `info.json`; styles C and H also `qa.txt` + `qa/`, `cues.md`, `mix.json`. three.js engines: `final-<name>-A`.
 
 ## Projects
 

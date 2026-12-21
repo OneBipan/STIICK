@@ -19,8 +19,14 @@ Follow the steps in order. Each step names the file it writes and the check that
 | `moderngl` | nocodehack/animation-engine, `engines/moderngl` | rounded 3D bean characters on a rig with rim light, snowy alpine worlds, particles, one-word pop captions, pizzicato bed | snow/mountain/outdoor stories, one hero and a hard continuous camera move, when you want measured feet/head/rim checks |
 | `bridge` | mromidev's reference short exactly as shipped | - | only to re-render `projects/bridge` |
 
-`moderngl` has two styles (`"style"` in project.json, or the `style` input of preview/produce; `both` renders the two
-from one narration so only the style differs):
+`moderngl` has three styles (`"style"` in project.json, or the `style` input of preview/produce; default **H**;
+`both` renders B and C from one narration so only the style differs):
+- **H = the house style (default, the user's choice 2026-12-21)**: style C's picture, sound pipeline and checks with
+  these rules: captions are a switch (`"captions": false` by default; when true, one-word Fredoka pop captions placed per
+  shot in the band that covers the least of the characters, never over faces); music + ambience differ per story
+  (`"mood"`, `"music"`, `"ambience"`, see step 2); mostly wide framing, NO constant creep, at most 2 gentle punch-ins
+  (zoom <= 1.25) only on marked words, easing back out; 7-frame impact kicks and crossfades kept; SFX clearly audible
+  (impacts a few LU under the voice, footsteps ~14 LU under); soft background blur on close / medium shots (focus < 10 m).
 - **B** = nocodehack exactly: the scene's camera, its synth SFX + pizzicato waltz mixed to -14 LUFS, one-word pop
   captions in Fredoka, its head / rim / feet / camera checks and 1 fps sheet.
 - **C** = the same picture, engine and checks, with mromidev's sound (original march score + synth SFX, music ducked under
@@ -85,6 +91,15 @@ where it is on each key WORD, the END frame, and ONE visible success test. Build
 - `require_checks: true` (default) fails the run when `check` fails; fix the scene, never loosen a check.
 - A scene can read `words.json` and `script.txt` next to it (`Path(__file__).parent`) and key every time on a word
   (see `projects/snow-roof/scene.py`: `word("blanket")`, with a script-position fallback when the recogniser hears a word differently).
+- House style H settings (top level of `project.json`, all optional):
+  `captions` (false), `mood` (free text or a preset name; picks the score when `music` sets no preset),
+  `camera` `{creep 0, lens {shot: 1.1-1.4 widen}, punch [{word, nth, zoom 1.08-1.15, in, hold, out}] (<= 2), kicks [..as C..], xfade, dof 0.9}`,
+  `music` `{preset cozy-winter|sunny-morning|playful|heroic|mysterious|tense|melancholy|city, bpm, key, mode, seed, level,
+  palette {lead, lead2, bass, comp, perc}, sections [{t | word+offset, feel intro|calm|groove|sneaky|tension|payoff|stop}], hits}`
+  (no sections: the preset's feel, tension into the first kick, payoff + sting on it), `ambience` (preset name or
+  `[{t | word+offset, kind birds-breeze|forest-dawn|breeze|winter-wind|wind|night-crickets|city|water|none}]`; default = the
+  preset's), `sfx` extra cues, `sfx_db`. Staging rule: keep a character >= 1.2 m off a house side wall and the lens on the
+  open side (house() side walls carry window boxes and sills at face height).
 - Style C settings, `project.json` `styles.C`: `creep` (per frame, 0.0015-0.0035), `punch` `[{word, nth, rate 0.006, n 24-35}]`,
   `kicks` `[{cue: "thump", nth, g 1-1.6} | {t, g} | {word, g}]`, `xfade` (frames, or `{shot name: frames}`; 6 same place,
   8 place change), `music` (score.py: `bpm`, `key`, `seed`, `level`, `sections` `[{t | word+offset, mood calm|light|march|hook|tension|finale|stop}]`,
@@ -101,14 +116,14 @@ to use the real narration). Download `stills-<name>` and LOOK at every still:
 Ask of every still: does it show what the narration says at that moment? Repeat until yes.
 
 ## 7. Produce on 20 machines
-Dispatch `produce` with `project`, `jobs: 20` and (moderngl) `style` B, C or both. plan (voice, words, story, soundtrack) -> render (machine i draws frames
+Dispatch `produce` with `project`, `jobs: 20` and (moderngl) `style` H (default), B, C or both. plan (voice, words, story, soundtrack) -> render (machine i draws frames
 [i*N/J, (i+1)*N/J) and its frame count is checked) -> final (one per style). Artifact `final-<name>-<style>` (`A` for kit/bridge): `<name>-<style>.mp4` (moderngl) / `<name>.mp4`, `contact_sheet`, `frames/`
 (one per shot), `review/` (side-by-side vs references), `qa/` + `qa.txt` (mromidev short_qa.py), `loudness.txt`,
 `info.json`; moderngl also `checks/checks.json`, `checks/feet.json`, `checks.txt`.
 
 ## 8. QA (a fix is done when a number says so)
 - `info.json`: frames_verified, resolution 1080x1920 (kit) / per quality (moderngl), loudness -14 LUFS (style B) / -15 LUFS (kit, bridge, style C), true peak <= -1 dBTP.
-- `qa.txt` (kit/bridge and moderngl style C): no unplanned black, white, frozen (>= 12 f) or pop frames.
+- `qa.txt` (kit/bridge and moderngl styles C and H): no unplanned black, white, frozen (>= 12 f) or pop frames.
 - moderngl `checks.txt` (nocodehack): head ratio inside its band, rim >= +20 %, feet slip < 2 px, camera no isolated jerk/rotation spikes.
 - Contact sheet, one frame per second, read next to the words: **where does the picture stop keeping up with the story?**
   Name the second, the change, what stays fixed (always the voice), and compare the same frames after the fix.

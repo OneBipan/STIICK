@@ -51,7 +51,8 @@ END = float(WORDS[-1]["e"]) + 1.3
 T_YOU = word("you") - 0.12           # line 2: "You see, fresh snow is mostly trapped air..."
 T_BLANKET = word("blanket")
 T_NEIGHBOR = word("neighbor") - 0.35  # line 3: "His neighbor Pip thought that was ridiculous."
-T_MARCH = T_NEIGHBOR + 0.75        # he is already marching while the line calls him silly
+T_MARCH = word("marched") - 0.9     # he scoffs in place through "ridiculous", then marches (a short walk keeps him
+                                    # well clear of Ren's side wall at the start of the shot)
 T_BANG = word("banged")
 T_ALL = word("all") - 0.3            # line 5: "It all came down at once."
 T_HIT = word("down") + 0.04          # the roof load lands on Pip
@@ -103,8 +104,8 @@ night = Shot(
     [
         (-0.4, (-4.4, 2.5, 0.6), (-5.2, 2.55, -5.4), 46),
         (word("refused") + 0.3, (-4.2, 2.7, 1.2), (-5.25, 2.75, -5.5), 47),
-        (word("roof") + 0.15, (-2.4, 8.6, 5.8), (-7.0, 5.6, -10), 52, -2),
-        (T_YOU + 0.5, (-2.3, 8.7, 6.1), (-7.0, 5.6, -10), 52, -2),
+        (word("roof") + 0.15, (-2.4, 8.6, 5.8), (-7.0, 4.6, -10), 52, -2),
+        (T_YOU + 0.5, (-2.3, 8.7, 6.1), (-7.0, 4.6, -10), 52, -2),
     ],
     light="dusk",
     shadow=((0, 0, -8), 24),
@@ -126,33 +127,34 @@ blanket = Shot(
     sd=0.3,
 )
 
-# shot 3: wide on Pip's side of the street; he marches to his own side wall and bangs on it. The lens stays on the
-# open side (x below Pip's, away from the wall) and Pip stops 1.6 m off the wall, so the wall's windows and sills sit
-# behind and beside him, never across his face.
+# shot 3: wide on Pip's side of the street; he scoffs, marches to his own side wall and bangs on it. The lens stays on
+# the open side (x below Pip's, away from the wall), slightly high and close to Pip's own line, and Pip stops 1.6 m off
+# the wall: seen this way the wall's windows, transom bars and far edge sit >= 0.1 frame-heights clear of his face and
+# nose (checked 2026-12-21 by projecting the house() fixtures on screen for every key of shots 3 and 4).
 neighbor = Shot(
     "neighbor",
     T_NEIGHBOR,
     [
-        (T_NEIGHBOR, (PIP_FROM[0] + 1.0, 2.9, -1.2), (PIP_FROM[0] + 0.6, 2.7, PIP_STOP[2]), 50),
-        (T_MARCH, (PIP_FROM[0] + 1.2, 2.9, -1.1), (PIP_FROM[0] + 1.0, 2.75, PIP_STOP[2]), 50),
-        (T_BANG, (0.9, 3.2, -0.8), (PIP_STOP[0] + 0.4, 3.4, PIP_STOP[2]), 50),
-        (T_ALL + 0.4, (0.85, 3.25, -0.75), (PIP_STOP[0] + 0.4, 3.45, PIP_STOP[2]), 50),
+        (T_NEIGHBOR, (PIP_FROM[0] + 1.2, 3.4, -1.8), (PIP_FROM[0] + 0.6, 2.8, PIP_STOP[2]), 50),
+        (T_MARCH, (PIP_FROM[0] + 1.3, 3.5, -1.9), (PIP_FROM[0] + 0.8, 2.85, PIP_STOP[2]), 50),
+        (T_BANG, (2.6, 4.4, -2.5), (PIP_STOP[0] + 0.6, 3.3, PIP_STOP[2]), 50),
+        (T_ALL + 0.4, (2.6, 4.4, -2.4), (PIP_STOP[0] + 0.6, 3.35, PIP_STOP[2]), 50),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
     sd=0.3,
 )
 
-# shot 4: wide and a little low from the open side: the eave, the roof load and Pip in one frame; the load slides,
-# falls and lands on him on "down" (the house style's gentle punch-in), then the lens eases back to Pip half buried
+# shot 4: wide and a little high from the open side: the roof load, the eave and Pip in one frame; the load slides,
+# falls and lands on him on "down" (the house style's gentle punch-in), then the lens eases down to Pip half buried
 down = Shot(
     "down",
     T_ALL,
     [
-        (T_ALL, (0.4, 1.8, -1.6), (PIP_STOP[0] + 0.3, 3.6, PIP_STOP[2]), 54),
-        (T_HIT, (0.45, 1.85, -1.65), (PIP_STOP[0] + 0.3, 3.4, PIP_STOP[2]), 54),
-        (T_HIT + 1.2, (0.5, 2.2, -1.4), (PIP_STOP[0] + 0.1, 2.6, PIP_STOP[2]), 52),
-        (END + 0.5, (0.5, 2.25, -1.35), (PIP_STOP[0] + 0.1, 2.6, PIP_STOP[2]), 52),
+        (T_ALL, (2.6, 4.6, -1.5), (PIP_STOP[0] + 0.4, 3.9, PIP_STOP[2]), 52),
+        (T_HIT, (2.6, 4.6, -1.55), (PIP_STOP[0] + 0.4, 3.8, PIP_STOP[2]), 52),
+        (T_HIT + 1.2, (2.6, 4.4, -1.6), (PIP_STOP[0] + 0.2, 2.9, PIP_STOP[2]), 52),
+        (END + 0.5, (2.6, 4.4, -1.6), (PIP_STOP[0] + 0.2, 2.9, PIP_STOP[2]), 52),
     ],
     light="dusk",
     shadow=((2, 0, -8), 20),
