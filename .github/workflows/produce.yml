@@ -17,8 +17,18 @@ name: produce
 #   range (moderngl): render only a time range, e.g. "13.8-17.3": the machines split just those frames and the final
 #            job makes a short clip + stills at every scripted contact (and 0.15 s before) + a 6 fps contact sheet
 #            (engines/moderngl/tools/clip.sh) instead of the full film; artifact clip-<project>-<style>
+#   clip cache (moderngl): every full or edit run keeps each SHOT as its own segment in the GitHub Release
+#            "cache-<project>", addressed by a content hash of what its frames are drawn from (ae.py hashes); input
+#            "shots": blank = render every shot (full run, frames split evenly over the machines), "auto" = render only
+#            the shots whose hash changed, "crack,react" / "3,5" = those shots (+ any whose picture changed); the rest
+#            come from the cache, then audio is re-mixed, everything is joined, checked and published as usual.
+#            Narration is cached there too (by script + voice settings), so word times stay identical between runs.
+#   features: "music=off,sfx=on,ambience=off,narration=on,captions=off" overrides project.json "features"; audio
+#            switches only re-mix (an edit run with shots=auto renders nothing when only they change).
+#   effects lint (moderngl, plan job): a project scene calling air.powder / soft particle clouds fails the run.
+#   run report: final/run_report.json + .md (timings per stage, machines, frames rendered vs cached, limits).
 # Artifacts: final-<project>-<style> (A for the three.js engines); clip-<project>-<style> for a range render.
-run-name: "produce ${{ inputs.project }} ${{ inputs.style }} ${{ inputs.range }}"
+run-name: "produce ${{ inputs.project }} ${{ inputs.style }} ${{ inputs.range }} ${{ inputs.shots }} ${{ inputs.features }}"
 on:
   workflow_dispatch:
     inputs:
@@ -28,12 +38,17 @@ on:
       scale: { description: "kit/bridge: 1 = 1080x1920, 1.3333 = 1440x2560 (mromidev's 2K final)", default: "1" }
       conc: { description: "kit/bridge: browser tabs per machine (blank = cores / 2)", default: "" }
       range: { description: "moderngl: render only this time range in seconds, e.g. 13.8-17.3 (blank = the whole film)", default: "" }
-permissions: { contents: read, actions: read }
+      shots: { description: "moderngl clip cache: blank = render every shot | auto = only changed shots | shot names or ids, e.g. crack,react", default: "" }
+      features: { description: "on/off switches over project.json features, e.g. music=off,ambience=on,captions=off (blank = the project's)", default: "" }
+permissions: { contents: write, actions: read }
 concurrency: { group: "produce-${{ inputs.project }}", cancel-in-progress: false }
 env:
   PROJECT: "${{ inputs.project }}"
   STIICK_STYLE: "${{ inputs.style }}"
   STIICK_RANGE: "${{ inputs.range }}"
+  STIICK_SHOTS: "${{ inputs.shots }}"
+  STIICK_FEATURES: "${{ inputs.features }}"
+  GITHUB_TOKEN: "${{ github.token }}"
   ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
 jobs:
   plan:
@@ -48,18 +63,26 @@ jobs:
       styles: "${{ steps.d.outputs.styles }}"
       range_a: "${{ steps.split.outputs.range_a }}"
       range_b: "${{ steps.split.outputs.range_b }}"
+      todo: "${{ steps.split.outputs.todo }}"
     steps:
       - uses: actions/checkout@v4
       - id: d
         run: python3 pipeline/engine.py "projects/$PROJECT/project.json" "$STIICK_STYLE" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.d.outputs.family == 'moderngl'
+        name: effects lint (house rule - no soft translucent particle clouds unless the project opts in)
+        run: python3 engines/moderngl/tools/lint.py "projects/$PROJECT" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/setup-ffmpeg
       - uses: ./.github/actions/setup-voice
       - if: steps.d.outputs.family == 'moderngl'
         uses: ./.github/actions/setup-moderngl
+      - if: steps.d.outputs.family == 'moderngl'
+        name: narration from the clip cache (same script + voice settings = identical word times)
+        run: mkdir -p build && python3 engines/moderngl/tools/cache.py voice-get "$PROJECT"
       - name: voice, word times, story, soundtrack
         run: |
           set -euo pipefail
           bash pipeline/prepare.sh "$PROJECT"
+          [ "${{ steps.d.outputs.family }}" != moderngl ] || python3 engines/moderngl/tools/cache.py voice-put "$PROJECT"
           { echo "### $PROJECT plan (${{ steps.d.outputs.engine }})"; cat build/timeline.md 2>/dev/null || true; echo; echo '```'; head -c 3000 build/voice/fit.json 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ -f build/audio/cues.md ] && sed -n '1,12p' build/audio/cues.md >> "$GITHUB_STEP_SUMMARY" || true
       - if: steps.d.outputs.family == 'moderngl'
@@ -86,38 +109,55 @@ jobs:
           done
           { echo "### action check"; echo '```'; cat build/action_check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $CODE
+      - if: steps.d.outputs.family == 'moderngl' && inputs.range == ''
+        name: clip hashes + clip cache plan (which shots to render, which to reuse)
+        run: |
+          set -euo pipefail
+          for S1 in $(echo "${{ steps.d.outputs.style_list }}" | tr , ' '); do
+            python3 engines/moderngl/tools/ae.py hashes --style $S1 --out build/manifest-$S1.json
+            python3 engines/moderngl/tools/cache.py plan --style $S1 --shots "$STIICK_SHOTS" | tee -a build/cache_plan.txt
+          done
+          { echo "### clip cache"; echo '```'; cat build/cache_plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - id: split
         env: { JOBS: "${{ inputs.jobs }}", FAMILY: "${{ steps.d.outputs.family }}", STYLES: "${{ steps.d.outputs.style_list }}" }
         run: |
+          set -euo pipefail
           N=$(python3 -c "import json;print(json.load(open('build/plan.json'))['frames'])")
-          # three.js machines pay a ~1-2 min bundle + browser start, so each gets >= 30 frames; ModernGL starts in seconds.
-          # With two styles the machines are split between them (at most 20 in total).
-          MIN=$([ "$FAMILY" = moderngl ] && echo 6 || echo 30)
-          python3 - "$N" "$MIN" "$JOBS" "$STYLES" "$STIICK_RANGE" "$FAMILY" >> "$GITHUB_OUTPUT" <<'PY'
-          import json, sys
-          n, mn, jobs, styles = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4].split(",")
-          rng, fam = sys.argv[5].replace(" ", ""), sys.argv[6]
-          a, b = 0, n
-          if rng:
-              if fam != "moderngl":
-                  sys.exit("range renders are for the moderngl engine")
-              lo, hi = (float(x) for x in rng.split("-", 1))
-              a, b = max(0, round(lo * 30)), min(n, round(hi * 30) + 1)
-              if b - a < 2:
-                  sys.exit(f"range {rng} holds no frames of this {n}-frame film")
-          j = max(1, min(20 // len(styles), jobs // len(styles) or 1, (b - a) // mn))
-          print("frames=%d" % n); print("jobs=%d" % j); print("range_a=%s" % (a if rng else "")); print("range_b=%s" % (b if rng else ""))
-          print("matrix=" + json.dumps({"include": [{"style": s, "i": i} for s in styles for i in range(j)]}))
+          if [ "$FAMILY" = moderngl ]; then
+            # full run: the film split evenly over the machines; edit run: only the shots to render; every machine's
+            # range is cut at shot boundaries into chunks (cache.py split), so each shot's segment joins by stream copy
+            python3 engines/moderngl/tools/cache.py split --jobs "$JOBS" --styles "$STYLES" --range "$STIICK_RANGE" > split.txt
+            cat split.txt >> "$GITHUB_OUTPUT"
+            echo "frames=$N" >> "$GITHUB_OUTPUT"
+            if [ -n "$STIICK_RANGE" ]; then
+              python3 - "$N" "$STIICK_RANGE" >> "$GITHUB_OUTPUT" <<'PY'
+          import sys
+          n, rng = int(sys.argv[1]), sys.argv[2]
+          lo, hi = (float(x) for x in rng.split("-", 1))
+          a, b = max(0, round(lo * 30)), min(n, round(hi * 30) + 1)
+          if b - a < 2: sys.exit(f"range {rng} holds no frames of this {n}-frame film")
+          print("range_a=%d" % a); print("range_b=%d" % b)
           PY
-          cat "$GITHUB_OUTPUT" | tail -3
-          [ -z "$STIICK_RANGE" ] || echo "### range render $STIICK_RANGE s: frames $(grep '^range_a=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)-$(grep '^range_b=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2) (exclusive)" >> "$GITHUB_STEP_SUMMARY"
-          echo "### $N frames, styles $STYLES, $(grep '^jobs=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2) machines per style" >> "$GITHUB_STEP_SUMMARY"
+              echo "### range render $STIICK_RANGE s" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "range_a=" >> "$GITHUB_OUTPUT"; echo "range_b=" >> "$GITHUB_OUTPUT"
+            fi
+            grep -E '^(todo|jobs|split)=' split.txt
+            echo "### $N frames, styles $STYLES: $(grep '^todo=' split.txt | cut -d= -f2) render machines $(grep '^split=' split.txt | cut -d= -f2-)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            J=$(python3 -c "import sys;n,j=int(sys.argv[1]),int(sys.argv[2]);print(max(1,min(20,j,n//30)))" "$N" "$JOBS")
+            echo "frames=$N" >> "$GITHUB_OUTPUT"; echo "jobs=$J" >> "$GITHUB_OUTPUT"; echo "todo=$J" >> "$GITHUB_OUTPUT"
+            echo "range_a=" >> "$GITHUB_OUTPUT"; echo "range_b=" >> "$GITHUB_OUTPUT"
+            python3 -c "import json,sys;j=int(sys.argv[1]);print('matrix='+json.dumps({'include':[{'style':'A','i':i,'chunks':''} for i in range(j)]}))" "$J" >> "$GITHUB_OUTPUT"
+            echo "### $N frames, $J machines" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "plan-${{ inputs.project }}", path: build/, retention-days: 7, include-hidden-files: false }
 
   render:
     needs: plan
+    if: needs.plan.outputs.todo != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -134,13 +174,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: "plan-${{ inputs.project }}", path: build }
       - name: render this machine's frame range
-        env: { SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}", RANGE_A: "${{ needs.plan.outputs.range_a }}", RANGE_B: "${{ needs.plan.outputs.range_b }}" }
+        env: { SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}", CHUNKS: "${{ matrix.chunks }}" }
         run: bash pipeline/render.sh "${{ matrix.i }}" "${{ needs.plan.outputs.jobs }}" "${{ matrix.style }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: "part-${{ inputs.project }}-${{ matrix.style }}-${{ matrix.i }}", path: parts/, retention-days: 3 }
 
   final:
     needs: [plan, render]
+    if: always() && needs.plan.result == 'success' && (needs.render.result == 'success' || needs.render.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -162,14 +203,30 @@ jobs:
         uses: ./.github/actions/setup-moderngl
       - uses: actions/download-artifact@v4
         with: { name: "plan-${{ inputs.project }}", path: build }
-      - uses: actions/download-artifact@v4
+      - if: needs.render.result == 'success'
+        uses: actions/download-artifact@v4
         with: { pattern: "part-${{ inputs.project }}-${{ matrix.style }}-*", path: parts, merge-multiple: true }
+      - if: inputs.range == '' && needs.plan.outputs.family == 'moderngl'
+        id: asm
+        name: shot segments (rendered now + reused from the clip cache)
+        run: |
+          set -euo pipefail
+          python3 engines/moderngl/tools/cache.py assemble --style "$STYLE" | tee segments.log
+          { echo "### shot segments"; echo '```'; cat segments.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: inputs.range == '' && needs.plan.outputs.family == 'moderngl'
+        name: store new segments + manifest in the clip cache release
+        run: python3 engines/moderngl/tools/cache.py upload --style "$STYLE"
       - if: inputs.range == ''
         name: join, mux, verify, checks, review material
         run: bash pipeline/final.sh "$PROJECT" "$N" "$J" "$STYLE"
       - if: inputs.range != ''
         name: range clip, stills at every scripted contact, 6 fps contact sheet
         run: bash engines/moderngl/tools/clip.sh "$PROJECT" "$RANGE_A" "$RANGE_B" "$J" "$STYLE"
+      - if: always() && needs.plan.outputs.family == 'moderngl'
+        name: run report (timings, machines, frames rendered vs cached, limits)
+        run: |
+          cp segments.log final/ 2>/dev/null || true
+          python3 engines/moderngl/tools/run_report.py --style "$STYLE" --out final || true
       - if: always() && inputs.range == ''
         uses: actions/upload-artifact@v4
         with: { name: "final-${{ inputs.project }}-${{ matrix.style }}", path: final/, retention-days: 30 }

@@ -16,6 +16,7 @@ on:
       timing: { description: "estimate (no TTS) | voice", default: "estimate" }
       style: { description: "moderngl: H (house) | B | C | both (blank = the project's \"style\", default H)", default: "" }
 permissions: { contents: read }
+# preview reads the narration from the clip cache release (timing voice) but never writes it
 env:
   PROJECT: "${{ inputs.project }}"
   AT: "${{ inputs.at }}"
@@ -23,6 +24,7 @@ env:
   TIMING: "${{ inputs.timing }}"
   STIICK_STYLE: "${{ inputs.style }}"
   ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
+  GITHUB_TOKEN: "${{ github.token }}"
 jobs:
   stills:
     runs-on: ubuntu-latest
@@ -42,6 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -c "import PIL" 2>/dev/null || pip install -q pillow numpy
+          if [ "${{ steps.d.outputs.family }}" = moderngl ]; then python3 engines/moderngl/tools/lint.py "projects/$PROJECT"; mkdir -p build; [ "$TIMING" != voice ] || python3 engines/moderngl/tools/cache.py voice-get "$PROJECT"; fi
           if [ "$TIMING" = voice ]; then bash pipeline/prepare.sh "$PROJECT"; else bash pipeline/prepare.sh "$PROJECT" --estimate; fi
           mkdir -p stills; S=$(date +%s)
           if [ "${{ steps.d.outputs.family }}" = moderngl ]; then
@@ -58,6 +61,11 @@ jobs:
             python3 engines/three/tools/sheets.py stills
           fi
           echo "stills took $(( $(date +%s) - S )) s"
+          if [ "${{ steps.d.outputs.family }}" = moderngl ]; then
+            for S1 in $(echo "${{ steps.d.outputs.style_list }}" | tr , ' '); do
+              eval "${AE_RUN:-} python3 engines/moderngl/tools/action_check.py --style $S1 --out stills/action_check-$S1.json" | tee stills/action_check-$S1.txt || echo "::warning::action check failed (preview only reports it; produce fails on it)"
+            done
+          fi
           cp build/timeline.md build/plan.json stills/ 2>/dev/null || true
           ls -la stills
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,340 @@
+{
+ "engine": "moderngl",
+ "title": "The spoon in the glass",
+ "note": "~2 min story (34 lines, 369 words, 21 shots, two areas: Grandma Mei's kitchen and a 'You see' science view with a giant cutaway glass). House style H. No music (features.music false): narration + per-action foley only.",
+ "facts": [
+  {
+   "claim": "Glass conducts heat poorly; boiling liquid heats and expands the inner surface first while the outer surface is still cold, and the stress can crack the glass (thermal shock).",
+   "source": "https://www.cyberphysics.co.uk/Q&A/KS3/expansion/A1.html",
+   "status": "fact"
+  },
+  {
+   "claim": "Pouring onto a metal spoon in the glass conducts heat away from the point where the liquid lands, so the glass temperature rises gradually and the outer wall can expand with the inner one.",
+   "source": "https://www.cyberphysics.co.uk/Q&A/KS3/expansion/A1.html",
+   "status": "fact"
+  },
+  {
+   "claim": "Metal is a good conductor; a spoon in the glass absorbs some of the heat, cooling the liquid that first touches the glass.",
+   "source": "https://glasshelper.com/boiling-water-glass-dishes",
+   "status": "fact"
+  },
+  {
+   "claim": "The spoon helps but does not guarantee a glass survives.",
+   "source": "https://www.norwexmovement.com/hot-liquid-glass",
+   "status": "fact (caveat)"
+  },
+  {
+   "claim": "Grandma Mei, Leo, fifty years, the kitchen and the cracked glass.",
+   "status": "invented"
+  }
+ ],
+ "script": [
+  "Every morning, before Grandma Mei pours a single drop of boiling tea, she drops a cold metal spoon into her glass.",
+  "Not sugar. Not a teabag. Just a plain old spoon.",
+  "She has done it for fifty years.",
+  "She lifts the kettle and pours slowly, right onto the spoon.",
+  "The tea turns gold, and the glass is fine.",
+  "Fifty years, and she has never cracked a single glass.",
+  "Her grandson Leo thinks this is the silliest thing in the whole kitchen.",
+  "A spoon? In a glass? Grandma, that is a superstition!",
+  "He laughs so hard he has to hold on to the counter.",
+  "Grandma just smiles and points at the spoon.",
+  "You see, glass is a terrible conductor of heat.",
+  "When boiling tea hits a cold glass, the inside wall heats up and expands right away.",
+  "But the outside is still cold, so it stays small.",
+  "The inside pushes out, the outside holds on, and the glass can snap.",
+  "Scientists call it thermal shock.",
+  "Now drop in a metal spoon.",
+  "Metal is a great conductor. It soaks up heat from the first splash and carries it away up the handle.",
+  "So the tea that touches the glass is a little cooler, and the glass heats up gradually.",
+  "The outside has time to keep up with the inside, and nothing pulls apart.",
+  "Leo is not convinced.",
+  "He walks to the cupboard and grabs a cold glass from the shelf.",
+  "He sets it down on the counter in front of him.",
+  "No spoon. He grabs the kettle and pours the boiling tea straight in, all at once.",
+  "Crack!",
+  "The glass splits down the side.",
+  "Hot tea floods across the counter and drips onto the floor.",
+  "Leo freezes. His glass is in pieces, and his tea is on the floor.",
+  "Grandma does not say a word. She just hands him a spoon.",
+  "This time, Leo puts the spoon into a fresh glass first.",
+  "He pours slowly, right onto the metal.",
+  "The spoon gets hot. The glass gets warm. But it holds.",
+  "Not a crack. Not a drop on the floor.",
+  "Leo takes a sip, and Grandma clinks her glass against his.",
+  "Fifty years, zero broken glasses. The spoon was never a superstition."
+ ],
+ "voice": {
+  "provider": "kokoro",
+  "voice": "am_michael",
+  "speed": 1.05,
+  "lang": "a",
+  "lead": 0.15,
+  "gap": 0.45,
+  "tail": 1.0
+ },
+ "moderngl": {
+  "scene": "scene.py",
+  "quality": "preview",
+  "require_checks": true
+ },
+ "style": "H",
+ "mood": "warm kitchen comedy, daytime",
+ "features": {
+  "music": false,
+  "sfx": true,
+  "ambience": false,
+  "narration": true,
+  "captions": false
+ },
+ "allow_powder": false,
+ "kick_sound": "none",
+ "camera": {
+  "creep": 0,
+  "punch": [
+   {
+    "word": "snap",
+    "zoom": 1.12,
+    "in": 8,
+    "hold": 12,
+    "out": 24
+   },
+   {
+    "word": "Crack",
+    "zoom": 1.15,
+    "in": 6,
+    "hold": 14,
+    "out": 30
+   }
+  ],
+  "kicks": [
+   {
+    "word": "Crack",
+    "g": 0.9
+   },
+   {
+    "word": "snap",
+    "g": 0.5
+   }
+  ],
+  "dof": 0.6
+ },
+ "ambience": "kitchen",
+ "actions": [
+  {
+   "id": "mei-spoon",
+   "who": "mei",
+   "do": "grab",
+   "what": "spoon 1 from the counter -> into her glass",
+   "line": 1,
+   "word": "Grandma",
+   "until": {
+    "line": 1,
+    "word": "glass"
+   }
+  },
+  {
+   "id": "spoon-in-glass",
+   "do": "event",
+   "what": "spoon 1 standing in glass 1",
+   "line": 1,
+   "word": "glass",
+   "offset": 0.3
+  },
+  {
+   "id": "mei-kettle",
+   "who": "mei",
+   "do": "grab",
+   "what": "kettle: lift, pour onto the spoon, set down",
+   "line": 4,
+   "word": "lifts"
+  },
+  {
+   "id": "mei-pour",
+   "do": "event",
+   "what": "tea stream onto the spoon",
+   "line": 4,
+   "word": "spoon"
+  },
+  {
+   "id": "leo-point",
+   "who": "leo",
+   "do": "point",
+   "target": "spoon 1 in Grandma's glass",
+   "line": 8,
+   "word": "spoon"
+  },
+  {
+   "id": "leo-counter",
+   "who": "leo",
+   "do": "grab",
+   "what": "island edge while laughing",
+   "line": 9,
+   "word": "hold"
+  },
+  {
+   "id": "mei-point",
+   "who": "mei",
+   "do": "point",
+   "target": "spoon 1",
+   "line": 10,
+   "word": "points"
+  },
+  {
+   "id": "sci-inner-hot",
+   "do": "event",
+   "what": "model inner layer hot and expanded",
+   "line": 12,
+   "word": "expands",
+   "offset": 0.4
+  },
+  {
+   "id": "sci-crack",
+   "do": "event",
+   "what": "model outer layer cracks",
+   "line": 14,
+   "word": "snap",
+   "offset": 0.1
+  },
+  {
+   "id": "sci-spoon-heat",
+   "do": "event",
+   "what": "heat beads run up the model spoon",
+   "line": 17,
+   "word": "carries",
+   "offset": 0.2
+  },
+  {
+   "id": "sci-even",
+   "do": "event",
+   "what": "both layers warm together",
+   "line": 19,
+   "word": "nothing"
+  },
+  {
+   "id": "leo-walk-out",
+   "who": "leo",
+   "do": "walk",
+   "to": "shelf",
+   "line": 21,
+   "word": "He"
+  },
+  {
+   "id": "leo-shelf",
+   "who": "leo",
+   "do": "grab",
+   "what": "glass 2 from the shelf, carried, set on the island",
+   "line": 21,
+   "word": "grabs",
+   "until": {
+    "line": 22,
+    "word": "counter"
+   }
+  },
+  {
+   "id": "leo-walk-back",
+   "who": "leo",
+   "do": "walk",
+   "to": "island",
+   "line": 22,
+   "word": "He"
+  },
+  {
+   "id": "leo-kettle",
+   "who": "leo",
+   "do": "grab",
+   "what": "kettle: lift, swing, pour straight in, set down",
+   "line": 23,
+   "word": "grabs"
+  },
+  {
+   "id": "g2-crack",
+   "do": "event",
+   "what": "crack lines on glass 2",
+   "line": 24,
+   "word": "Crack"
+  },
+  {
+   "id": "g2-shards",
+   "do": "event",
+   "what": "solid shards off glass 2",
+   "line": 24,
+   "word": "Crack",
+   "offset": 0.3
+  },
+  {
+   "id": "g2-spill",
+   "do": "event",
+   "what": "tea puddle front edge",
+   "line": 26,
+   "word": "counter"
+  },
+  {
+   "id": "drip-floor",
+   "do": "event",
+   "what": "drips landing on the floor puddle",
+   "line": 26,
+   "word": "floor"
+  },
+  {
+   "id": "mei-spoon2",
+   "who": "mei",
+   "do": "grab",
+   "what": "spoon 2 from the counter, held out to Leo",
+   "line": 28,
+   "word": "hands"
+  },
+  {
+   "id": "leo-spoon2",
+   "who": "leo",
+   "do": "grab",
+   "what": "spoon 2 from Grandma's hand into glass 3",
+   "line": 28,
+   "word": "spoon",
+   "until": {
+    "line": 29,
+    "word": "first"
+   }
+  },
+  {
+   "id": "leo-kettle2",
+   "who": "leo",
+   "do": "grab",
+   "what": "kettle: slow pour onto the spoon",
+   "line": 30,
+   "word": "He"
+  },
+  {
+   "id": "g3-holds",
+   "do": "event",
+   "what": "glass 3 whole and full",
+   "line": 31,
+   "word": "holds"
+  },
+  {
+   "id": "leo-sip",
+   "who": "leo",
+   "do": "grab",
+   "what": "glass 3 to his mouth",
+   "line": 33,
+   "word": "sip"
+  },
+  {
+   "id": "mei-toast",
+   "who": "mei",
+   "do": "grab",
+   "what": "glass 1 clinked against his, then sipped",
+   "line": 33,
+   "word": "clinks"
+  },
+  {
+   "id": "clink",
+   "do": "event",
+   "what": "the two glasses touch",
+   "line": 33,
+   "word": "clinks",
+   "offset": 0.15
+  }
+ ],
+ "credits": "Story and scene: STIICK on the nocodehack/animation-engine API (Apache-2.0); sound generators from mromidev/claude-animated-shorts (MIT)."
+}

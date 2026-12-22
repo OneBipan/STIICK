@@ -1,6 +1,6 @@
 """The warm roof. Beats 1-3 of a nocodehack-style 8-beat short, written for STIICK on the nocodehack/animation-engine
 API (Apache-2.0): engine primitives only (terrain, pine, bank, house, characters Ren and Pip, walk, pose, gesture,
-Air snow / breath / smoke / powder). Every time is keyed to the narration's word times in words.json next to this file,
+Air snow / breath / smoke; solid snow clumps from stiick_fx, the house rule bans translucent powder). Every time is keyed to the narration's word times in words.json next to this file,
 so the picture follows the locked voice.
 
 Pip's march, stance and knock come from the STIICK action library (stiick_actions.py = engines/moderngl/tools/
@@ -33,6 +33,7 @@ import sys  # noqa: E402
 sys.path.insert(0, str(HERE))
 import stiick_actions as act  # noqa: E402
 from stiick_props import house as plain_house  # noqa: E402
+import stiick_fx as fx  # noqa: E402  (solid debris: the house effects rule bans air.powder)
 WORDS = json.loads((HERE / "words.json").read_text(encoding="utf-8-sig"))
 SCRIPT = re.findall(r"\S+", (HERE / "script.txt").read_text(encoding="utf-8-sig")) if (HERE / "script.txt").exists() else []
 
@@ -223,31 +224,28 @@ def animate(m, t):
         expression=face,
     )
     m.air.breath(p, Hp, t)
-    # each knock shows: a puff of snow dust at the fist and a sprinkle of snow shaken off the eave right above him
+    # each knock shows: solid snow flecks at the fist and a sprinkle of snow shaken off the eave right above him
     BANG.puff(m, t)
-    for k, h in enumerate(HITS):
-        if h + 0.05 <= t < h + 0.85:
-            m.air.powder(V(WEST_WALL - 0.3, 5.9 - 0.9 * (t - h), PIP_STOP[2] + 0.2 - 0.35 * k), (t - h - 0.05) / 0.8, 0.55)
+    for k, h in enumerate(HITS):   # a few solid snow clumps shaken off the eave right above him on each knock
+        fx.debris(m, t, h + 0.05, V(WEST_WALL - 0.3, 5.9, PIP_STOP[2] + 0.2 - 0.35 * k), n=3, kind="clump", k=24, size=0.09, speed=(0.1, 0.4), up_speed=0.0, floor=0.0, life=1.2, seed=20 + k)
     cap = p + Hp @ V(0, 0.46, 0)
 
     # the extra load of snow on Pip's roof (his left roof half): sits, slides down the slope, falls from the eave
-    # breaking up, lands on him in a burst of powder
+    # breaking up, lands on him and throws solid clumps of snow
     if t < T_DROP:
         u = max(0.0, t - T_SLIDE) / (T_DROP - T_SLIDE)
         c = LOAD0 + DOWNHILL * SLIDE * u * u
         snow_load(m, c, roll(SLOPE), split=0.08 * u)
         act.event(m, "roof_load", c)
         if t >= T_SLIDE:
-            m.air.powder(c + V(-1.0, 0.1, 0), (t - T_SLIDE) * 1.1, 1.2)
-            m.air.powder(c + V(0.9, 0.3, 0.4), (t - T_SLIDE) * 0.9, 0.8)
+            pass
     elif t < T_HIT:
         u = (t - T_DROP) / (T_HIT - T_DROP)
         c = lerp(EAVE, cap + V(0, 0.6, 0), u * u)
         R = roll(SLOPE * (1 - u) - 0.5 * u)
         snow_load(m, c, R, split=0.08 + 0.45 * u, drop=0.5 * u * u, shrink=1 - 0.25 * u)
         act.event(m, "roof_load", c)
-        m.air.powder(c, u * 0.8, 1.0)
-        m.air.powder(c + V(0.6, 0.5, 0.3), u * 0.7, 1.4)
+        fx.debris(m, t, T_DROP, EAVE, n=6, kind="clump", k=24, size=0.18, speed=(0.3, 0.8), up_speed=0.2, floor=0.0, life=2.0, seed=7)
     else:
         age = t - T_HIT
         grow = ease(0, 0.12, age)
@@ -258,9 +256,7 @@ def animate(m, t):
         m.ball(V(PIP_STOP[0], 0.0, PIP_STOP[2]), V(1.3, 1.9, 1.25) * grow, 24, 0.4)
         for k, (dx, dz) in enumerate([(-0.9, 0.6), (0.7, 0.8), (0.2, -1.0), (-1.3, -0.5), (1.1, -0.2)]):
             m.ball(V(PIP_STOP[0] + dx, 0.0, PIP_STOP[2] + dz), V(0.7, 0.5, 0.7) * (1 - 0.25 * (k > 2)) * grow, 24, 0.2 * k)
-        m.air.powder(cap, age * 1.4, 1.5)
-        m.air.powder(V(PIP_STOP[0], 0.4, PIP_STOP[2]), age * 1.1, 2.0)
-        m.air.powder(V(PIP_STOP[0] + 0.8, 0.2, PIP_STOP[2] + 0.6), age * 1.3, 1.4)
+        fx.debris(m, t, T_HIT, cap, n=9, kind="clump", k=24, size=0.16, speed=(1.0, 2.2), up_speed=1.4, floor=0.0, life=3.0, seed=9)
     m.air.snow(m.eye, t)
 
 

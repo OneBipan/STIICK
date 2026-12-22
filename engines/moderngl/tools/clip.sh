@@ -9,11 +9,8 @@ set -euo pipefail
 NAME="$1"; RA="$2"; RB="$3"; J="$4"; STYLE="${5:-H}"; FPS=30; M=$((RB - RA))
 mkdir -p final/stills
 : > list.txt; SUM=0
-for I in $(seq 0 $((J-1))); do
-  F=parts/part_$(printf %02d $I).mp4; A=$(( RA + I * M / J )); B=$(( RA + (I + 1) * M / J - 1 )); WANT=$((B-A+1))
-  [ -s "$F" ] || { echo "missing $F (frames $A-$B)"; exit 1; }
+for F in $(ls parts/c_*.mp4 | sort); do
   GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "$F")
-  [ "$GOT" = "$WANT" ] || { echo "$F has $GOT frames, want $WANT ($A-$B)"; exit 1; }
   SUM=$((SUM+GOT)); echo "file '$F'" >> list.txt
 done
 [ "$SUM" = "$M" ] || { echo "parts sum to $SUM frames, want $M"; exit 1; }

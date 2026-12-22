@@ -9,16 +9,13 @@ set -euo pipefail
 NAME="$1"; N="$2"; J="$3"; STYLE="${4:-B}"; FPS=30; AE="python3 engines/moderngl/tools/ae.py"; RUN="${AE_RUN:-}"
 STORY="build/story-$STYLE"
 mkdir -p final/frames final/review final/checks build/audio
-: > list.txt; SUM=0
-for I in $(seq 0 $((J-1))); do
-  F=parts/part_$(printf %02d $I).mp4; A=$(( I * N / J )); B=$(( (I + 1) * N / J - 1 )); WANT=$((B-A+1))
-  [ -s "$F" ] || { echo "missing $F (frames $A-$B)"; exit 1; }
-  GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "$F")
-  [ "$GOT" = "$WANT" ] || { echo "$F has $GOT frames, want $WANT ($A-$B)"; exit 1; }
-  SUM=$((SUM+GOT)); echo "file '$F'" >> list.txt
-done
-[ "$SUM" = "$N" ] || { echo "parts sum to $SUM frames, want $N"; exit 1; }
-# every part was encoded with the same x264 settings as engine.export.render, so they join without re-encoding;
+# the film = the shot segments in order (engines/moderngl/tools/cache.py assemble: rendered now or from the clip cache)
+SEGS=build/segments-$STYLE.txt
+[ -s "$SEGS" ] || { echo "no $SEGS (cache.py assemble did not run)"; exit 1; }
+cp "$SEGS" list.txt; SUM=0
+while read -r _ F; do F=${F//\'/}; GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "$F" </dev/null); SUM=$((SUM+GOT)); done < list.txt
+[ "$SUM" = "$N" ] || { echo "segments sum to $SUM frames, want $N"; exit 1; }
+# every segment was encoded with the same x264 settings as engine.export.render, so they join without re-encoding;
 # a join that does not come out at exactly N frames is re-timed and re-encoded once instead
 ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy -movflags +faststart video.mp4
 V=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 video.mp4)
@@ -31,7 +28,8 @@ fi
 # the style's soundtrack (B: engine.audio.mix; C: mromidev templates/audio through engines/three/audio/score.py)
 # (C and H: already made in the plan job, so a sound fault fails before any frame is rendered)
 [ -s build/audio/mix-$STYLE.wav ] || $AE mix --style "$STYLE" --out build/audio/mix-$STYLE.wav
-case "$STYLE" in C|H) cp build/audio-$STYLE/cues.md build/audio-$STYLE/mix.json final/ 2>/dev/null || true;; esac
+case "$STYLE" in C|H) cp build/audio-$STYLE/cues.md build/audio-$STYLE/mix.json build/audio-$STYLE/sfx_sync.json final/ 2>/dev/null || true;; esac
+cp build/segments-$STYLE.json build/cache-$STYLE.json build/manifest-$STYLE.json final/ 2>/dev/null || true
 OUTF="final/$NAME-$STYLE.mp4"
 ffmpeg -v error -y -i video.mp4 -i build/audio/mix-$STYLE.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart "$OUTF"
 V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of default=nw=1:nk=1 "$OUTF")

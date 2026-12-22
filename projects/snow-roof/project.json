@@ -136,11 +136,6 @@
     "g": 0.35
    }
   ],
-  "xfade": {
-   "blanket": 6,
-   "neighbor": 8,
-   "down": 6
-  },
   "dof": 0.9
  },
  "music": {

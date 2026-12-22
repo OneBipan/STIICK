@@ -10,6 +10,10 @@ from engine.animation import walk, gesture, turn
 from engine.characters.presets import dew
 from engine.core import V
 from engine.environments import terrain, pine, bank
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parent))
+import stiick_fx as fx  # solid effects (house rule: no translucent powder)
 
 
 def world(m):
@@ -83,7 +87,7 @@ def make(hero):
             m.ball(cap, (0.48, 0.27, 0.46), 24)
             for d in (-1, 1):
                 m.ball(cap + H @ V(0.29 * d, -0.06, 0.08), (0.21, 0.17, 0.27), 24)
-            m.air.powder(cap, (t - 4.28) * 1.6, 1.28)
+            fx.debris(m, t, 4.28, cap + V(0, 0.2, 0), n=7, kind="clump", k=24, size=0.13, speed=(0.8, 1.6), up_speed=1.2, floor=0.0, seed=4)
         m.air.snow(m.eye, t)
         m.air.breath(h, H, t)
 

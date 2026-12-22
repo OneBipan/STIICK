@@ -257,8 +257,16 @@ def house_score():
 
 
 HOUSE = bool(M.get("house"))
+FEAT = dict(music=True, sfx=True, ambience=True, narration=True)
+FEAT.update({k: bool(v) for k, v in (S.get("features") or {}).items() if k in FEAT})
+log("features: " + ", ".join(f"{k} {'on' if v else 'off'}" for k, v in FEAT.items()))
 PRESET, PR = None, {}
-if HOUSE:
+if HOUSE and not FEAT["music"]:
+    # music switched off: no score at all (no silent track, no ducking, no stings), only the other stems
+    secs = []
+    M["hits"] = []
+    log("music: off (project features / workflow input): no score, no ducking")
+elif HOUSE:
     secs, PRESET, PR = house_score()
     MUSIC_LU = float(M.get("level", PR.get("level", -10.0)))
     SFX_DB = float(S.get("sfx_db", 0.0))
@@ -306,7 +314,7 @@ for k, x in B.tr.items():
     if not np.any(x): continue
     L = integrated(x); x = x * dbg(-20 + TGT.get(k, -6) - L) if np.isfinite(L) else x
     dry += x; wet += B.send[k] * x
-music = hp(dry + 0.7 * convolve_st(wet.mean(0), hall), 30, 2) if np.any(dry) else np.zeros((2, N))
+music = hp(dry + 0.7 * convolve_st(wet.mean(0), hall), 30, 2) if np.any(dry) and FEAT["music"] else np.zeros((2, N))
 
 # duck under the words (upstream duck_db), then the whole music bed to MUSIC_LU under the voice
 def speech_spans(ws, merge=0.3):
@@ -351,6 +359,8 @@ for s in S["shots"]:
 if S.get("flash") is not None:
     cue(fr(S["flash"]), "flash", (lambda r=rr(): (G.whoosh(0.5, r, 0.12, 500, 4200, 0.9, 0.09, 0.4), 0.12)), -12)
 for k in S.get("kicks", []):
+    if S.get("kick_sound") == "none":
+        continue
     if HOUSE:   # a soft heavy "flump" (body thump + a short low powder burst) instead of the wood crack
         cue(k[0], "impact", (lambda r=rr(), g=k[1]: (addm(G.push_thump(r) * 0.75, G.whoosh(0.45, r, 0.03, 180, 1400, 0.9, 0.3, 0.3) * 0.5 * g), 0.0)),
             float(S.get("kick_level", -4.0)) + 2 * (k[1] - 1))
@@ -400,11 +410,67 @@ GEN = {
     "tear": lambda r, d: G.timber_tear(r, d or 0.8), "stomp": lambda r, d: G.column_stomp(r, 1.0, 0)[0], "boot": lambda r, d: G.boot(r, 1.0),
     "cheer": lambda r, d: G.hurrah(r, r.uniform(120, 200), 1.05), "flutter": lambda r, d: G.flag_flutter(d or 2.0, r),
 }
+# kitchen / household foley (house style): short, dry, each with its attack at the start so its onset can be put on
+# the action's frame
+def _glass_tinks(r, n, d, lo=3200, hi=6800, gain=0.5):
+    out = np.zeros(ns(d + 0.2))
+    for j in range(n):
+        G._place_mono(out, G.clink(r, r.uniform(lo, hi), 0.09, 1.2) * gain * r.uniform(0.5, 1.0), r.uniform(0.0, d))
+    return out
+def _pour(r, d):
+    n = ns(d); t = np.arange(n) / SR
+    env = np.clip(t / 0.06, 0, 1) * np.clip((d - t) / 0.15, 0, 1)
+    trickle = bp(colored(n, r, 0.6), 500, 3800, 1) * (0.6 + 0.4 * smooth_noise(n, r, 6.0)) * env * 0.5
+    return trickle + G.bubbles(d, r, 140, 500, 2600, (0.004, 0.018), env) * 0.9
+def _hiss(r, d):
+    n = ns(d); t = np.arange(n) / SR
+    env = np.clip(t / 0.08, 0, 1) * np.exp(-t / max(0.2, d * 0.6))
+    return hp(colored(n, r, 0.0), 2800, 2) * env * 0.35
+def _drip(r, d=None):
+    t = np.arange(ns(0.09)) / SR; f = r.uniform(700, 1100)
+    return np.exp(-t / 0.018) * np.sin(2 * np.pi * np.cumsum(f * (1 + 1.6 * t / 0.09)) / SR) * 0.8 + hp(r.standard_normal(len(t)), 4000) * np.exp(-t / 0.001) * 0.3
+def _spill(r, d):
+    n = ns(d); t = np.arange(n) / SR
+    env = np.clip(t / 0.02, 0, 1) * np.exp(-t / max(0.15, d * 0.45))
+    slosh = bp(colored(n, r, 0.5), 250, 2600, 1) * env * 0.9
+    return slosh + G.bubbles(d, r, 300 * env + 10, 300, 2200, (0.005, 0.02), env) * 0.8
+def _crack(r):
+    snap = G.bolt_snap(r) * 0.8
+    return addm(snap, _glass_tinks(r, 7, 0.28, gain=0.6), hp(r.standard_normal(ns(0.05)), 2500) * np.exp(-np.arange(ns(0.05)) / SR / 0.006) * 0.8)
+def _laugh(r, d=None):
+    out = np.zeros(ns(0.9))
+    for j in range(4):
+        y = G.oof(r, "oh", base=r.uniform(230, 270), scale=1.25) * (0.9 - 0.15 * j)
+        G._place_mono(out, y[: ns(0.12)] * np.hanning(min(len(y), ns(0.12))), 0.17 * j)
+    return out
+def _kettle(r, d=None, set_down=False):
+    y = G.clink(r, r.uniform(700, 1100), 0.16, 0.6) * 0.5
+    return addm(y, G.push_thump(r) * (0.55 if set_down else 0.25))
+def _step(r, d=None):
+    return G.stroll_step(r, 0.3) * 0.8
+GEN.update({"clink_glass": lambda r, d: G.clink(r, r.uniform(2400, 3200), 0.22, 1.0), "spoon_set": lambda r, d: G.clink(r, r.uniform(1500, 2000), 0.12, 0.7) * 0.8,
+            "pour": lambda r, d: _pour(r, d or 1.0), "hiss": lambda r, d: _hiss(r, d or 1.2), "drip": _drip, "spill": lambda r, d: _spill(r, d or 1.0),
+            "glass_crack": lambda r, d: _crack(r), "shard": lambda r, d: _glass_tinks(r, 2, 0.05, 4000, 7000, 0.7), "laugh": _laugh,
+            "gasp": lambda r, d: G.whoa(r, base=r.uniform(220, 260), dur=0.35), "kettle_lift": lambda r, d: _kettle(r), "kettle_set": lambda r, d: _kettle(r, set_down=True),
+            "glass_set": lambda r, d: addm(G.clink(r, r.uniform(1800, 2400), 0.1, 0.5) * 0.5, G.push_thump(r) * 0.2), "kitchen_step": _step,
+            "chair": lambda r, d: G.creak(d or 0.5, r) * 0.6, "cupboard": lambda r, d: addm(G.creak(0.35, r) * 0.4, G.push_thump(r) * 0.3)})
+def onset(x, frac=0.25):
+    """index of a sound's attack: the first sample at frac of its peak (mono sum)"""
+    y = np.abs(np.asarray(x, float)); y = y.mean(0) if y.ndim == 2 else y
+    if not np.any(y): return 0
+    return int(np.argmax(y >= frac * y.max()))
+SYNC = []
 for e in S.get("sfx", []):
     k = e["kind"]
     if k in ("birds", "breeze", "water"): continue
-    if k not in GEN: log(f"unknown sfx kind {k}"); continue
-    cue(e["t"], k, (lambda r=rr(), k=k, d=e.get("dur"): (GEN[k](r, d), 0.0)), float(e.get("level", -12)), p=float(e.get("pan", 0)))
+    if k not in GEN: log(f"unknown sfx kind {k}"); raise SystemExit(f"house style: unknown sfx kind {k!r}") if HOUSE else None; continue
+    al = e.get("align") == "onset"
+    def g(r=rr(), k=k, d=e.get("dur"), al=al, e=e):
+        x = np.asarray(GEN[k](r, d), float)
+        a = onset(x) / SR if al else 0.0
+        if al: SYNC.append(dict(action=e.get("action"), kind=k, t=round(float(e["t"]), 4), at=round(float(e.get("at", e["t"])), 4), onset_in_clip_s=round(a, 4)))
+        return x, a
+    cue(e["t"], k, g, float(e.get("level", -12)), p=float(e.get("pan", 0)))
 # ambience beds: day = breeze + sparrows, golden = soft breeze + blackbird; water beds where asked
 def bed(t0, t1, light, seed):
     def g():
@@ -442,12 +508,20 @@ def amb_bed(kind, t0, t1, seed):
                 tm += r.uniform(2.5, 5.0)
         elif kind == "water":
             x = G.water_bed(d, r, 0.8, 0.8)
+        elif kind in ("room", "kitchen"):
+            x = st(lp(colored(n, r, 1.2), 500, 2) * 0.8)
+            if kind == "kitchen":
+                tm = 0.5
+                while tm < d - 0.1:
+                    place(x, pan(G.clink(r, 2600, 0.03, 0.3) * 0.05, 0.4), tm); tm += 1.0
         else:
             return np.zeros((2, n)), 0.0
         x = st(x) if np.ndim(x) == 1 else x
         return fades(x, 0.3, 0.4), 0.0
     return g
-if HOUSE:
+if HOUSE and not FEAT["ambience"]:
+    log("ambience: off (project features / workflow input)")
+elif HOUSE:
     A = S.get("ambience")
     if A is None or A == "":
         A = [dict(t=0.0, kind=PR.get("ambience", "breeze"))]
@@ -469,7 +543,10 @@ for e in S.get("sfx", []):
         d = (e.get("until") or DUR) - e["t"]
         cue(e["t"], "water", (lambda r=rr(), d=d: (fades(G.water_bed(d, r, 0.8, 0.8), 0.3, 0.4), 0.0)), float(e.get("level", -24)), "bed")
 sfx = np.zeros((2, N)); send = np.zeros(N); rows = []
+if not FEAT["sfx"]:
+    n0 = len(CUES); CUES = [c for c in CUES if c[4] == "bed"]; log(f"sfx: off (project features / workflow input): {n0 - len(CUES)} cues dropped")
 for (t, name, gen, level, kind, p) in sorted(CUES, key=lambda c: c[0]):
+    n_sync = len(SYNC)
     try:
         x, anchor = gen()
     except Exception as ex:  # one bad generator never sinks the mix
@@ -482,6 +559,8 @@ for (t, name, gen, level, kind, p) in sorted(CUES, key=lambda c: c[0]):
     if np.isfinite(cur): x = x * dbg(v_ref + applied - cur)
     place(sfx, x, t - anchor)
     G._place_mono(send, 0.12 * x.mean(0), t - anchor)
+    if len(SYNC) > n_sync:      # measured: the sample where this sound's attack now sits in the sfx stem
+        SYNC[-1]["landed_s"] = (ns(t - anchor) + onset(x)) / SR
     rows.append((round(t, 2), name, applied, kind))
 sfx += 0.55 * convolve_st(send, make_ir(1.1, 77, pre=0.01, hf=1.6, early=[(0.09, 0.45, -0.5), (0.14, 0.3, 0.6)]))
 sfx = hp(sfx, 25, 2)
@@ -501,7 +580,9 @@ def limiter(x, ceil_db=CEIL, look=0.003, rel=0.08):
             g2[a0:e] = o
     g3 = np.minimum(ndimage.uniform_filter1d(g2, 2 * La + 1, mode="nearest"), 1.0)
     return x * g3[None, :], g3
-mix0 = V + music + sfx
+VM = V if FEAT["narration"] else np.zeros_like(V)
+if not FEAT["narration"]: log("narration: off (project features / workflow input): the voice only sets the reference level")
+mix0 = VM + music + sfx
 G0 = TARGET_LUFS - integrated(mix0)
 for it in range(6):
     y, g3 = limiter(mix0 * dbg(G0)); L = integrated(y)
@@ -511,11 +592,27 @@ for it in range(6):
 y = fades(y, 0.0, 0.03)
 os.makedirs(a.out, exist_ok=True)
 write_wav(os.path.join(a.out, "mix.wav"), y)
-for nm, x in (("voice", V), ("music", music), ("sfx", sfx)): write_wav(os.path.join(a.out, f"stem_{nm}.wav"), x * dbg(G0))
+for nm, x in (("voice", VM), ("music", music), ("sfx", sfx)):
+    if np.any(x): write_wav(os.path.join(a.out, f"stem_{nm}.wav"), x * dbg(G0))      # a switched-off stem is not written at all
+# SFX sync: where each action sound's attack really lands vs its action time (frame = 1/FPS s)
+sync = []
+for row in SYNC:
+    landed = row.get("landed_s", row["t"])
+    off = landed - row["at"]
+    fr_off = row["at"] * FPS - round(row["at"] * FPS)
+    sync.append(dict(row, landed_s=round(landed, 5), offset_ms=round(off * 1000, 2), action_frame=round(row["at"] * FPS),
+                     action_off_frame_ms=round(fr_off / FPS * 1000, 2), within_one_frame=abs(off) <= 1.0 / FPS + 1e-9))
+if sync:
+    worst = max(abs(x["offset_ms"]) for x in sync)
+    log(f"sfx sync: {len(sync)} action sounds, worst attack offset {worst:.2f} ms (limit {1000 / FPS:.1f} ms = 1 frame)")
+    json.dump(dict(fps=FPS, limit_ms=round(1000 / FPS, 2), worst_ms=worst, passed=all(x["within_one_frame"] for x in sync), sounds=sync),
+              open(os.path.join(a.out, "sfx_sync.json"), "w"), indent=1)
+    if not all(x["within_one_frame"] for x in sync): raise SystemExit("sfx sync: an action sound lands more than one frame off its action")
 lu = lambda x: integrated(x) if np.any(x) else float("nan")
-stats = {"I": round(integrated(y), 2), "TP": round(true_peak(y), 2), "LRA": round(lra(y), 2), "voice": round(lu(V * dbg(G0)), 2),
+stats = {"I": round(integrated(y), 2), "TP": round(true_peak(y), 2), "LRA": round(lra(y), 2), "voice": round(lu(VM * dbg(G0)), 2),
          "music": round(lu(music * dbg(G0)), 2), "sfx": round(lu(sfx * dbg(G0)), 2),
-         "sfx_peak_momentary": round(momentary_max(sfx * dbg(G0)), 2) if np.any(sfx) else None, "preset": PRESET, "samples": int(y.shape[1]), "seconds": round(y.shape[1] / SR, 3)}
+         "sfx_peak_momentary": round(momentary_max(sfx * dbg(G0)), 2) if np.any(sfx) else None, "preset": PRESET, "samples": int(y.shape[1]), "seconds": round(y.shape[1] / SR, 3), "features": FEAT,
+         "stems": [nm for nm, x in (("voice", VM), ("music", music), ("sfx", sfx)) if np.any(x)]}
 log(json.dumps(stats))
 L = [f"# {S['name']} soundtrack cue sheet", "", "All sound is synthesized with upstream's own generators (mromidev/claude-animated-shorts templates/audio:",
      "instruments.py, sfx_gen.py, dsp.py); the tune is generated per short from its seed. Voice: Kokoro TTS, gain only.", "",

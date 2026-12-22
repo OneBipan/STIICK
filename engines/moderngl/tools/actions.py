@@ -109,6 +109,16 @@ class Script:
         self.items = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
         s = folder / "script.txt"
         self.script = re.findall(r"\S+", s.read_text(encoding="utf-8-sig")) if s.exists() else []
+        lp = folder / "lines.json"
+        self.lines = [re.findall(r"\S+", x) for x in json.loads(lp.read_text(encoding="utf-8"))] if lp.exists() else [self.script]
+        # script token -> heard word index (difflib alignment, so a word heard as two, or two as one, shifts nothing)
+        import difflib
+        a = [_norm(x) for x in self.script]
+        b = [_norm(x["w"]) for x in self.words]
+        self.map = [None] * len(a)
+        for op, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            for n in range(j - i):
+                self.map[i + n] = min(l - 1, k + n) if l > k else max(0, k - 1) if k else 0
 
     def get(self, id):
         for a in self.items:
@@ -129,12 +139,33 @@ class Script:
             return float(x["e" if end else "s"])
         raise KeyError(f"word {w!r} not in the narration")
 
+    def lw(self, line, w=None, nth=1, end=False):
+        """time of the nth `w` inside script line `line` (1-based); w=None -> the line's first word (end=True: last word's end)"""
+        off = sum(len(x) for x in self.lines[: line - 1])
+        toks = self.lines[line - 1]
+        if w is None:
+            i = len(toks) - 1 if end else 0
+        else:
+            hits = [i for i, x in enumerate(toks) if _norm(x) == _norm(w)]
+            if len(hits) < nth:
+                raise KeyError(f"line {line} has no {nth}. {w!r}: {' '.join(toks)}")
+            i = hits[nth - 1]
+        k = self.map[off + i] if self.map else None
+        if k is None:
+            k = min(len(self.words) - 1, round((off + i) * len(self.words) / max(1, len(self.script))))
+        return float(self.words[k]["e" if end else "s"])
+
     def time(self, spec, key=None):
         """a time spec: number, {"t"}, or {"word", "nth", "offset", "end"}; key picks a sub-dict of an action"""
         s = spec.get(key, spec) if key else spec
         if isinstance(s, (int, float)):
             return float(s)
-        t = float(s["t"]) if "t" in s else self.word(s["word"], s.get("nth", 1), s.get("end", False))
+        if "t" in s:
+            t = float(s["t"])
+        elif "line" in s:
+            t = self.lw(int(s["line"]), s.get("word"), s.get("nth", 1), s.get("end", False))
+        else:
+            t = self.word(s["word"], s.get("nth", 1), s.get("end", False))
         return t + float(s.get("offset", 0.0))
 
     def hits(self, id):
@@ -256,31 +287,37 @@ class Walk:
         o = self.origin + self.A @ V(0, 0, z)
         return o, feet, self.speed(t), p
 
-    def pose(self, m, t, act=(), lean=None, **pose_args):
+    def body_yaw(self, t):
+        """the body's yaw at t (a walk keeps its heading; a Stand may turn its body with yaw_fn)"""
+        return self.yaw
+
+    def pose(self, m, t, act=(), lean=None, bob_add=0.0, **pose_args):
         o, feet, g, p = self.state(t)
+        yaw = self.body_yaw(t)
+        A = rot(yaw)
         swing = cos(p * pi)
-        bob = g * 0.07 * sin(p * pi) ** 2
+        bob = g * 0.07 * sin(p * pi) ** 2 + bob_add
         lean = (g * 0.043 + (1 - g) * self.stand_lean) if lean is None else lean
         bank = g * 0.054 * swing
         hands = []
         for d in (-1, 1):
-            gait = o + self.A @ V(0.476 * d, 1.52 + 0.13 * swing ** 2, 0.12 + d * swing * 0.48)
-            hands.append(lerp(rest_hand(t, self.spec, o, self.yaw, d, lean, bank, bob), gait, g))
+            gait = o + A @ V(0.476 * d, 1.52 + 0.13 * swing ** 2, 0.12 + d * swing * 0.48)
+            hands.append(lerp(rest_hand(t, self.spec, o, yaw, d, lean, bank, bob), gait, g))
         for a in act:
             side, point, w = a.hand(t, self, o)
             if point is not None and w > 0:
                 i = (side + 1) // 2
                 hands[i] = lerp(hands[i], point, w)
-        head, H = engine_pose(m, t, self.spec, o, self.yaw, feet=feet, hands=hands, bob=bob, lean=lean, bank=bank,
+        head, H = engine_pose(m, t, self.spec, o, yaw, feet=feet, hands=hands, bob=bob, lean=lean, bank=bank,
                               id=pose_args.pop("id", None), **pose_args)
-        log(m, kind="pose", actor=self.who, walk=self.id, o=o.tolist(), yaw=float(self.yaw), head=[float(x) for x in head],
+        log(m, kind="pose", actor=self.who, walk=self.id, o=o.tolist(), yaw=float(yaw), head=[float(x) for x in head],
             hands=[[float(x) for x in h] for h in hands], feet=[[[float(x) for x in f[0]], None if f[1] is None else int(f[1])] for f in feet])
         return head, H
 
     def shoulder(self, t, d):
         o, feet, g, p = self.state(t)
         lean = g * 0.043 + (1 - g) * self.stand_lean
-        return shoulder(t, self.spec, o, self.yaw, d, lean, g * 0.054 * cos(p * pi), g * 0.07 * sin(p * pi) ** 2)
+        return shoulder(t, self.spec, o, self.body_yaw(t), d, lean, g * 0.054 * cos(p * pi), g * 0.07 * sin(p * pi) ** 2)
 
     def step_times(self):
         """foot landings: integer phases 0..K, plus the settle step's landing"""
@@ -303,19 +340,26 @@ class Walk:
 
 
 class Stand(Walk):
-    """an actor who stays planted at `at` facing `yaw` (feet side by side, stable plant ids); same pose()/act API"""
+    """an actor who stays planted at `at` (feet side by side, stable plant ids, toes held at the base yaw) facing `yaw`;
+    yaw_fn(t) (optional) turns the BODY a little towards what the actor reaches for while the feet stay planted
+    (keep it within ~0.8 rad of yaw). Same pose()/act API as Walk."""
 
-    def __init__(self, id, spec, at, yaw, stand_lean=0.0, who=None):
+    def __init__(self, id, spec, at, yaw, stand_lean=0.0, who=None, yaw_fn=None):
         at = np.asarray(at, float)
         fwd = rot(yaw) @ V(0, 0, 1)
         super().__init__(id, spec, at - fwd * 0.85 * 1.5, at, 1e6, 1e6 + 1, stand_lean=stand_lean, who=who)
         # never walks: the stance at the stop point, both feet planted
         self.origin = at - self.A @ V(0, 0, (self.K + 0.5) * self.stride)
         self.t_start = self.t_arrive = self.t_settled = -1e6
+        self.yaw_fn = yaw_fn
+        self.base_yaw = float(yaw)
+
+    def body_yaw(self, t):
+        return float(self.yaw_fn(t)) if self.yaw_fn is not None else self.yaw
 
     def state(self, t):
         o = self.stop
-        feet = [(o + self.A @ V(0.17 * d, 0, 0), 10_000 + d) for d in (-1, 1)]
+        feet = [(o + self.A @ V(0.17 * d, 0, 0), 10_000 + d, self.A) for d in (-1, 1)]
         return o, feet, 0.0, 0.0
 
     def spec_dict(self):
@@ -379,12 +423,12 @@ class Knock(_Contact):
         g, w = self.gap(t)
         return self.side, self.fist(g), w
 
-    def puff(self, m, t, size=0.38, dur=0.4, pop=0.18):
-        """a small burst of snow dust where the fist meets the surface, already open on the impact frame (age `pop`):
-        makes the contact read even when the camera sees the surface at a grazing angle (call from animate)"""
-        for h in self.hits:
-            if h - 0.5 / FPS <= t < h + dur:
-                m.air.powder(self.P + self.surface.normal * 0.06 + up * 0.02, min(0.99, pop + max(0.0, t - h) / dur * (1 - pop)), size)
+    def puff(self, m, t, size=0.05, k=24, c=0.0, n=5, floor=0.0):
+        """a small burst of SOLID flecks where the fist meets the surface on each hit (house rule: no translucent powder;
+        stiick_fx.flecks), already a little open on the impact frame: makes the contact read at grazing camera angles"""
+        import stiick_fx as fx
+        for j, h in enumerate(self.hits):
+            fx.flecks(m, t, h, self.P + self.surface.normal * 0.06, self.surface.normal, n=n, k=k, c=c, size=size, seed=31 + j, floor=floor)
 
     def spec_dict(self):
         return dict(id=self.id, do=self.kind, who=self.actor.who, side=self.side, times=self.hits, surface=self.surface.spec(),

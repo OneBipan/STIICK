@@ -49,7 +49,57 @@ def gl_patch():
         moderngl._stiick = True
 
 
-def load_scene(folder=STORY):
+FEATURE_DEFAULTS = dict(music=True, sfx=True, ambience=True, narration=True, captions=False)
+
+
+def features(P, override=None):
+    """the project's on/off switches: project.json "features" (or "audio") {music, sfx, ambience, narration, captions},
+    the legacy top-level "captions", then the workflow input / STIICK_FEATURES ("music=off,ambience=on", also
+    true/false/1/0) on top. Audio switches only change the mix; captions change the picture (and the clip hashes)."""
+    f = dict(FEATURE_DEFAULTS)
+    if "captions" in P:
+        f["captions"] = bool(P["captions"])
+    for key in ("audio", "features"):
+        for k, v in (P.get(key) or {}).items():
+            if k in f:
+                f[k] = bool(v)
+    raw = os.environ.get("STIICK_FEATURES", "") if override is None else override
+    for part in re.split(r"[,\s]+", raw.strip()):
+        if not part:
+            continue
+        k, _, v = part.partition("=")
+        k = k.strip().lower()
+        if k not in f:
+            sys.exit(f"unknown feature {k!r} (known: {', '.join(f)})")
+        f[k] = v.strip().lower() in ("1", "true", "on", "yes", "")
+    return f
+
+
+def powder_guard(allow):
+    """house rule: the engine's soft translucent powder cloud (Air.powder) is banned unless the project opts in with
+    "allow_powder": true; a call fails the frame instead of drawing milky patches (lint.py catches it statically too)"""
+    from engine.effects import Air
+    if allow or getattr(Air, "_stiick_guard", False):
+        return
+
+    def banned(self, *a, **k):
+        raise RuntimeError("air.powder is banned by the house effects rule (soft translucent cloud); use stiick_fx.debris / "
+                           "flecks (solid pieces) or set \"allow_powder\": true in project.json")
+    Air.powder = banned
+    Air._stiick_guard = True
+
+
+def _allow_powder():
+    try:
+        plan = json.load(open(BUILD / "plan.json"))
+        P = json.load(open(ROOT / "projects" / plan["name"] / "project.json", encoding="utf-8"))
+        return bool(P.get("allow_powder", False))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def load_scene(folder=STORY, allow_powder=None):
+    powder_guard(_allow_powder() if allow_powder is None else allow_powder)
     sys.path.insert(0, str(folder))
     scene = runpy.run_path(str(folder / "scene.py"))["scene"]
     return scene
@@ -69,6 +119,15 @@ def script_spelling(words, script):
                     print(f"words: heard {words[k + n]['w']!r}, script says {ref[i + n]!r}")
                 out[k + n]["w"] = ref[i + n]
     return out
+
+
+def voice_key(P):
+    """what the narration depends on: the script lines, the voice block and the voice / word-time code"""
+    import hashlib
+    h = hashlib.sha256(json.dumps(dict(script=P["script"], voice=P.get("voice", {})), sort_keys=True).encode())
+    for f in ("pipeline/voice.py", "pipeline/words.py", "pipeline/requirements.txt"):
+        h.update((ROOT / f).read_bytes())
+    return h.hexdigest()[:20]
 
 
 def strict_words(words):
@@ -155,10 +214,10 @@ def style_h(P, scene, words):
     """style.json for build/story-H, the house style. project.json keys (all optional):
       "captions": false            one-word pop captions in a safe band, only when true
       "camera": {"creep": 0, "lens": {"shot": 1.2}, "punch": [{"word", "nth", "zoom" <= 1.25, "in", "hold", "out"}] (<= 2),
-                 "kicks": [{"cue"|"word"|"t", "nth", "g"}], "xfade": 6 | {"shot": n}, "dof": 0.9}"""
+                 "kicks": [{"cue"|"word"|"t", "nth", "g"}], "xfade": 0 (house default: clean hard cuts) | n | {"shot": n}, "dof": 0.9}"""
     cam = dict(P.get("camera", {}))
     cfg = dict(style="H", creep=float(cam.get("creep", 0.0)), punch=[], bumps=[], kicks=resolve_kicks(cam.get("kicks", []), scene, words),
-               xfade=cam.get("xfade", 6), lens=cam.get("lens", 1.0), dof=float(cam.get("dof", 0.9)), captions=bool(P.get("captions", False)))
+               xfade=cam.get("xfade", 0), lens=cam.get("lens", 1.0), dof=float(cam.get("dof", 0.9)), captions=features(P)["captions"])
     punches = list(cam.get("punch", []))
     if len(punches) > 2:
         print(f"::warning::house style allows at most 2 punch-ins per short; using the first 2 of {len(punches)}")
@@ -217,12 +276,14 @@ def prepare(a):
         if f.suffix in (".glsl", ".md") and f.name != "README.md":
             shutil.copyfile(f, STORY / f.name)
     (STORY / "script.txt").write_text(" ".join(P["script"]) + "\n", encoding="utf-8")
+    (STORY / "lines.json").write_text(json.dumps(P["script"], indent=1, ensure_ascii=False), encoding="utf-8")
     # the action library + world helpers (a scene imports them as stiick_actions / stiick_props) and the story's scripted
     # actions (project.json "actions" -> actions.json; the scene resolves their times on words.json and
     # engines/moderngl/tools/action_check.py checks every one of them before anything renders)
     tools = Path(__file__).resolve().parent
     shutil.copyfile(tools / "actions.py", STORY / "stiick_actions.py")
     shutil.copyfile(tools / "props.py", STORY / "stiick_props.py")
+    shutil.copyfile(tools / "fx.py", STORY / "stiick_fx.py")
     (STORY / "actions.json").write_text(json.dumps(P.get("actions", []), indent=1), encoding="utf-8")
     V = P.get("voice", {})
     provider = V.get("provider", "kokoro")
@@ -246,8 +307,13 @@ def prepare(a):
         if provider == "elevenlabs":
             print("::warning::voice.provider elevenlabs but no ELEVENLABS_API_KEY secret: using Kokoro + faster-whisper")
         vd = BUILD / "voice"
-        subprocess.run([sys.executable, str(ROOT / "pipeline/voice.py"), str(proj_dir / "project.json"), "--out", str(vd)], check=True)
-        subprocess.run([sys.executable, str(ROOT / "pipeline/words.py"), str(vd / "voice.wav"), str(proj_dir / "project.json")], check=True)
+        key = voice_key(P)
+        if (vd / "key.txt").exists() and (vd / "key.txt").read_text().strip() == key and (vd / "words.json").exists():
+            print(f"voice: reusing the cached narration {key} (same script and voice settings: word times stay identical)")
+        else:
+            subprocess.run([sys.executable, str(ROOT / "pipeline/voice.py"), str(proj_dir / "project.json"), "--out", str(vd)], check=True)
+            subprocess.run([sys.executable, str(ROOT / "pipeline/words.py"), str(vd / "voice.wav"), str(proj_dir / "project.json")], check=True)
+            (vd / "key.txt").write_text(key + "\n")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(vd / "voice.wav"), "-ac", "1", "-ar", "44100", "-b:a", "192k", str(STORY / "voice.mp3")], check=True)
         words = strict_words(script_spelling(json.load(open(vd / "words.json")), " ".join(P["script"])))
         json.dump(words, open(STORY / "words.json", "w"), indent=2, ensure_ascii=False)
@@ -449,12 +515,23 @@ def mix_h(scene, story, out):
             sfx.append(dict(kind=SFX_H[c][0], t=t, level=SFX_H[c][1]))
         else:
             print(f"::warning::house style has no sound for cue {c!r}")
-    sfx += P.get("sfx", [])
+    extra = json.loads(json.dumps(P.get("sfx", [])))
+    _resolve_words(extra, words, "sfx")
+    sfx += extra
+    # per-action foley from the scene (scene.stiick_sfx: [{t, kind, level, dur, pan, action, at}]): times are the
+    # scripted action / contact times (frame-snapped); score.py places each sound so its ONSET lands on t and checks it
+    for e in getattr(scene, "stiick_sfx", []) or []:
+        e = dict(e)
+        e.setdefault("align", "onset")
+        e.setdefault("at", e["t"])
+        sfx.append(e)
     music["hits"] = hits
+    F = features(P)
     story_text = " ".join([P.get("title", ""), P.get("mood", "") if isinstance(P.get("mood"), str) else "", " ".join(P.get("script", []))])
     S = dict(name=plan["name"], fps=scene.fps, total=len(scene.frames()), music=music, mood=P.get("mood"), story_text=story_text,
              ambience=amb, shots=shots, flash=None, kicks=cfg.get("kicks", []), cast=dict(actors=[], groups=[], crowds=[]), fx=[], sfx=sfx,
-             sfx_db=float(P.get("sfx_db", 0.0)), kick_level=-4.0)
+             sfx_db=float(P.get("sfx_db", 0.0)), kick_level=float(P.get("kick_level", -4.0)), kick_sound=P.get("kick_sound", "flump"),
+             features={k: F[k] for k in ("music", "sfx", "ambience", "narration")})
     d = BUILD / "audio-H"
     d.mkdir(parents=True, exist_ok=True)
     (d / "score-input.json").write_text(json.dumps(S, indent=1))
@@ -493,6 +570,118 @@ def still(a):
     print("stills", a.style, [round(t * scene.fps) for t in a.at])
 
 
+RENDER_VERSION = "stiick-render-1"      # bump when render() / the encoder settings change in a way the hash cannot see
+
+
+def _shot_hash_worker(args):
+    """content hash of one shot's frames: everything the renderer consumes to draw them (see hashes())"""
+    import hashlib, inspect
+    style, k, gbytes = args
+    story = BUILD / f"story-{style}"
+    scene = load_scene(story)
+    from engine.camera import project
+    cfg = json.load(open(story / "style.json")) if (story / "style.json").exists() else {}
+    plan = json.load(open(BUILD / "plan.json"))
+    w = SIZES[plan.get("quality", "preview")]
+    import grammar
+    spans = grammar.xfade_spans(scene, cfg) if style in ("C", "H") else []
+    kicks = [(float(a), float(b)) for a, b in cfg.get("kicks", [])]
+    shot = scene.shots[k]
+    r = scene.frames(shot.name)
+    h = hashlib.blake2b(gbytes, digest_size=20)
+    h.update(repr((shot.name, r.start, r.stop, shot.light, shot.shadow, shot.sd, shot.rim, shot.fast, shot.rush)).encode())
+
+    def geo(sh, t):
+        a = sh.spline(t)
+        h.update(np.asarray(a, "f8").tobytes())
+        eye, B, lens, vp, focus = project(a)
+        m = scene.geometry(t, eye, sh)
+        pk = m.pack()
+        if pk is not None:
+            h.update(pk[0].tobytes()); h.update(pk[1].tobytes())
+        fl = m.air.pack()
+        if fl is not None:
+            h.update(fl.tobytes())
+        h.update(repr(sorted((kk, np.asarray(v).tolist() if hasattr(v, "__len__") else v) for kk, v in m.uniforms.items())).encode())
+        h.update(np.asarray(m.soles[:20], "f8").tobytes() if m.soles else b"-")
+        h.update(repr([(sp.name, ex) for sp, ex in m.materials]).encode())
+        h.update(repr(dataclass_repr(scene.cast)).encode())
+
+    import numpy as np
+    for f in r:
+        drawn = []
+        span = next((x for x in spans if x[1] <= f < x[2]), None)
+        if span is None:
+            drawn = [(scene.shot(f), 1.0)]
+        else:
+            kk, a0, b0, n = span
+            al = (f - a0 + 1) / (n + 1)
+            drawn = [(scene.shots[kk - 1], 1 - al), (scene.shots[kk], al)]
+        for sh, al in drawn:
+            quick = any(a <= f / scene.fps <= b for a, b in sh.fast)
+            rush = any(a <= f / scene.fps <= b for a, b in sh.rush)
+            samples = (10 if rush else 5 if quick else 2) if w == 540 else (20 if rush else 11 if quick else 5)
+            samples *= 2 if w == 2160 else 1
+            shutter = 0.253 if quick else 0.23
+            h.update(repr((sh.name, round(al, 6), samples)).encode())
+            for i in range(samples):
+                geo(sh, (f + ((i + 0.5) / samples - 0.5) * shutter) / scene.fps)
+        h.update(repr(round(grammar.kick_at(f / scene.fps, kicks), 9)).encode())
+    return k, h.hexdigest()
+
+
+def dataclass_repr(cast):
+    return [repr(c) for c in cast]
+
+
+def hashes(a):
+    """Per-shot content hashes for the clip cache (engines/moderngl/tools/cache.py). A shot's hash covers what its
+    frames are drawn from, measured, not guessed: for every frame and every shutter sample of the shot, the camera
+    spline values (lens / punch-ins included), the frame's full mesh (scene.geometry: every vertex, index, material,
+    particle row, uniform, contact pad, palette), crossfade partners and weights, the impact-kick offset; plus the
+    static world mesh, the style settings that act on the frame (dof, captions + words when on), the render size,
+    the pinned engine commit, grammar.py and this file's render code. So an edit to one shot's camera or timing
+    re-renders exactly the shots whose pictures change, and a narration change re-renders every shot it moves.
+    Audio switches (music / sfx / ambience / narration) are not in it: toggling them re-mixes only."""
+    import hashlib, inspect
+    from multiprocessing import Pool
+    story = BUILD / f"story-{a.style}"
+    scene = load_scene(story)
+    plan = json.load(open(BUILD / "plan.json"))
+    cfg = json.load(open(story / "style.json")) if (story / "style.json").exists() else {}
+    from engine.core import Mesh
+    m = Mesh()
+    scene.world(m)
+    g = hashlib.blake2b(digest_size=20)
+    pk = m.pack()
+    if pk is not None:
+        g.update(pk[0].tobytes()); g.update(pk[1].tobytes())
+    lock = json.load(open(ROOT / "locks" / "animation-engine.json"))
+    g.update(repr((RENDER_VERSION, a.style, plan.get("quality"), scene.fps, lock["sha"], tuple(scene.signs), scene.shader,
+                   cfg.get("dof"), cfg.get("captions"), cfg.get("xfade"))).encode())
+    g.update((Path(__file__).resolve().parent / "grammar.py").read_bytes())
+    g.update(inspect.getsource(render).encode())
+    if cfg.get("captions") or a.style == "B":
+        g.update((story / "words.json").read_bytes())
+    gb = g.digest()
+    import time
+    t0 = time.monotonic()
+    jobs = [(a.style, k, gb) for k in range(len(scene.shots))]
+    with Pool(max(1, min(os.cpu_count() or 2, len(jobs)))) as pool:
+        res = dict(pool.map(_shot_hash_worker, jobs))
+    shots = []
+    for k, s in enumerate(scene.shots):
+        r = scene.frames(s.name)
+        shots.append(dict(id=k + 1, name=s.name, a=r.start, b=r.stop, frames=len(r), hash=res[k]))
+    man = dict(project=plan["name"], style=a.style, quality=plan.get("quality"), size=plan.get("size"), fps=scene.fps, frames=plan["frames"],
+               engine=f"{lock['repo']}@{lock['sha']}", render_version=RENDER_VERSION, global_hash=gb.hex(), shots=shots,
+               seconds=round(time.monotonic() - t0, 1))
+    Path(a.out).write_text(json.dumps(man, indent=1))
+    for x in shots:
+        print(f"clip hash: shot {x['id']:2d} {x['name']:<12} frames {x['a']}-{x['b'] - 1} ({x['frames']}) {x['hash']}")
+    print(f"clip hashes for {len(shots)} shots in {man['seconds']} s -> {a.out}")
+
+
 def engine_cli(args):
     gl_patch()
     os.environ.setdefault("ENGINE_CACHE", str(BUILD / ".engine-cache"))
@@ -516,7 +705,8 @@ if __name__ == "__main__":
     p = sub.add_parser("still"); p.add_argument("--style", default="B", choices=STYLES); p.add_argument("--at", nargs="+", type=float, required=True)
     p.add_argument("--quality", default="draft")
     p = sub.add_parser("mix"); p.add_argument("--out", required=True); p.add_argument("--style", default="B", choices=STYLES)
+    p = sub.add_parser("hashes"); p.add_argument("--out", required=True); p.add_argument("--style", default="H", choices=STYLES)
     a = ap.parse_args()
     if a.cmd == "render" and not a.quality:
         a.quality = json.load(open(BUILD / "plan.json")).get("quality", "preview")
-    {"prepare": prepare, "render": render, "mix": mix, "still": still}[a.cmd](a)
+    {"prepare": prepare, "render": render, "mix": mix, "still": still, "hashes": hashes}[a.cmd](a)
