@@ -544,10 +544,10 @@ def house(m):
         nrm = Rr @ V(0, 1, 0)
         nrm = nrm if nrm[1] > 0 else -nrm
         c = V(0, base_y, ze) + d / 2
-        m.box(c, V(17.6, 0.32, L + 0.2), K("roof"), Rr)
+        m.box(c, V(17.6, 0.32, L + 0.2), K("roof"), R=Rr)
         for j in range(1, 6):     # tile courses
             p = V(0, base_y, ze) + d * (j / 6) + nrm * 0.17
-            m.box(p, V(17.6, 0.05, 0.12), K("roof_dk"), Rr)
+            m.box(p, V(17.6, 0.05, 0.12), K("roof_dk"), R=Rr)
     for sx in (-1, 1):
         x = sx * 8.16
         tri = np.array([[[x, base_y - 0.2, 4.15], [x, base_y - 0.2, -9.15]], [[x, ridge_y - 0.1, zr], [x, ridge_y - 0.1, zr]]])
@@ -601,9 +601,9 @@ def kitchen(m):
             m.box(V(x, (TOP - 0.12) / 2, z), V(0.16, TOP - 0.12, 0.16), K("table_dk"))
     for x, z, yaw in ((-3.0, -3.1, pi / 2), (3.2, -3.0, -pi / 2)):
         R = rot(yaw)
-        m.box(V(x, 1.05, z), V(1.0, 0.1, 1.0), K("chair"), R)
-        m.box(V(x, 0.5, z) + R @ V(0, 0, -0.45), V(1.0, 1.0, 0.08), K("chair"), R)
-        m.box(V(x, 1.75, z) + R @ V(0, 0, -0.45), V(1.0, 1.3, 0.08), K("chair"), R)
+        m.box(V(x, 1.05, z), V(1.0, 0.1, 1.0), K("chair"), R=R)
+        m.box(V(x, 0.5, z) + R @ V(0, 0, -0.45), V(1.0, 1.0, 0.08), K("chair"), R=R)
+        m.box(V(x, 1.75, z) + R @ V(0, 0, -0.45), V(1.0, 1.3, 0.08), K("chair"), R=R)
     # hanging lamp over the table (a foreground layer for the high cameras)
     A.rod(m, V(0.2, 7.0, -2.4), V(0.2, 5.9, -2.4), 0.02, K("frame"))
     m.shape(V(0.2, 5.35, -2.4), [0.75, 0.7, 0.4, 0.08, 0.06], [0, 0.12, 0.45, 0.58, 0.6], K("lamp"), 0, n=25)
@@ -667,7 +667,7 @@ def door(m, t):
     a = -1.75 * ease(DOOR_T, DOOR_T + 0.35, t) + 0.12 * sin(min(1.0, max(0.0, (t - DOOR_T - 0.35) / 0.6)) * pi) * (t > DOOR_T + 0.35)
     R = rot(a)
     hinge = V(2.36, 0, 3.98)
-    m.box(hinge + R @ V(-1.16, 2.47, -0.06), V(2.28, 4.9, 0.12), K("door"), R)
+    m.box(hinge + R @ V(-1.16, 2.47, -0.06), V(2.28, 4.9, 0.12), K("door"), R=R)
     m.ball(hinge + R @ V(-2.05, 2.4, -0.16), V(0.07, 0.07, 0.07), K("handle"))
     m.ball(hinge + R @ V(-2.05, 2.4, 0.04), V(0.07, 0.07, 0.07), K("handle"))
 
@@ -676,8 +676,8 @@ def box_prop(m, t):
     c = BOX_P.pos(t)
     sx, sy, sz = BOX_SZ
     R = rot(box_yaw(t))
-    m.box(c + V(0, sy / 2, 0), V(sx, sy, sz), K("carton"), R)
-    m.box(c + R @ V(0, sy + 0.005, -sz / 2), V(sx, 0.01, 0.02), K("carton_dk"), R)
+    m.box(c + V(0, sy / 2, 0), V(sx, sy, sz), K("carton"), R=R)
+    m.box(c + R @ V(0, sy + 0.005, -sz / 2), V(sx, 0.01, 0.02), K("carton_dk"), R=R)
     out = {nm for nm, e in EGGS.items() if t >= e.keys[0][0]}
     taken = {int(i) for i, nm in enumerate(("egg_p", "egg_c", "egg_1", "egg_2", "egg_s1", "egg_s2", "egg_l")) if nm in out}
     for i in range(12):
@@ -748,12 +748,12 @@ def paper(m, t):
     if h is not None:
         yaw = PAPA_A.body_yaw(t)
         R = rot(yaw) @ tilt(-0.35)
-        m.box(c, V(0.78, 0.55, 0.02), K("paper"), R)
+        m.box(c, V(0.78, 0.55, 0.02), K("paper"), R=R)
         for j in range(4):
-            m.box(c + R @ V(-0.18, 0.18 - 0.11 * j, 0.012), V(0.32, 0.03, 0.004), K("paper_ink"), R)
-        m.box(c + R @ V(0.2, 0.05, 0.012), V(0.26, 0.3, 0.004), K("picture"), R)
+            m.box(c + R @ V(-0.18, 0.18 - 0.11 * j, 0.012), V(0.32, 0.03, 0.004), K("paper_ink"), R=R)
+        m.box(c + R @ V(0.2, 0.05, 0.012), V(0.26, 0.3, 0.004), K("picture"), R=R)
     else:
-        m.box(c, V(0.78, 0.02, 0.55), K("paper"), rot(0.3))
+        m.box(c, V(0.78, 0.02, 0.55), K("paper"), R=rot(0.3))
 
 
 def animate(m, t):
@@ -810,7 +810,7 @@ key(LS(10) + 0.3, (-2.6, 3.7, -2.4), (-6.5, 2.7, 0.3), 40)                  # th
 key(LW(10, "takes") - 0.45, (-0.6, 3.6, -2.7), (-0.2, 2.35, 0.25), 40)
 key(LS(11) + 0.3, (-0.9, 3.4, -2.6), (-0.6, 2.55, 0.2), 38, hold=LE(11) - 0.2)
 key(LS(12) + 0.3, (-0.75, 2.45, -2.35), (-0.8, 2.15, -0.4), 36, hold=LE(14) - 0.15)
-key(LS(15) + 0.3, (-0.35, 2.35, -2.3), (-0.4, 1.98, -0.62), 32, hold=T_RE2 + 0.1)
+key(LS(15) + 0.3, (-0.35, 2.35, -2.3), (-0.4, 1.98, -0.62), 34, hold=T_RE2 + 0.1)
 key(T_RE2 + 0.8, (0.4, 3.5, -3.3), (0.4, 2.55, -0.4), 46, hold=LE(17))
 key(LS(18) + 0.25, (0.1, 3.6, -1.6), (0.2, 2.6, -4.85), 40, hold=LE(18))
 key(LS(19) + 0.55, (-0.85, 2.3, -1.75), (-0.85, 1.86, -0.72), 26, hold=LE(20) - 0.1)
