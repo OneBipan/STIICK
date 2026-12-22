@@ -454,6 +454,12 @@ GEN.update({"clink_glass": lambda r, d: G.clink(r, r.uniform(2400, 3200), 0.22, 
             "gasp": lambda r, d: G.whoa(r, base=r.uniform(220, 260), dur=0.35), "kettle_lift": lambda r, d: _kettle(r), "kettle_set": lambda r, d: _kettle(r, set_down=True),
             "glass_set": lambda r, d: addm(G.clink(r, r.uniform(1800, 2400), 0.1, 0.5) * 0.5, G.push_thump(r) * 0.2), "kitchen_step": _step,
             "chair": lambda r, d: G.creak(d or 0.5, r) * 0.6, "cupboard": lambda r, d: addm(G.creak(0.35, r) * 0.4, G.push_thump(r) * 0.3)})
+# recorded CC0 foley (engines/three/audio/sfx_lib.py, packs pinned in locks/sfx.json, fetched at run time): these kinds
+# replace the synthesized ones of the same name; each is layered contact + body + tail with per-hit pitch / volume jitter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sfx_lib  # noqa: E402
+for _k in sfx_lib.kinds():
+    GEN[_k] = (lambda r, d, _k=_k: sfx_lib.render(_k, r, SR, d))
 def onset(x, frac=0.25):
     """index of a sound's attack: the first sample at frac of its peak (mono sum)"""
     y = np.abs(np.asarray(x, float)); y = y.mean(0) if y.ndim == 2 else y

@@ -1,0 +1,17 @@
+{
+ "note": "Recorded CC0 sound packs, fetched at run time by engines/three/audio/sfx_lib.py (never vendored). Licence checked 2026-12-22 on each OpenGameArt page (License(s): CC0) and, where the zip has one, its own licence file. sha256 of the zip as downloaded 2026-12-22.",
+ "packs": {
+  "kenney-rpg": {"title": "50 RPG sound effects", "author": "Kenney (kenney.nl)", "licence": "CC0-1.0",
+                 "page": "https://opengameart.org/content/50-rpg-sound-effects",
+                 "url": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+                 "sha256": "3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231", "dir": "OGG"},
+  "kenney-casino": {"title": "54 casino sound effects (cards, dice, chips)", "author": "Kenney (kenney.nl)", "licence": "CC0-1.0",
+                    "page": "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips",
+                    "url": "https://opengameart.org/sites/default/files/kenney_casino-audio.zip",
+                    "sha256": "f36250766ac5bc378c13708ddf12a23a8e54a3251f8d482c7536e51b5dbafa18", "dir": "Audio"},
+  "rubberduck-80": {"title": "80 CC0 RPG SFX", "author": "rubberduck (OpenGameArt)", "licence": "CC0-1.0",
+                    "page": "https://opengameart.org/content/80-cc0-rpg-sfx",
+                    "url": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+                    "sha256": "1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd", "dir": ""}
+ }
+}

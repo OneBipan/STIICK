@@ -31,3 +31,23 @@ mromidev/claude-animated-shorts licence notice (MIT):
 > documentation files (the "Software"), to deal in the Software without restriction, ... The above copyright notice
 > and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS
 > PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. The full text travels with the fetched copy (`upstream-c3/src/LICENSE`).
+
+## Recorded sound effects (CC0, fetched at run time, never vendored)
+
+The house soundtrack's action foley (engines/three/audio/sfx_lib.py) layers recordings from these packs, pinned by
+URL and sha256 in `locks/sfx.json`. All three are dedicated to the public domain under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/); credit is not required but is given gladly:
+
+- "50 RPG sound effects" by Kenney (kenney.nl), https://opengameart.org/content/50-rpg-sound-effects (footsteps,
+  cloth, doors, creaks, book / paper, metal pot, metal click). Its license.txt: CC0.
+- "54 casino sound effects (cards, dice, chips)" by Kenney (kenney.nl),
+  https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips (chips, dice, card slides: egg taps,
+  spins, wobbles). Its License.txt: CC0.
+- "80 CC0 RPG SFX" by rubberduck, https://opengameart.org/content/80-cc0-rpg-sfx (wood snaps and slime: the egg
+  crack and splat). Licence on its OpenGameArt page: CC0.
+
+## OneTake Shorts kit (reference only)
+
+The one-take camera keys (onetake.py), the storyboard format (storyboard.json) and the acting goals (expression set,
+hand gestures, tracked hand-offs) follow the ideas of the "OneTake Shorts" kit by Shailendra Soni that the user
+shared. No code, character, asset, voice or sound from it is used or redistributed.

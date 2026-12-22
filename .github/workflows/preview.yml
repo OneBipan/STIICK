@@ -47,7 +47,20 @@ jobs:
           if [ "${{ steps.d.outputs.family }}" = moderngl ]; then python3 engines/moderngl/tools/lint.py "projects/$PROJECT"; mkdir -p build; [ "$TIMING" != voice ] || python3 engines/moderngl/tools/cache.py voice-get "$PROJECT"; fi
           if [ "$TIMING" = voice ]; then bash pipeline/prepare.sh "$PROJECT"; else bash pipeline/prepare.sh "$PROJECT" --estimate; fi
           mkdir -p stills; S=$(date +%s)
+          [ -f upstream-c3/src/templates/audio/dsp.py ] || true
           if [ "${{ steps.d.outputs.family }}" = moderngl ]; then
+            # storyboard check (report only here; produce fails on it) + the board's tokens in `at`:
+            #   sheets = character / expression sheets and set views (sheets.py), beats = a still in the middle of every beat
+            eval "${AE_RUN:-} python3 engines/moderngl/tools/storyboard.py validate --out stills/storyboard.json" | tee stills/storyboard.txt || echo "::warning::storyboard check failed"
+            if echo ",$AT," | grep -q ',sheets,'; then
+              eval "${AE_RUN:-} python3 engines/moderngl/tools/sheets.py --out stills/sheets"
+              AT=$(echo ",$AT," | sed 's/,sheets,/,/; s/^,//; s/,$//')
+            fi
+            if echo ",$AT," | grep -q ',beats,'; then
+              BT=$(eval "${AE_RUN:-} python3 engines/moderngl/tools/storyboard.py times" | tail -1)
+              AT=$(echo ",$AT," | sed "s/,beats,/,$BT,/; s/^,//; s/,\$//")
+              echo "beat stills at $AT"
+            fi
             [ -n "$AT" ] || AT=$(python3 -c "import json;print(','.join(f\"{(s['a']+s['b'])/2/30:.2f}\" for s in json.load(open('build/shots.json'))['shots']))")
             if [ "$AT" = actions ]; then
               # stills at every scripted action moment: each contact time and 0.15 s before it, each event, each walk's arrival + settle

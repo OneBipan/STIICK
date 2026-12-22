@@ -1,0 +1,239 @@
+{
+ "engine": "moderngl",
+ "title": "The egg that spins back",
+ "note": "~2 min one-take story on the STIICK acting kit (dynamic-camera branch): 4 characters, house with roof + ceiling, outside to inside camera, recorded CC0 foley, no music.",
+ "facts": [
+  {
+   "claim": "Spin an egg, stop it briefly and let go: a hard-boiled egg stays still, a raw egg starts turning again, because the liquid inside keeps moving and drags the shell back into motion.",
+   "source": "https://annex.exploratorium.edu/cooking/eggs/activity-spin.html",
+   "status": "fact"
+  },
+  {
+   "claim": "The yolk and white of a raw egg aren't attached to the shell, so they carry on moving when you stop the outside.",
+   "source": "https://spark.iop.org/spinning-eggs",
+   "status": "fact"
+  },
+  {
+   "claim": "A hard-boiled egg spins smoothly with its solid centre; a raw egg wobbles as the fluid moves; it is an example of inertia (Newton's first law).",
+   "source": "https://www.scienceworld.ca/resource/egg-spinning",
+   "status": "fact"
+  },
+  {
+   "claim": "Arjun, Priya, Papa, Nani, the picnic, the cake and the mix-up.",
+   "status": "invented"
+  }
+ ],
+ "script": [
+  "Arjun is sprinting up the garden path with a whole box of eggs, and that is already a mistake.",
+  "Six are boiled for the school picnic. Six are raw for Nani's cake.",
+  "And somebody mixed them all up.",
+  "He bursts through the door. Papa! Which ones are boiled?",
+  "Papa does not even look up from his paper. Easy. Shake them. A raw one sloshes.",
+  "Arjun shakes an egg next to his ear. Nothing. He shakes another one. Still nothing.",
+  "Priya rolls her eyes. Just crack one, genius.",
+  "So he cracks one on the bowl. Raw. All over his hand.",
+  "Eleven eggs left, and one very sticky boy.",
+  "Then Nani walks in, pushes up her glasses, and takes the box.",
+  "No shaking. No cracking. Just watch.",
+  "She lays one egg on its side and gives it a spin.",
+  "It whirls, fast and smooth, like a little top.",
+  "She touches it with one finger. It stops dead. Boiled.",
+  "She spins the next egg. This one wobbles, lazy and slow.",
+  "She stops it with one finger, and lets go.",
+  "And the egg starts spinning again, all by itself.",
+  "Priya's jaw drops. Wait. How?",
+  "Here is the trick. A boiled egg is solid inside, white and yolk stuck to the shell.",
+  "Stop the shell, and you stop everything.",
+  "A raw egg is liquid inside. Spin it, and the liquid starts swirling too.",
+  "Your finger only stops the shell. The liquid keeps on swirling.",
+  "Let go, and that swirling liquid drags the shell back into a spin.",
+  "Scientists call it inertia. Things that are moving want to keep moving.",
+  "Papa tries it himself. Spin, stop, let go. It spins again. Raw.",
+  "He gives Nani a thumbs up, and goes very quiet about the shaking.",
+  "Arjun sorts the rest in under a minute. Six boiled. Five raw.",
+  "He hands the last boiled egg to Nani.",
+  "She spins it one more time, smooth and fast, and smiles.",
+  "Then Arjun carries the box back down the garden path. Walking, this time.",
+  "Twelve eggs, one finger, and only one crack."
+ ],
+ "voice": {
+  "provider": "kokoro",
+  "voice": "am_michael",
+  "speed": 1.05,
+  "lang": "a",
+  "lead": 0.15,
+  "gap": 0.3,
+  "tail": 1.2
+ },
+ "moderngl": {
+  "scene": "scene.py",
+  "quality": "preview",
+  "require_checks": false
+ },
+ "style": "H",
+ "mood": "bright family kitchen comedy, neutral daylight",
+ "features": {
+  "music": false,
+  "sfx": true,
+  "ambience": false,
+  "narration": true,
+  "captions": false
+ },
+ "allow_powder": false,
+ "kick_sound": "none",
+ "camera": {
+  "creep": 0,
+  "punch": [],
+  "kicks": [],
+  "dof": 0.35,
+  "xfade": 0
+ },
+ "actions": [
+  {
+   "id": "arjun-run",
+   "do": "walk",
+   "what": "runs up the path, through the door, stops at the table",
+   "line": 1,
+   "who": "arjun"
+  },
+  {
+   "id": "nani-in",
+   "do": "walk",
+   "what": "walks in from the side door to Arjun",
+   "line": 9,
+   "who": "nani"
+  },
+  {
+   "id": "box-handoff",
+   "do": "handoff",
+   "what": "egg box: Arjun's hands -> Nani's hands",
+   "line": 10,
+   "word": "takes"
+  },
+  {
+   "id": "egg-handoff",
+   "do": "handoff",
+   "what": "last boiled egg: Arjun -> Nani",
+   "line": 28,
+   "word": "hands"
+  },
+  {
+   "id": "papa-palm",
+   "do": "gesture",
+   "what": "palm-up explain while reading",
+   "line": 5,
+   "who": "papa",
+   "word": "Easy"
+  },
+  {
+   "id": "arjun-ear",
+   "do": "gesture",
+   "what": "egg shaken at his ear",
+   "line": 6,
+   "who": "arjun",
+   "word": "shakes"
+  },
+  {
+   "id": "priya-hips",
+   "do": "gesture",
+   "what": "hands on hips",
+   "line": 7,
+   "who": "priya",
+   "word": "rolls"
+  },
+  {
+   "id": "nani-glasses",
+   "do": "gesture",
+   "what": "pushes up her glasses",
+   "line": 10,
+   "who": "nani",
+   "word": "pushes"
+  },
+  {
+   "id": "nani-waveoff",
+   "do": "gesture",
+   "what": "waves the bad ideas off",
+   "line": 11,
+   "who": "nani",
+   "word": "No"
+  },
+  {
+   "id": "nani-stop1",
+   "do": "gesture",
+   "what": "finger stops egg 1",
+   "line": 14,
+   "who": "nani",
+   "word": "touches"
+  },
+  {
+   "id": "nani-stop2",
+   "do": "gesture",
+   "what": "finger stops egg 2",
+   "line": 16,
+   "who": "nani",
+   "word": "stops"
+  },
+  {
+   "id": "priya-clutch",
+   "do": "gesture",
+   "what": "clutches her head",
+   "line": 18,
+   "who": "priya",
+   "word": "Wait"
+  },
+  {
+   "id": "nani-explain",
+   "do": "gesture",
+   "what": "palm-up explain",
+   "line": 19,
+   "who": "nani",
+   "word": "Here"
+  },
+  {
+   "id": "nani-hold",
+   "do": "gesture",
+   "what": "finger holds the raw egg's shell",
+   "line": 22,
+   "who": "nani",
+   "word": "stops"
+  },
+  {
+   "id": "papa-thumbs",
+   "do": "gesture",
+   "what": "thumbs-up to Nani",
+   "line": 26,
+   "who": "papa",
+   "word": "thumbs"
+  },
+  {
+   "id": "egg1-spin",
+   "do": "event",
+   "what": "egg 1 spinning on the table",
+   "line": 13,
+   "word": "whirls"
+  },
+  {
+   "id": "egg-crack",
+   "do": "event",
+   "what": "egg cracks on the bowl rim",
+   "line": 8,
+   "word": "cracks"
+  },
+  {
+   "id": "egg2-restart",
+   "do": "event",
+   "what": "egg 2 turning again by itself",
+   "line": 17,
+   "word": "starts"
+  },
+  {
+   "id": "cut-swirl",
+   "do": "event",
+   "what": "liquid swirl inside the raw cutaway",
+   "line": 22,
+   "word": "swirling"
+  }
+ ],
+ "sfx_db": 0.0,
+ "credits": "Story and scene: STIICK acting kit on the nocodehack/animation-engine API (Apache-2.0). Foley: Kenney (CC0) and rubberduck (CC0) via OpenGameArt, see CREDITS.md."
+}

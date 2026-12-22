@@ -284,6 +284,12 @@ def prepare(a):
     shutil.copyfile(tools / "actions.py", STORY / "stiick_actions.py")
     shutil.copyfile(tools / "props.py", STORY / "stiick_props.py")
     shutil.copyfile(tools / "fx.py", STORY / "stiick_fx.py")
+    # acting kit (drawn cast, faces, gestures, props), one-take camera, storyboard (projects/<name>/storyboard.json)
+    shutil.copyfile(tools / "acting.py", STORY / "stiick_acting.py")
+    shutil.copyfile(tools / "onetake.py", STORY / "stiick_onetake.py")
+    shutil.copyfile(tools / "storyboard.py", STORY / "stiick_storyboard.py")
+    if (proj_dir / "storyboard.json").exists():
+        shutil.copyfile(proj_dir / "storyboard.json", STORY / "storyboard.json")
     (STORY / "actions.json").write_text(json.dumps(P.get("actions", []), indent=1), encoding="utf-8")
     V = P.get("voice", {})
     provider = V.get("provider", "kokoro")

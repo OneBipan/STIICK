@@ -1,0 +1,186 @@
+"""STIICK one-take camera (after the OneTake kit's K / T / L keyframes; code only, engine unmodified). Copied into each
+story folder as stiick_onetake.py by ae.py prepare.
+
+One camera that never cuts. Keys (times in seconds):
+  cam.K(t, aim, dist, yaw, pitch, fov)          orbit key around a WORLD point: the eye sits `dist` from `aim`, at
+                                                horizontal angle `yaw` (deg, 0 = on the +z side, unwrap past 360) and
+                                                `pitch` (deg, + = above), vertical field of view `fov` (deg)
+  cam.T(t, target, offset, dist, yaw, pitch, fov)  FOLLOW key: aim = target(t) + offset (a moving actor / prop)
+  cam.E(t, eye, aim, fov)                       an exact eye point (doorway threading): converted to an orbit key
+  cam.hold(t0, t1)                              a deliberate camera hold (also where the clip cache splits windows)
+  bank=None (default) = automatic: a small roll into fast arcs (<= max_bank deg) that unwinds on arrival; a number adds
+  to it. Between keys every parameter blends (ease per key, default smooth), then the whole path is Gaussian smoothed
+  (sd seconds), like the kit's track().
+
+Rules checked by check(): a lens change of more than 3 deg needs at least 0.6 units of eye travel during it; the eye
+never enters a solid box (walls, furniture: `solids`) and keeps `clear` units from it (doorways are the gaps between
+boxes); the fastest move is reported (build/camera.json) so a range render can cover it.
+
+shots(Shot, ...) returns the engine Shot list: ONE continuous path cut into time windows at the holds (each window
+carries every key, so the smoothed path is identical across a window edge and nothing jumps). The clip cache keys
+each window on its own frames, so a fix inside one window re-renders only that window.
+"""
+import json
+from math import cos, pi, radians, sin
+
+import numpy as np
+
+FPS = 30
+
+
+def _smooth01(u):
+    u = min(1.0, max(0.0, u))
+    return u * u * (3 - 2 * u)
+
+
+class OneTake:
+    def __init__(self, length, sd=0.12, max_bank=3.5, bank_gain=0.9):
+        self.length, self.sd, self.max_bank, self.bank_gain = float(length), float(sd), float(max_bank), float(bank_gain)
+        self.keys, self.holds = [], []
+        self._path = None
+
+    # ---- keys ----
+    def K(self, t, aim, dist, yaw, pitch, fov=40.0, bank=0.0, ease="smooth"):
+        a = np.asarray(aim, float)
+        self.keys.append(dict(t=float(t), aim=(lambda tt, a=a: a), dist=float(dist), yaw=float(yaw), pitch=float(pitch),
+                              fov=float(fov), bank=float(bank or 0.0), ease=ease, kind="K"))
+        self._path = None
+        return self
+
+    def T(self, t, target, offset, dist, yaw, pitch, fov=40.0, bank=0.0, ease="smooth"):
+        off = np.asarray(offset, float)
+        self.keys.append(dict(t=float(t), aim=(lambda tt, f=target, o=off: np.asarray(f(tt), float) + o), dist=float(dist), yaw=float(yaw),
+                              pitch=float(pitch), fov=float(fov), bank=float(bank or 0.0), ease=ease, kind="T"))
+        self._path = None
+        return self
+
+    def E(self, t, eye, aim, fov=40.0, bank=0.0, ease="smooth", unwrap_near=None):
+        e, a = np.asarray(eye, float), np.asarray(aim, float)
+        d = e - a
+        dist = float(np.linalg.norm(d))
+        yaw = np.degrees(np.arctan2(d[0], d[2]))
+        if unwrap_near is not None:
+            yaw += 360 * round((unwrap_near - yaw) / 360)
+        pitch = np.degrees(np.arcsin(d[1] / max(dist, 1e-6)))
+        return self.K(t, a, dist, yaw, pitch, fov, bank, ease)
+
+    def hold(self, t0, t1):
+        self.holds.append((float(t0), float(t1)))
+        return self
+
+    # ---- path ----
+    @staticmethod
+    def eye_of(aim, dist, yaw, pitch):
+        y, p = radians(yaw), radians(pitch)
+        return aim + dist * np.array([sin(y) * cos(p), sin(p), cos(y) * cos(p)])
+
+    def _raw(self, t):
+        ks = sorted(self.keys, key=lambda k: k["t"])
+        if t <= ks[0]["t"]:
+            k = ks[0]
+            return k["aim"](t), k["dist"], k["yaw"], k["pitch"], k["fov"], k["bank"]
+        for a, b in zip(ks, ks[1:]):
+            if t <= b["t"]:
+                u = (t - a["t"]) / max(1e-6, b["t"] - a["t"])
+                u = u if b["ease"] == "linear" else _smooth01(u) if b["ease"] == "smooth" else u * u if b["ease"] == "in" else 1 - (1 - u) ** 2
+                aim = a["aim"](t) + (b["aim"](t) - a["aim"](t)) * u
+                lin = [a[x] + (b[x] - a[x]) * u for x in ("dist", "yaw", "pitch", "fov", "bank")]
+                return (aim, *lin)
+        k = ks[-1]
+        return k["aim"](t), k["dist"], k["yaw"], k["pitch"], k["fov"], k["bank"]
+
+    def path(self):
+        """per-frame smoothed [eye xyz, aim xyz, fov, bank] for frames -45 .. N+45"""
+        if self._path is not None:
+            return self._path
+        N = int(round(self.length * FPS))
+        fr = np.arange(-45, N + 46)
+        rows = []
+        for f in fr:
+            aim, dist, yaw, pitch, fov, bank = self._raw(f / FPS)
+            rows.append([*aim, dist, yaw, pitch, fov, bank])
+        R = np.array(rows, float)
+        g = np.exp(-0.5 * (np.arange(-40, 41) / (self.sd * FPS)) ** 2)
+        g /= g.sum()
+        pad = np.pad(R, ((40, 40), (0, 0)), mode="edge")
+        S = np.array([np.convolve(pad[:, j], g, "valid") for j in range(R.shape[1])]).T
+        eye = np.array([self.eye_of(S[i, :3], S[i, 3], S[i, 4], S[i, 5]) for i in range(len(S))])
+        aim = S[:, :3]
+        # automatic bank: lateral acceleration of the view direction (screen-x), clamped, smoothed
+        d = aim - eye
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        yaw_rate = np.gradient(np.unwrap(np.arctan2(d[:, 0], d[:, 2]))) * FPS          # rad/s
+        speed = np.linalg.norm(np.gradient(eye, axis=0), axis=1) * FPS
+        auto = np.clip(-self.bank_gain * yaw_rate * np.minimum(1.0, speed / 3.0) * 2.0, -self.max_bank, self.max_bank)
+        g2 = np.exp(-0.5 * (np.arange(-30, 31) / (0.2 * FPS)) ** 2)
+        g2 /= g2.sum()
+        auto = np.convolve(np.pad(auto, 30, mode="edge"), g2, "valid")
+        bank = S[:, 7] + auto
+        self._path = dict(f0=-45, eye=eye, aim=aim, fov=S[:, 6], bank=bank, speed=speed, yaw_rate=yaw_rate)
+        return self._path
+
+    def at(self, t):
+        P = self.path()
+        i = int(round(t * FPS)) - P["f0"]
+        i = max(0, min(len(P["eye"]) - 1, i))
+        return P["eye"][i], P["aim"][i], float(P["fov"][i]), float(P["bank"][i])
+
+    # ---- engine shots ----
+    def windows(self, min_len=2.0):
+        """window start times: t=0 plus the middle of every hold (at least min_len s apart)"""
+        cuts = [0.0]
+        for a, b in sorted(self.holds):
+            m = round((a + b) / 2 * FPS) / FPS
+            if m - cuts[-1] >= min_len and self.length - m >= min_len:
+                cuts.append(m)
+        return cuts
+
+    def shots(self, Shot, light="noon", every=2, sd=0.04, fast=(), rush=(), rim=1, shadow=None):
+        P = self.path()
+        N = int(round(self.length * FPS))
+        keys = []
+        for f in range(-30, N + 31, every):
+            e, a, fov, b = self.at(f / FPS)
+            keys.append((f / FPS, tuple(float(x) for x in e), tuple(float(x) for x in a), float(fov), float(b)))
+        out = []
+        cuts = self.windows()
+        for j, t0 in enumerate(cuts):
+            kw = dict(light=light, sd=sd, fast=tuple(fast), rush=tuple(rush), rim=rim)
+            if shadow is not None:
+                kw["shadow"] = shadow
+            out.append(Shot(f"w{j + 1}", t0, keys, **kw))
+        return out
+
+    # ---- checks ----
+    def check(self, solids=(), clear=0.25, out=None):
+        """solids: [(center xyz, size xyz)] axis-aligned boxes the eye must stay out of (by `clear`)"""
+        P = self.path()
+        N = int(round(self.length * FPS))
+        idx = np.arange(N) - P["f0"]
+        eye, fov = P["eye"][idx], P["fov"][idx]
+        bad = []
+        for c, s in solids:
+            c, h = np.asarray(c, float), np.asarray(s, float) / 2 + clear
+            inside = np.all(np.abs(eye - c) < h, axis=1)
+            if inside.any():
+                f = int(np.argmax(inside))
+                bad.append(dict(frame=f, t=round(f / FPS, 3), box=[list(map(float, c)), list(map(float, s))], eye=[round(float(x), 3) for x in eye[f]]))
+        lens = []
+        ks = sorted(self.keys, key=lambda k: k["t"])
+        for a, b in zip(ks, ks[1:]):
+            if abs(b["fov"] - a["fov"]) > 3.0:
+                fa, fb = int(a["t"] * FPS) - P["f0"], int(b["t"] * FPS) - P["f0"]
+                travel = float(np.linalg.norm(P["eye"][fb] - P["eye"][fa]))
+                lens.append(dict(t0=a["t"], t1=b["t"], fov=[a["fov"], b["fov"]], travel=round(travel, 3), passed=travel >= 0.6))
+        spd = P["speed"][idx]
+        yr = np.abs(P["yaw_rate"][idx])
+        f_fast = int(np.argmax(yr * np.minimum(1, spd / 2) + spd * 0.05))
+        rep = dict(frames=N, windows=self.windows(), holds=self.holds, keys=len(self.keys),
+                   fastest=dict(frame=f_fast, t=round(f_fast / FPS, 3), yaw_rate_deg_s=round(float(np.degrees(yr[f_fast])), 1),
+                                eye_speed=round(float(spd[f_fast]), 2)),
+                   max_bank_deg=round(float(np.max(np.abs(P["bank"][idx]))), 2), solids_hit=bad, lens_changes=lens,
+                   passed=not bad and all(x["passed"] for x in lens))
+        if out:
+            with open(out, "w") as fh:
+                json.dump(rep, fh, indent=1)
+        return rep

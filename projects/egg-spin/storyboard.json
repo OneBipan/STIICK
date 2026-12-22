@@ -1,0 +1,367 @@
+{
+ "camera": "one_take",
+ "note": "Board for The egg that spins back. Times come from the narration (lines); planned seconds are filled in after the first preview.",
+ "cast": {
+  "arjun": "boy, 9, curly hair, orange t-shirt and shorts (scale 0.8)",
+  "priya": "his sister, 14, long braid, teal kurta with a dupatta, lashes",
+  "papa": "their father, short hair, mustache, blue shirt",
+  "nani": "grandmother, white bun, round glasses, bindi, maroon sari with gold border, a slight stoop"
+ },
+ "beats": [
+  {
+   "title": "The sprint",
+   "lines": [
+    1,
+    3
+   ],
+   "narration": "Arjun is sprinting up the garden path with a whole box of eggs, and that is already a mistake. Six are boiled for the school picnic. Six are raw for Nani's cake. And somebody mixed them all up.",
+   "emotion": {
+    "arjun": "worried"
+   },
+   "action": "Arjun sprints up the garden path hugging a box of eggs; the box rattles.",
+   "gesture": [],
+   "camera": "High wide on the house, roof and path; drop down and track beside Arjun as he runs at the door.",
+   "sound": [
+    "run_step",
+    "box_rattle"
+   ]
+  },
+  {
+   "title": "Burst in",
+   "lines": [
+    4,
+    4
+   ],
+   "narration": "He bursts through the door. Papa! Which ones are boiled?",
+   "emotion": {
+    "arjun": "worried",
+    "papa": "neutral"
+   },
+   "action": "The door flies open; Arjun skids to the table and sets the box down.",
+   "gesture": [],
+   "camera": "Follow him through the open door: outside to inside in one move, settle behind his shoulder.",
+   "sound": [
+    "door_open",
+    "step",
+    "box_set"
+   ]
+  },
+  {
+   "title": "Wrong guess",
+   "lines": [
+    5,
+    5
+   ],
+   "narration": "Papa does not even look up from his paper. Easy. Shake them. A raw one sloshes.",
+   "emotion": {
+    "papa": "confident",
+    "arjun": "worried"
+   },
+   "action": "Papa keeps reading and explains with a lazy palm.",
+   "gesture": [
+    {
+     "who": "papa",
+     "g": "palm_up"
+    }
+   ],
+   "camera": "Swing past Arjun to Papa's paper; hold on the confident face.",
+   "sound": [
+    "paper"
+   ]
+  },
+  {
+   "title": "Nothing",
+   "lines": [
+    6,
+    6
+   ],
+   "narration": "Arjun shakes an egg next to his ear. Nothing. He shakes another one. Still nothing.",
+   "emotion": {
+    "arjun": "curious"
+   },
+   "action": "Arjun shakes an egg at his ear, sets it down, shakes another.",
+   "gesture": [
+    {
+     "who": "arjun",
+     "g": "ear"
+    }
+   ],
+   "camera": "Drift over the table to Arjun's face, close enough to read the frown.",
+   "sound": [
+    "cloth",
+    "egg_set"
+   ]
+  },
+  {
+   "title": "The tease",
+   "lines": [
+    7,
+    7
+   ],
+   "narration": "Priya rolls her eyes. Just crack one, genius.",
+   "emotion": {
+    "priya": "teasing",
+    "arjun": "worried"
+   },
+   "action": "Priya, hands on hips, rolls her eyes and shifts her weight.",
+   "gesture": [
+    {
+     "who": "priya",
+     "g": "hips"
+    }
+   ],
+   "camera": "Arc across the table to Priya at the far end.",
+   "sound": [
+    "cloth"
+   ]
+  },
+  {
+   "title": "Crack",
+   "lines": [
+    8,
+    9
+   ],
+   "narration": "So he cracks one on the bowl. Raw. All over his hand. Eleven eggs left, and one very sticky boy.",
+   "emotion": {
+    "arjun": "sad",
+    "priya": "laughing"
+   },
+   "action": "Arjun cracks the egg on the bowl; the yolk drops in and goo stays on his hand.",
+   "gesture": [],
+   "camera": "Push down to the bowl for the crack, then lift to his sticky hand and sad face.",
+   "sound": [
+    "egg_crack",
+    "splat"
+   ]
+  },
+  {
+   "title": "Nani",
+   "lines": [
+    10,
+    11
+   ],
+   "narration": "Then Nani walks in, pushes up her glasses, and takes the box. No shaking. No cracking. Just watch.",
+   "emotion": {
+    "nani": "confident",
+    "arjun": "curious"
+   },
+   "action": "Nani walks in, pushes up her glasses, takes the box from Arjun and waves the bad ideas off.",
+   "gesture": [
+    {
+     "who": "nani",
+     "g": "glasses_push"
+    },
+    {
+     "who": "nani",
+     "g": "wave_off"
+    }
+   ],
+   "camera": "Whip round to the side door (the fastest move, with a small bank that unwinds), follow Nani to the hand-off.",
+   "sound": [
+    "soft_step",
+    "handoff",
+    "box_set"
+   ]
+  },
+  {
+   "title": "First spin",
+   "lines": [
+    12,
+    14
+   ],
+   "narration": "She lays one egg on its side and gives it a spin. It whirls, fast and smooth, like a little top. She touches it with one finger. It stops dead. Boiled.",
+   "emotion": {
+    "nani": "confident",
+    "arjun": "curious"
+   },
+   "action": "Nani lays an egg down, spins it smooth and fast, stops it dead with one finger.",
+   "gesture": [
+    {
+     "who": "nani",
+     "g": "finger_tap"
+    }
+   ],
+   "camera": "Swing down to table height in front of Nani; hold on the spinning egg.",
+   "sound": [
+    "egg_set",
+    "egg_spin",
+    "egg_stop"
+   ]
+  },
+  {
+   "title": "It moves",
+   "lines": [
+    15,
+    17
+   ],
+   "narration": "She spins the next egg. This one wobbles, lazy and slow. She stops it with one finger, and lets go. And the egg starts spinning again, all by itself.",
+   "emotion": {
+    "nani": "smug",
+    "arjun": "shocked",
+    "priya": "shocked"
+   },
+   "action": "The second egg wobbles; she stops it, lets go, and it starts again by itself.",
+   "gesture": [
+    {
+     "who": "nani",
+     "g": "finger_tap"
+    }
+   ],
+   "camera": "Low and close on the wobbling egg; rise to the shocked faces as it restarts.",
+   "sound": [
+    "egg_wobble",
+    "egg_stop",
+    "egg_spin"
+   ]
+  },
+  {
+   "title": "How?",
+   "lines": [
+    18,
+    18
+   ],
+   "narration": "Priya's jaw drops. Wait. How?",
+   "emotion": {
+    "priya": "shocked"
+   },
+   "action": "Priya clutches her head.",
+   "gesture": [
+    {
+     "who": "priya",
+     "g": "clutch_head"
+    }
+   ],
+   "camera": "Quick turn to Priya.",
+   "sound": [
+    "cloth"
+   ]
+  },
+  {
+   "title": "Solid inside",
+   "lines": [
+    19,
+    20
+   ],
+   "narration": "Here is the trick. A boiled egg is solid inside, white and yolk stuck to the shell. Stop the shell, and you stop everything.",
+   "emotion": {
+    "nani": "confident"
+   },
+   "action": "Cutaway: a boiled egg is solid, so stopping the shell stops everything.",
+   "gesture": [
+    {
+     "who": "nani",
+     "g": "palm_up"
+    }
+   ],
+   "camera": "Push into the boiled egg; the shell opens into a cutaway.",
+   "sound": [
+    "egg_spin",
+    "egg_stop"
+   ]
+  },
+  {
+   "title": "Liquid inside",
+   "lines": [
+    21,
+    24
+   ],
+   "narration": "A raw egg is liquid inside. Spin it, and the liquid starts swirling too. Your finger only stops the shell. The liquid keeps on swirling. Let go, and that swirling liquid drags the shell back into a spin. Scientists call it inertia. Things that are moving want to keep moving.",
+   "emotion": {
+    "nani": "confident",
+    "priya": "curious"
+   },
+   "action": "Cutaway: a raw egg's liquid keeps swirling while the shell is held, then drags it back into a spin.",
+   "gesture": [
+    {
+     "who": "nani",
+     "g": "finger_tap"
+    }
+   ],
+   "camera": "Slide to the raw egg's cutaway, hold, then pull back to Nani explaining.",
+   "sound": [
+    "egg_wobble",
+    "egg_stop",
+    "egg_spin"
+   ]
+  },
+  {
+   "title": "Papa tries",
+   "lines": [
+    25,
+    26
+   ],
+   "narration": "Papa tries it himself. Spin, stop, let go. It spins again. Raw. He gives Nani a thumbs up, and goes very quiet about the shaking.",
+   "emotion": {
+    "papa": "relieved",
+    "nani": "smug"
+   },
+   "action": "Papa spins, stops and releases Arjun's first egg: raw. Thumbs-up to Nani.",
+   "gesture": [
+    {
+     "who": "papa",
+     "g": "thumbs_up"
+    }
+   ],
+   "camera": "Across to Papa's corner, then wide on the thumbs-up.",
+   "sound": [
+    "egg_spin",
+    "egg_stop",
+    "paper"
+   ]
+  },
+  {
+   "title": "Sorted",
+   "lines": [
+    27,
+    27
+   ],
+   "narration": "Arjun sorts the rest in under a minute. Six boiled. Five raw.",
+   "emotion": {
+    "arjun": "confident"
+   },
+   "action": "Arjun sorts eggs: one to the plate, one to the bowl.",
+   "gesture": [],
+   "camera": "Over the table onto Arjun at work.",
+   "sound": [
+    "egg_set"
+   ]
+  },
+  {
+   "title": "Last egg",
+   "lines": [
+    28,
+    29
+   ],
+   "narration": "He hands the last boiled egg to Nani. She spins it one more time, smooth and fast, and smiles.",
+   "emotion": {
+    "arjun": "laughing",
+    "nani": "relieved"
+   },
+   "action": "Arjun hands the last boiled egg to Nani; she spins it and smiles.",
+   "gesture": [],
+   "camera": "Two-shot of the hand-off, then close on Nani's smile.",
+   "sound": [
+    "handoff",
+    "egg_set",
+    "egg_spin"
+   ]
+  },
+  {
+   "title": "Walking",
+   "lines": [
+    30,
+    31
+   ],
+   "narration": "Then Arjun carries the box back down the garden path. Walking, this time. Twelve eggs, one finger, and only one crack.",
+   "emotion": {
+    "arjun": "relieved"
+   },
+   "action": "Arjun carries the box out and down the path, walking this time.",
+   "gesture": [],
+   "camera": "Lead him out through the door backwards, rise to the same high wide as the opening.",
+   "sound": [
+    "step"
+   ]
+  }
+ ]
+}

@@ -64,6 +64,7 @@ jobs:
       range_a: "${{ steps.split.outputs.range_a }}"
       range_b: "${{ steps.split.outputs.range_b }}"
       todo: "${{ steps.split.outputs.todo }}"
+      range_s: "${{ steps.split.outputs.range_s }}"
     steps:
       - uses: actions/checkout@v4
       - id: d
@@ -109,6 +110,12 @@ jobs:
           done
           { echo "### action check"; echo '```'; cat build/action_check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $CODE
+      - if: steps.d.outputs.family == 'moderngl'
+        name: storyboard check (projects/<name>/storyboard.json; a one-take camera must never jump; fails the run)
+        run: |
+          set -euo pipefail
+          eval "${AE_RUN:-} python3 engines/moderngl/tools/storyboard.py validate --out build/storyboard.json" 2>&1 | tee build/storyboard.txt
+          { echo "### storyboard"; echo '```'; cat build/storyboard.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - if: steps.d.outputs.family == 'moderngl' && inputs.range == ''
         name: clip hashes + clip cache plan (which shots to render, which to reuse)
         run: |
@@ -123,6 +130,12 @@ jobs:
         run: |
           set -euo pipefail
           N=$(python3 -c "import json;print(json.load(open('build/plan.json'))['frames'])")
+          if [ "$FAMILY" = moderngl ] && echo "$STIICK_RANGE" | grep -q ':'; then
+            # a storyboard range ("beat:7-8"): the seconds of those beats on the real narration
+            STIICK_RANGE=$(eval "${AE_RUN:-} python3 engines/moderngl/tools/storyboard.py range \"$STIICK_RANGE\"" | tail -1)
+            echo "storyboard range -> $STIICK_RANGE s"; echo "### storyboard range ${{ inputs.range }} = $STIICK_RANGE s" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "range_s=$STIICK_RANGE" >> "$GITHUB_OUTPUT"
           if [ "$FAMILY" = moderngl ]; then
             # full run: the film split evenly over the machines; edit run: only the shots to render; every machine's
             # range is cut at shot boundaries into chunks (cache.py split), so each shot's segment joins by stream copy

@@ -27,7 +27,9 @@ V=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_re
 ffmpeg -v error -i "$OUTF" -f null - 2>err.txt; [ ! -s err.txt ] || { cat err.txt; exit 1; }
 cp build/action_check*.json build/action_check.txt final/ 2>/dev/null || true
 cp build/timeline.md build/plan.json build/story-$STYLE/words.json build/story-$STYLE/actions.json final/ 2>/dev/null || true
-cp build/story-$STYLE/scene.py final/ 2>/dev/null || true
+cp build/story-$STYLE/scene.py build/story-$STYLE/camera.json final/ 2>/dev/null || true
+cp build/audio-$STYLE/sfx_sync.json build/audio-$STYLE/cues.md build/storyboard.json build/story-$STYLE/storyboard.json final/ 2>/dev/null || true
+[ -f build/storyboard.json ] && cp build/storyboard.json final/storyboard_check.json || true
 [ -f build/story-$STYLE/scene_base.py ] && cp build/story-$STYLE/scene_base.py final/ || true
 python3 - "$OUTF" "$RA" "$RB" "$STYLE" <<'PY'
 import json, os, subprocess, sys
