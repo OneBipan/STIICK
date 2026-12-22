@@ -936,10 +936,10 @@ sfx(T_G2_DOWN, "glass_set", -12, "leo-shelf set down", pan=0.3)
 sfx(T_K2_GRAB + 0.1, "kettle_lift", -15, "leo-kettle lift", pan=0.2)
 sfx(T_K2_POUR0 + 0.1, "pour", -12, "leo pours", dur=T_CRACK - T_K2_POUR0, pan=0.2)
 sfx(T_K2_POUR0 + 0.1, "hiss", -20, "leo pour steam", dur=1.5, pan=0.2)
-sfx(T_CRACK, "glass_crack", -3, "g2-crack", pan=0.2)
+sfx(T_CRACK, "glass_crack", 1, "g2-crack", pan=0.2)
 for k, tl in enumerate(fx.landings(T_BREAK, SHARD_AT, **SHARDS)):
     sfx(tl, "shard", -14, f"g2 shard {k + 1} lands", pan=0.2)
-sfx(T_BREAK + 0.05, "spill", -8, "g2-spill", dur=1.6, pan=0.2)
+sfx(T_BREAK + 0.05, "spill", -5, "g2-spill", dur=1.6, pan=0.2)
 sfx(T_CRACK + 0.15, "gasp", -12, "leo gasps", pan=0.2)
 for i in range(len(DRIP_X)):
     sfx(T_DRIP0 + i * DRIP_DT + T_FALL, "drip", -15, f"drip {i + 1} hits the floor", pan=0.2)

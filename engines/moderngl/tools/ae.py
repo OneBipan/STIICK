@@ -317,6 +317,9 @@ def prepare(a):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(vd / "voice.wav"), "-ac", "1", "-ar", "44100", "-b:a", "192k", str(STORY / "voice.mp3")], check=True)
         words = strict_words(script_spelling(json.load(open(vd / "words.json")), " ".join(P["script"])))
         json.dump(words, open(STORY / "words.json", "w"), indent=2, ensure_ascii=False)
+    if (BUILD / "voice" / "fit.json").exists() and not a.estimate:
+        # the exact start (and length) of every script line as voice.py placed it: scenes key line starts on these
+        shutil.copyfile(BUILD / "voice" / "fit.json", STORY / "fit.json")
     from engine.voice import _validate
     words = _validate(json.load(open(STORY / "words.json", encoding="utf-8-sig")))
     scene = load_scene()

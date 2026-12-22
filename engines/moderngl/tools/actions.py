@@ -111,6 +111,9 @@ class Script:
         self.script = re.findall(r"\S+", s.read_text(encoding="utf-8-sig")) if s.exists() else []
         lp = folder / "lines.json"
         self.lines = [re.findall(r"\S+", x) for x in json.loads(lp.read_text(encoding="utf-8"))] if lp.exists() else [self.script]
+        fp = folder / "fit.json"
+        # exact line starts / lengths from voice.py (sample-accurate; whisper's word starts can lag a line's real start)
+        self.fit = json.loads(fp.read_text())["lines"] if fp.exists() else None
         # script token -> heard word index (difflib alignment, so a word heard as two, or two as one, shifts nothing)
         import difflib
         a = [_norm(x) for x in self.script]
@@ -143,6 +146,9 @@ class Script:
         """time of the nth `w` inside script line `line` (1-based); w=None -> the line's first word (end=True: last word's end)"""
         off = sum(len(x) for x in self.lines[: line - 1])
         toks = self.lines[line - 1]
+        fit = self.fit[line - 1] if self.fit and len(self.fit) >= line else None
+        if w is None and fit is not None:
+            return float(fit["start"]) + (float(fit["len"]) - 0.05 if end else 0.0)
         if w is None:
             i = len(toks) - 1 if end else 0
         else:
@@ -153,7 +159,10 @@ class Script:
         k = self.map[off + i] if self.map else None
         if k is None:
             k = min(len(self.words) - 1, round((off + i) * len(self.words) / max(1, len(self.script))))
-        return float(self.words[k]["e" if end else "s"])
+        t = float(self.words[k]["e" if end else "s"])
+        if fit is not None:                       # a heard word never leaves its own line
+            t = min(max(t, float(fit["start"])), float(fit["start"]) + float(fit["len"]))
+        return t
 
     def time(self, spec, key=None):
         """a time spec: number, {"t"}, or {"word", "nth", "offset", "end"}; key picks a sub-dict of an action"""

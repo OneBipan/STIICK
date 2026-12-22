@@ -46,7 +46,7 @@ def main():
         s, e = ts(j.get("started_at")), ts(j.get("completed_at")) or now
         return (e - s).total_seconds() if s else 0.0
     plan = [j for j in jobs if j["name"].startswith("plan")]
-    rend = [j for j in jobs if j["name"].startswith("render")]
+    rend = [j for j in jobs if j["name"].startswith("render") and j.get("conclusion") != "skipped"]
     fin = [j for j in jobs if j["name"].startswith("final")]
     rd = [dur(j) for j in rend if j.get("started_at")]
     timing = [json.load(open(f)) for f in glob.glob(str(ROOT / "parts" / "timing" / f"m_{a.style}_*.json"))]
@@ -57,7 +57,7 @@ def main():
     kind = "range" if rng else ("audio-only" if rendered == 0 else "full" if c.get("mode") == "all" else "edit")
     rsec = sum(t["seconds"] for t in timing)
     rfr = sum(t["frames"] for t in timing)
-    mins = [dur(j) / 60 for j in jobs if j.get("started_at")]
+    mins = [max(0.0, dur(j)) / 60 for j in jobs if j.get("started_at") and j.get("conclusion") != "skipped"]
     rep = dict(
         run_id=rid, run_url=run.get("html_url"), kind=kind, project=os.environ.get("PROJECT"), style=a.style, commit=os.environ.get("GITHUB_SHA"),
         shots_input=os.environ.get("STIICK_SHOTS", ""), features_input=os.environ.get("STIICK_FEATURES", ""), range=rng or None,
