@@ -896,7 +896,7 @@ shots = [
                                        K(T_W2A + 40, (0.65, 3.0, 4.5), (0.75, 2.35, -0.9), 44)], light="noon", shadow=((0, 0, -0.5), 8.0), sd=0.25),
     static("pour2", CUTS["pour2"], (1.35, 2.95, 3.4), (0.42, 2.4, -0.3), 44),
     static("crack", CUTS["crack"], (1.25, 2.75, 2.7), (0.62, 2.25, 0.0), 44),
-    static("spill", CUTS["spill"], (2.4, 1.95, 3.4), (0.66, 0.85, 0.65), 48),
+    static("spill", CUTS["spill"], (2.25, 2.0, 3.1), (0.68, 1.0, 0.65), 46),   # edit: aimed higher + tighter so the puddle on the counter and the drips read larger
     static("freeze", CUTS["freeze"], (0.55, 2.95, 3.6), (0.45, 2.45, -0.6), 44),
     static("hand", CUTS["hand"], (0.0, 3.05, 5.3), (0.0, 2.4, -0.4), 44),
     static("retry", CUTS["retry"], (1.0, 3.0, 4.2), (0.55, 2.35, -0.2), 44),
