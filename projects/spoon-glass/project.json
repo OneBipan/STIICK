@@ -336,5 +336,6 @@
    "offset": 0.15
   }
  ],
- "credits": "Story and scene: STIICK on the nocodehack/animation-engine API (Apache-2.0); sound generators from mromidev/claude-animated-shorts (MIT)."
+ "credits": "Story and scene: STIICK on the nocodehack/animation-engine API (Apache-2.0); sound generators from mromidev/claude-animated-shorts (MIT).",
+ "sfx_db": 3.0
 }
