@@ -72,12 +72,12 @@ W1_STOP = V(0.85, 0, -1.95)       # Leo at the shelf (faces -z)
 GH, GR0, GR1 = 0.46, 0.118, 0.142  # glass height, bottom and top outer radius
 SP1_REST = V(-0.75, TOP + 0.016, 0.42)
 SP2_REST = V(-0.3, TOP + 0.016, 0.5)
-SPOON_L, SPOON_GRIP = 0.56, 0.42   # spoon length, grip point distance from the bowl along the handle
+SPOON_L, SPOON_GRIP = 0.6, 0.5   # spoon length, grip point distance from the bowl along the handle
 IN_GLASS_DIR = unit(V(0.22, 1.0, -0.30))
 KG = V(-0.39, 0.24, 0.0)           # kettle: grip on the handle (local; spout along +x)
 KTIP = V(0.42, 0.34, 0.0)          # kettle: spout tip (local)
 REST_A = (-0.45, 0.15, pi)        # kettle base x, z, yaw (spout -x, handle +x)
-REST_C = (0.15, 0.20, 0.0)        # after Leo's first pour (spout +x)
+REST_C = (0.35, 0.25, 0.0)        # after Leo's first pour (spout +x)
 SCI = V(0.0, 0.0, 80.0)
 PED = 0.6                         # science model: pedestal top
 R_IN, R_MID, R_OUT, MH = 0.86, 1.03, 1.2, 3.0
@@ -116,7 +116,7 @@ T_K2_GRAB = snap(max(LW(23, "grabs"), T_W2A + 1.5))
 T_K2_POUR0 = LW(23, "pours")
 T_CRACK = snap(LS(24))
 T_BREAK = snap(T_CRACK + 0.13)
-T_K2_DOWN = snap(LS(25) + 0.9)
+T_K2_DOWN = snap(LS(27) + 0.6)                   # he only puts the kettle down once he unfreezes
 T_DRIP0 = LW(26, "drips") - 0.35
 T_FREEZE = LS(27)
 T_SP2_GRAB = snap(LW(28, "hands") - 0.75)
@@ -125,8 +125,8 @@ T_SP2_LET = snap(T_HANDOFF + 0.35)                # Grandma lets go
 T_SP2_IN = snap(LW(29, "glass") - 0.1)            # spoon 2 rests in glass 3 (Leo lets go)
 T_K3_GRAB = snap(LE(29) + 0.05)
 T_K3_POUR0 = LW(30, "pours")
-T_K3_POUR1 = LE(30) + 0.5
-T_K3_DOWN = snap(LS(31) + 0.6)
+T_K3_POUR1 = LE(30) + 0.2
+T_K3_DOWN = snap(LS(31) + 0.7)
 T_HOT = LS(31)
 T_SIP_GRAB = snap(LW(33, "takes") - 0.1)
 T_SIP = LW(33, "sip")
@@ -203,7 +203,7 @@ def leo_actor(t):
 def spoon1(t):
     """(bowl point, handle direction) of spoon 1"""
     lying = (SP1_REST, unit(V(1.0, 0.04, 0.12)))
-    above = (G1_C + V(0.04, 0.78, -0.02), IN_GLASS_DIR)
+    above = (G1_C + V(0.04, 0.6, -0.02), IN_GLASS_DIR)
     inside = (G1_C + V(0.02, 0.05, -0.03), IN_GLASS_DIR)
     if t < T_SP1_GRAB:
         return lying
@@ -225,7 +225,7 @@ def spoon_grip(state):
 
 def spoon2(t):
     lying = (SP2_REST, unit(V(1.0, 0.04, -0.1)))
-    held = (V(0.02, 2.05, -0.1), unit(V(1.0, 0.75, 0.0)))     # held out between them, handle towards Leo
+    held = (V(-0.15, 2.35, -0.15), unit(V(0.857, 0.514, 0.0)))  # held out between them (above the kettle), handle towards Leo
     above = (G3_C + V(0.02, 0.8, -0.02), IN_GLASS_DIR)
     if t < T_SP2_GRAB:
         return lying
@@ -245,12 +245,12 @@ def spoon2(t):
 
 def grip_mei_spoon2(t):
     b, d = spoon2(t)
-    return b + d * 0.44          # Grandma holds the handle end
+    return b + d * 0.12          # Grandma holds it by the bowl end and offers the handle
 
 
 def grip_leo_spoon2(t):
     b, d = spoon2(t)
-    return b + d * 0.2 + V(0, 0.0, 0.0)  # Leo takes it nearer the bowl
+    return b + d * 0.52          # Leo takes the handle (above the rim once it stands in the glass)
 
 
 def draw_spoon(m, state, glow=0.0):
@@ -312,7 +312,7 @@ def grip_g2(t):
     c = glass2_center(t)
     if t < T_W2S:
         return c + rot(pi) @ V(0.0, 0.2, -0.2) + V(0, 0, 0)     # facing the shelf: the side towards him (+z)
-    return c + V(0.13, 0.2, -0.17)                              # walking back / setting down: back-right side
+    return c + V(0.19, 0.2, 0.06)                               # walking back / setting down: the front-right side (seen)
 
 
 def grip_g1(t):
@@ -365,13 +365,14 @@ def draw_glass(m, c, level, warm=0.0, crack=0.0, broken=False, cam_dir=V(0, 0, 1
     if crack > 0:
         phi = atan2(cam_dir[0], cam_dir[2])
         rng = np.random.default_rng(5)
-        for line, (a0, sx) in enumerate([(0.0, 1), (0.35, -1), (-0.4, 1)]):
+        for line, (a0, y0f, frac) in enumerate([(0.0, 0.99, 1.0), (0.05, 0.62, 0.45), (-0.02, 0.35, 0.4)]):
             pts = []
-            steps = 7 if line == 0 else 4
-            y0 = GH - 0.03 if line == 0 else GH * (0.55 if line == 1 else 0.7)
+            steps = 9 if line == 0 else 4
+            y0 = (GH - 0.025) * y0f
+            aa = phi + a0
             for s in range(steps + 1):
-                yy = y0 - (y0 - 0.04) * s / steps * (1.0 if line == 0 else 0.6)
-                aa = phi + a0 * 0.6 + 0.12 * sx * (1 if s % 2 else -1) + rng.uniform(-0.04, 0.04)
+                yy = y0 - (GH - 0.06) * frac * s / steps
+                aa += rng.uniform(0.05, 0.13) * (1 if (s + line) % 2 else -1) + (0.07 if line == 1 else -0.06 if line == 2 else 0.0)
                 rr = glass_r(yy) + 0.006
                 pts.append(c + V(rr * sin(aa), yy, rr * cos(aa)))
             shown = crack * len(pts)
@@ -643,7 +644,7 @@ def sci_animate(m, t):
                 else:
                     p = b0 + d * (0.15 + (L - 0.3) * (ph - 0.25) / 0.75)
                 m.ball(p + V(0, 0, 0.1), 0.085 * st["beads"], 46)
-            act.event(m, "sci_heat", b0 + d * 2.6 + V(0, 0, 0.1))
+            act.event(m, "sci_heat", b0 + d * 2.6 + unit(V(-1.1, 1.4, 7.2)) * 0.09)
     if st["even"] > 0:
         act.event(m, "sci_even", C + V(R_MID, MH * 0.25, 0.05))
 
@@ -875,32 +876,32 @@ CUTS = dict(
     hook=0.0, spoon=LS(2) - 0.2, pour=LS(4) - 0.2, leo=LS(7) - 0.2, mock=LS(8) - 0.2, smile=LS(10) - 0.2,
     sci_shock=SCI_T0, sci_snap=LS(14) - 0.2, sci_spoon=SCI_RESET, sci_even=LS(18) - 0.2, doubt=SCI_T1, cupboard=T_W1S,
     setdown=T_W2S, pour2=LS(23) - 0.2, crack=T_CRACK - 0.5, spill=LS(26) - 0.2, freeze=LS(27) - 0.2, hand=LS(28) - 0.2,
-    retry=LS(29) - 0.2, holds=LS(31) - 0.2, payoff=LS(33) - 0.2)
+    retry=LS(29) - 0.2, holds=LW(31, "glass") - 0.2, payoff=LS(33) - 0.2)
 SC = (0.0, 0.0, 80.0)
 shots = [
     static("hook", CUTS["hook"], (-0.35, 3.15, 5.4), (-0.7, 2.25, -0.3), 44),
-    static("spoon", CUTS["spoon"], (-0.5, 2.75, 2.3), (-0.95, 2.35, -0.25), 42),
+    static("spoon", CUTS["spoon"], (-0.45, 2.85, 2.9), (-0.95, 2.4, -0.3), 44),
     static("pour", CUTS["pour"], (0.85, 2.95, 3.3), (-0.62, 2.35, -0.3), 44),
     static("leo", CUTS["leo"], (-0.15, 2.9, 3.9), (0.8, 2.5, -0.8), 42),
     static("mock", CUTS["mock"], (0.0, 3.2, 6.7), (0.0, 2.3, -0.5), 44),
     static("smile", CUTS["smile"], (-0.35, 2.9, 3.0), (-0.9, 2.55, -0.8), 40),
     static("sci_shock", CUTS["sci_shock"], (0.0, 2.6, 87.6), (0.0, 2.15, 80.0), 46, center=SC, ext=6.0),
-    static("sci_snap", CUTS["sci_snap"], (2.5, 2.4, 85.2), (0.7, 2.05, 80.0), 42, center=SC, ext=6.0),
+    static("sci_snap", CUTS["sci_snap"], (2.3, 2.7, 86.4), (0.6, 2.15, 80.0), 44, center=SC, ext=6.0),
     static("sci_spoon", CUTS["sci_spoon"], (-1.1, 3.6, 87.2), (0.0, 2.2, 80.0), 46, center=SC, ext=6.0),
     static("sci_even", CUTS["sci_even"], (1.6, 2.5, 86.6), (0.2, 2.0, 80.0), 44, center=SC, ext=6.0),
     static("doubt", CUTS["doubt"], (1.45, 2.9, 3.7), (0.85, 2.55, -0.9), 40),
-    Shot("cupboard", CUTS["cupboard"], [K(T_W1S, (3.9, 3.0, -1.3), (0.9, 2.35, -1.55), 46), K(T_W1A + 0.2, (3.9, 3.0, -1.75), (0.9, 2.4, -2.3), 46),
-                                         K(T_W2S + 40, (3.9, 3.0, -1.75), (0.9, 2.4, -2.3), 46)], light="noon", shadow=((0, 0, -1.5), 8.0), sd=0.25),
+    Shot("cupboard", CUTS["cupboard"], [K(T_W1S, (5.6, 3.1, -0.6), (0.9, 2.35, -1.5), 46), K(T_W1A + 0.2, (5.6, 3.1, -0.6), (0.9, 2.45, -2.3), 46),
+                                         K(T_W2S + 40, (5.6, 3.1, -0.6), (0.9, 2.45, -2.3), 46)], light="noon", shadow=((0, 0, -1.5), 8.0), sd=0.25),
     Shot("setdown", CUTS["setdown"], [K(T_W2S, (0.65, 3.0, 4.5), (0.8, 2.35, -1.6), 44), K(T_W2A, (0.65, 3.0, 4.5), (0.75, 2.35, -0.9), 44),
                                        K(T_W2A + 40, (0.65, 3.0, 4.5), (0.75, 2.35, -0.9), 44)], light="noon", shadow=((0, 0, -0.5), 8.0), sd=0.25),
     static("pour2", CUTS["pour2"], (1.35, 2.95, 3.4), (0.42, 2.4, -0.3), 44),
     static("crack", CUTS["crack"], (1.05, 2.45, 1.9), (0.62, 2.0, 0.0), 42),
-    static("spill", CUTS["spill"], (1.3, 2.0, 3.0), (0.66, 0.95, 0.5), 48),
-    static("freeze", CUTS["freeze"], (0.95, 2.95, 3.5), (0.8, 2.45, -0.6), 42),
+    static("spill", CUTS["spill"], (1.6, 1.9, 3.6), (0.66, 0.85, 0.6), 50),
+    static("freeze", CUTS["freeze"], (0.75, 2.95, 3.5), (0.6, 2.45, -0.6), 42),
     static("hand", CUTS["hand"], (0.0, 3.05, 5.3), (0.0, 2.4, -0.4), 44),
-    static("retry", CUTS["retry"], (1.9, 2.95, 3.3), (0.85, 2.35, -0.25), 44),
+    static("retry", CUTS["retry"], (1.0, 3.0, 4.2), (0.55, 2.35, -0.2), 44),
     static("holds", CUTS["holds"], (1.6, 2.5, 2.05), (1.15, 2.05, 0.05), 42),
-    static("payoff", CUTS["payoff"], (0.0, 3.15, 6.1), (0.0, 2.45, -0.4), 44),
+    static("payoff", CUTS["payoff"], (0.0, 3.15, 6.1), (0.0, 2.45, -0.4), 48),
 ]
 
 # ------------------------------------------------------------------------------------------------ sounds at action times
@@ -960,7 +961,7 @@ scene.stiick_actions = [
     GRAB_SP1, EV("spoon-in-glass", T_SP1_IN + 0.3, 0.06, "spoon1_top"), GRAB_K1, EV("mei-pour", LW(4, "spoon"), 0.06, "pour1"),
     POINT_LEO, GRAB_EDGE, POINT_MEI,
     EV("sci-inner-hot", T_EXPANDS + 0.4, 0.2, "inner"), EV("sci-crack", T_SNAP + 0.1, 0.2, "sci_crack"),
-    EV("sci-spoon-heat", T_CARRIES + 0.2, 0.2, "sci_heat"), EV("sci-even", T_EVEN1, 0.2, "sci_even"),
+    EV("sci-spoon-heat", T_CARRIES + 0.2, 0.3, "sci_heat"), EV("sci-even", T_EVEN1, 0.2, "sci_even"),
     WALK_OUT, GRAB_G2, WALK_BACK, GRAB_K2,
     EV("g2-crack", T_CRACK, 0.05, "crack"), EV("g2-shards", T_CRACK + 0.3, 0.1, "shard"), EV("g2-spill", LW(26, "counter"), 0.08, "spill"),
     EV("drip-floor", T_DRIP0 + T_FALL + 0.6, 0.12, "floor_puddle"),

@@ -1,8 +1,8 @@
 # Spoon in the glass: script (spoon-glass)
 
 A ~2-minute Short (target 120 s = 3600 frames at 30 fps) for the STIICK house style H, moderngl engine.
-Voice: Kokoro am_michael, speed 1.05, 0.45 s between lines. Measured pace of this voice at speed 1.05: ~3.55 spoken words/s
-(snow-roof fit.json: 68 words in 19.2 s of speech). 34 lines, 369 words -> ~104 s of speech + 14.8 s of gaps + 0.15 s lead + 1.0 s voice tail + 1.3 s end hold = ~121 s.
+Voice: Kokoro am_michael, speed 1.05, 0.3 s between lines. Measured pace of this voice at speed 1.05: ~3.55 spoken words/s
+(snow-roof fit.json: 68 words in 19.2 s of speech). 34 lines, 369 words -> ~104 s of speech + 9.9 s of gaps + 0.15 s lead + 1.0 s voice tail + 1.3 s end hold = ~116-121 s (first TTS take with 0.45 s gaps measured 126.0 s, so the gaps were cut to 0.3 s: ~121 s).
 
 Story format: a crazy-looking habit that is secretly smart (hook + habit), a doubter who mocks it, a 'You see' science explanation
 with a visual model, the doubter's own test and its disaster on screen, a reaction, a second correct try that works, a short payoff.

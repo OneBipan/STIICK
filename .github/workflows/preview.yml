@@ -49,6 +49,22 @@ jobs:
           mkdir -p stills; S=$(date +%s)
           if [ "${{ steps.d.outputs.family }}" = moderngl ]; then
             [ -n "$AT" ] || AT=$(python3 -c "import json;print(','.join(f\"{(s['a']+s['b'])/2/30:.2f}\" for s in json.load(open('build/shots.json'))['shots']))")
+            if [ "$AT" = actions ]; then
+              # stills at every scripted action moment: each contact time and 0.15 s before it, each event, each walk's arrival + settle
+              S0=$(echo "${{ steps.d.outputs.style_list }}" | cut -d, -f1)
+              eval "${AE_RUN:-} python3 engines/moderngl/tools/action_check.py --style $S0 --out build/action_check-pre.json" > /dev/null || true
+              AT=$(python3 - <<'PY'
+          import json
+          r = json.load(open("build/action_check-pre.json")); ts = set()
+          for a in r["actions"]:
+              for h in a.get("hits") or []: ts.add(round(h["t"], 3)); ts.add(round(h["t"] - 0.15, 3))
+              if a.get("do") == "event" and (a.get("at") or {}).get("t") is not None: ts.add(round(a["at"]["t"], 3))
+              if a.get("do") == "walk": ts.add(round(a["t_arrive"], 3)); ts.add(round(a["t_settled"] + 0.5, 3))
+          print(",".join(f"{t:.3f}" for t in sorted(ts) if t >= 0))
+          PY
+              )
+              echo "stills at the action moments: $AT"
+            fi
             for S1 in $(echo "${{ steps.d.outputs.style_list }}" | tr , ' '); do
               eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py still --style $S1 --at ${AT//,/ }"
               mkdir -p stills/$S1; cp build/story-$S1/out/*.png build/story-$S1/out/grid.jpg stills/$S1/

@@ -133,6 +133,55 @@ Never fake an action with the engine's `walk(wave=...)`: that is a hello-wave (t
   `produce` with `range: 13.8-17.3` renders only those frames and returns `clip-<name>-<style>` (the clip, a still at
   every contact and 0.15 s before it, a 6 fps contact sheet, the action check). LOOK at the stills before a full render.
 
+## 5c. House rules for effects, cuts and sound (all moderngl projects, user rules 2026-12-22)
+- **No soft translucent particle clouds.** The engine's `m.air.powder` (90 half-transparent sprites, alpha 0.55) reads as
+  milky ghost patches in front of characters and walls: it is banned, and `engines/moderngl/tools/lint.py` fails the plan
+  job if a project's scene calls `air.powder` or `air.emit` (a project may opt in with `"allow_powder": true`, off by
+  default; at render time `ae.py` also replaces `Air.powder` with an error). Use `stiick_fx` (= `engines/moderngl/tools/fx.py`,
+  copied next to the scene): `fx.debris(m, t, t0, at, n, kind="shard"|"clump"|"drop"|"chip", ...)` = a few SOLID opaque
+  pieces that fly, fall with gravity, land on `floor` and stay or shrink away (never alpha-fade); `fx.landings(...)` gives
+  their touch-down times (for sounds); `fx.puddle`, `fx.stream` (solid pour), `fx.flecks` (the knock burst; `Knock.puff` uses it).
+- **Hard cuts.** `camera.xfade` defaults to 0 (the 6-frame crossfade made double ghost images); crossfade only when a project asks.
+- Captions OFF by default; camera wide enough to show the place, no creep, punch-ins only on marked words, easing back.
+- **Feature switches** (`project.json` `"features"`, or `"audio"`): `{"music": true, "sfx": true, "ambience": true, "narration": true,
+  "captions": false}`; the produce input `features` overrides them, e.g. `music=off,ambience=on`. A switched-off stem is not
+  made at all (no silent track, no ducking without music, no stings); narration off keeps the voice only as the level reference.
+  Audio switches never touch the picture hash, so `produce` with `shots: auto` + a new `features` value renders no frame
+  and only re-mixes ("audio-only" run). `captions` changes the picture, so those shots re-render.
+- **Per-action foley.** A scene lists its sounds in `scene.stiick_sfx = [{t, kind, level, action, dur, pan}]` at the scripted
+  action / contact times (frame-snapped, e.g. `GRAB.t0`, `Walk.step_times()`, `fx.landings()`); `score.py` places every such
+  sound so its ATTACK (first sample at 25 % of its peak) lands on `t`, measures where it landed in the sfx stem and fails the
+  mix if any is more than one frame off (`final/sfx_sync.json`). Kinds: clink_glass, spoon_set, pour, hiss, kettle_lift,
+  kettle_set, glass_set, glass_crack, shard, spill, drip, laugh, gasp, kitchen_step, cupboard, chair, plus the older
+  whoosh / thud / crack / splash / bubbles / boot / step ... `project.json` `sfx` entries may be keyed to a word (`word`, `nth`, `offset`).
+  `kick_sound: "none"` keeps impact kicks silent when the action has its own sound. Ambience presets add `room` / `kitchen` tone.
+- Scenes can key times to a word inside a script line: `act.Script(HERE).lw(line, word, nth, end)` (lines.json + a difflib
+  alignment of script and heard words, so a word heard as two never shifts the rest). `act.Stand(..., yaw_fn=f)` turns the
+  body toward what the actor reaches for while the feet (and toes) stay planted; `Walk/Stand.pose(..., bob_add=)` for laughs.
+
+## 7b. Clip cache: edit or re-render only chosen shots
+Every full or edit `produce` run (moderngl) keeps each SHOT as its own H.264 segment (the parts' exact encoder settings, so
+segments join with the ffmpeg concat demuxer by stream copy) in the GitHub Release `cache-<project>` of this repo
+(artifacts expire, releases do not), named `<style>-<quality>-<hash>.mp4`, plus `manifest-<style>.json` (and the previous
+one) and the narration (`voice-<key>.tar.gz`, keyed by script + voice settings + voice code, so word times stay identical).
+- The hash (`ae.py hashes`, plan job) is MEASURED from what the frames are drawn from: for every frame and shutter sample of
+  the shot, the camera spline values (lens / punch-ins), the frame's full mesh from `scene.geometry` (vertices, materials,
+  particles, uniforms, palette), crossfade partners, the kick offset; plus the world mesh, the style settings, render
+  size, the engine pin, grammar.py and the render code. An edit to one shot's camera or timing changes exactly the shots
+  whose pictures change; a narration change re-renders every shot it moves; an audio-only change none.
+- `produce` input `shots`: blank = full run (every shot rendered and cached; the film split evenly over `jobs` machines),
+  `auto` = render only the shots whose hash has no cached segment, or a list (`crack,spill` or `15,16`) = those shots plus
+  any other whose picture changed. The plan summary and log print one line per shot: RENDER (why) or CACHED (hash, asset).
+  Unchanged shots are downloaded, the audio is re-mixed, everything is joined, checked (engine checks, short_qa) and
+  published as `final-<project>-<style>` as usual; the release is updated with the new segments and old ones pruned.
+- **How to edit one clip:** change that shot in `scene.py` (e.g. its camera keys) and/or `project.json`, push, dispatch
+  `produce` with `project` and `shots: auto` (or `shots: <shot name>`). Check the `clip cache plan` lines in the plan log
+  and the `segment shot ...` lines in the final log: only the edited shot says RENDER / rendered now.
+- Each run writes `final/run_report.json` + `.md` (start / end in Asia/Kathmandu and UTC, wall time, plan / render
+  min-avg-max / final durations, machines, frames rendered vs reused, s/frame, runner minutes, limits) and `runs_row.md`
+  (a row for `projects/<name>/runs.md`). Limits: 20 jobs at once on a free account; timeouts plan 60 / render 300 /
+  final 60 min; GitHub's 6 h job cap; public repo = free runner minutes.
+
 ## 6. Preview stills vs references
 Push, then dispatch `preview` with `project` (and optionally `at`: frames for kit, seconds for moderngl; `timing: voice`
 to use the real narration). Download `stills-<name>` and LOOK at every still:
@@ -143,8 +192,7 @@ to use the real narration). Download `stills-<name>` and LOOK at every still:
 Ask of every still: does it show what the narration says at that moment? Repeat until yes.
 
 ## 7. Produce on 20 machines
-Dispatch `produce` with `project`, `jobs: 20` and (moderngl) `style` H (default), B, C or both. plan (voice, words, story, soundtrack) -> render (machine i draws frames
-[i*N/J, (i+1)*N/J) and its frame count is checked) -> final (one per style). Artifact `final-<name>-<style>` (`A` for kit/bridge): `<name>-<style>.mp4` (moderngl) / `<name>.mp4`, `contact_sheet`, `frames/`
+Dispatch `produce` with `project`, `jobs: 20` and (moderngl) `style` H (default), B, C or both (+ `shots`, `features`, see 5c / 7b). plan (lint, voice, words, story, soundtrack, action check, clip hashes + cache plan) -> render (the frames to render split evenly over the machines, each machine's range cut at shot boundaries into chunks, every chunk frame-counted) -> final (one per style). Artifact `final-<name>-<style>` (`A` for kit/bridge): `<name>-<style>.mp4` (moderngl) / `<name>.mp4`, `contact_sheet`, `frames/`
 (one per shot), `review/` (side-by-side vs references), `qa/` + `qa.txt` (mromidev short_qa.py), `loudness.txt`,
 `info.json`; moderngl also `checks/checks.json`, `checks/feet.json`, `checks.txt`.
 
