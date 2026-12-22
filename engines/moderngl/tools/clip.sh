@@ -45,6 +45,14 @@ for a in rep["actions"]:
             fr = round((h["t"] + dt) * fps)
             if ra <= fr < rb:
                 want[fr] = tag
+    if a.get("do") in ("gesture", "handoff"):     # the gesture's middle / the hand-off contact, and 0.15 s before
+        at = a.get("at") or []
+        for h in (at if isinstance(at, list) else [at]):
+            if isinstance(h, dict) and h.get("t") is not None:
+                for dt, tag in ((0.0, a["id"]), (-0.15, a["id"] + "-before")):
+                    fr = round((h["t"] + dt) * fps)
+                    if ra <= fr < rb:
+                        want.setdefault(fr, tag)
     if a.get("do") == "walk":
         for t, tag in ((a["t_arrive"], "walk-arrive"), (a["t_settled"], "walk-settled")):
             fr = round(t * fps)

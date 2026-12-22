@@ -67,7 +67,7 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){{
     if(k>={BASE}&&k<{BASE + n}){{
         vec3 base=STIICK_PAL[k-{BASE}];
         float lit=smoothstep(-.35,.85,nl);
-        vec3 c=base*mix(vec3(.64,.66,.70),vec3(1.04,1.035,1.025),lit)*(.94+.06*n.y)+.012*grit;
+        vec3 c=base*mix(vec3(.74,.75,.78),vec3(1.04,1.035,1.025),lit)*(.94+.06*n.y)+.012*grit;
         col=STIICK_E[k-{BASE}]>.5?base:c;
     }}
 }}
@@ -348,8 +348,9 @@ class Look:
             u = np.linspace(0, 1, 12)[:, None]
             a0, a1 = V(0.20, 1.02, 0.03), V(-0.30, 0.12, 0.30)
             pts = [body(*(a0 + (a1 - a0) * x + V(0, 0, 0.09 * sin(pi * x)))) for x in u[:, 0]]
-            ribbon(m, pts, [B @ unit(V(-0.55, -0.05, 0.12)) * s for _ in pts], 0.13, k["bottom"])
-            ribbon(m, [p + B @ V(0, 0, 0.004) for p in pts], [B @ unit(V(-0.55, -0.05, 0.12)) * s for _ in pts], 0.025, k["trim"], 0)
+            pts = [p + B @ V(0, 0, 0.05 * s) for p in pts]
+            ribbon(m, pts, [B @ unit(V(-0.55, -0.05, 0.12)) for _ in pts], 0.2 * s, k["bottom"])
+            ribbon(m, [p + B @ unit(V(-0.55, -0.05, 0.12)) * 0.19 * s + B @ V(0, 0, 0.006) for p in pts], [B @ unit(V(-0.55, -0.05, 0.12)) for _ in pts], 0.03 * s, k["trim"], 0)
             back = [body(0.2, 1.02 - 0.85 * x, -0.33 - 0.04 * x) for x in u[:, 0]]
             ribbon(m, back, [B @ V(1, 0, 0) * s for _ in back], 0.12, k["bottom"])
         elif self.outfit == "kurta":

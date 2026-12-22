@@ -152,8 +152,9 @@ class OneTake:
         return out
 
     # ---- checks ----
-    def check(self, solids=(), clear=0.25, out=None):
-        """solids: [(center xyz, size xyz)] axis-aligned boxes the eye must stay out of (by `clear`)"""
+    def check(self, solids=(), clear=0.25, out=None, movers=None):
+        """solids: [(center xyz, size xyz)] axis-aligned boxes the eye must stay out of (by `clear`); movers(t) ->
+        [(name, centre, radius)] moving bodies (actors' heads / bodies) the eye must also stay clear of"""
         P = self.path()
         N = int(round(self.length * FPS))
         idx = np.arange(N) - P["f0"]
@@ -165,6 +166,13 @@ class OneTake:
             if inside.any():
                 f = int(np.argmax(inside))
                 bad.append(dict(frame=f, t=round(f / FPS, 3), box=[list(map(float, c)), list(map(float, s))], eye=[round(float(x), 3) for x in eye[f]]))
+        near = []
+        if movers is not None:
+            for f in range(N):
+                for name, c, r in movers(f / FPS):
+                    dd = float(np.linalg.norm(eye[f] - np.asarray(c, float)))
+                    if dd < r + clear and (not near or near[-1]["who"] != name or f - near[-1]["frame"] > 15):
+                        near.append(dict(frame=f, t=round(f / FPS, 3), who=name, dist=round(dd, 3), limit=round(r + clear, 3)))
         lens = []
         ks = sorted(self.keys, key=lambda k: k["t"])
         for a, b in zip(ks, ks[1:]):
@@ -178,8 +186,10 @@ class OneTake:
         rep = dict(frames=N, windows=self.windows(), holds=self.holds, keys=len(self.keys),
                    fastest=dict(frame=f_fast, t=round(f_fast / FPS, 3), yaw_rate_deg_s=round(float(np.degrees(yr[f_fast])), 1),
                                 eye_speed=round(float(spd[f_fast]), 2)),
-                   max_bank_deg=round(float(np.max(np.abs(P["bank"][idx]))), 2), solids_hit=bad, lens_changes=lens,
-                   passed=not bad and all(x["passed"] for x in lens))
+                   max_bank_deg=round(float(np.max(np.abs(P["bank"][idx]))), 2), solids_hit=bad, movers_hit=near, lens_changes=lens,
+                   samples=[dict(t=round(f / FPS, 2), eye=[round(float(x), 2) for x in eye[f]], aim=[round(float(x), 2) for x in P["aim"][idx][f]],
+                                 fov=round(float(fov[f]), 1)) for f in range(0, N, 15)],
+                   passed=not bad and not near and all(x["passed"] for x in lens))
         if out:
             with open(out, "w") as fh:
                 json.dump(rep, fh, indent=1)

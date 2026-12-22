@@ -153,7 +153,8 @@ def _cli():
     if cr:
         rep["camera_check"] = cr
         if not cr.get("passed", True):
-            errs.append("camera check failed: " + json.dumps({k: cr[k] for k in ("solids_hit", "lens_changes")})[:600])
+            errs.append("camera check failed: " + json.dumps({"solids_hit": cr["solids_hit"][:4], "movers_hit": cr.get("movers_hit", [])[:6],
+                                                               "lens": [x for x in cr["lens_changes"] if not x["passed"]]})[:900])
             rep["passed"] = False
     Path(out).write_text(json.dumps(rep, indent=1))
     for w in warn:

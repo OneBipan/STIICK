@@ -96,6 +96,7 @@ jobs:
             done
           fi
           cp build/timeline.md build/plan.json stills/ 2>/dev/null || true
+          cp build/story-*/camera.json stills/ 2>/dev/null || true
           ls -la stills
       - uses: actions/upload-artifact@v4
         with: { name: "stills-${{ inputs.project }}", path: stills/, retention-days: 14 }

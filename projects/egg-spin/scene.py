@@ -170,9 +170,9 @@ GEST = [
     G("nani-stop2", NANI_A, "finger_tap", T_STOP2, T_REL2, side=1, ramp=0.2, target=lambda t: E2 + up * (EGG_R + 0.06), amp=0.0),
     G("priya-clutch", PRIYA_A, "clutch_head", LW(18, "Wait") - 0.1, LE(18) + 0.5, side=1, ramp=0.25),
     G("priya-clutch-l", PRIYA_A, "clutch_head", LW(18, "Wait") - 0.1, LE(18) + 0.5, side=-1, ramp=0.25),
-    G("nani-explain", NANI_A, "palm_up", LW(19, "Here"), LE(20), side=-1, ramp=0.3),
+    G("nani-explain", NANI_A, "palm_up", LW(19, "Here") - 0.1, LW(19, "trick", end=True) + 0.35, side=-1, ramp=0.3),
     G("nani-stop1b", NANI_A, "finger_tap", LW(20, "Stop"), LE(20) + 0.1, side=1, ramp=0.2, target=lambda t: E1 + up * (EGG_R + 0.06), amp=0.0),
-    G("nani-hold", NANI_A, "finger_tap", LW(22, "stops"), LW(23, "Let"), side=1, ramp=0.2, target=lambda t: E2 + up * (EGG_R + 0.06), amp=0.0),
+    G("nani-hold", NANI_A, "finger_tap", LW(22, "stops"), LW(23, "Let"), side=1, ramp=0.2, target=lambda t: E2 + V(0, 0.05, 0.1), amp=0.0),
     G("nani-explain2", NANI_A, "palm_up", LS(24), LE(24), side=-1, ramp=0.3),
     G("papa-stop", PAPA_A, "finger_tap", LW(25, "stop"), LW(25, "let"), side=-1, ramp=0.18, target=lambda t: EP + up * (EGG_R + 0.06), amp=0.0),
     G("papa-thumbs", PAPA_A, "thumbs_up", LW(26, "thumbs") - 0.25, LW(26, "thumbs") + 1.5, side=1, ramp=0.3),
@@ -271,7 +271,12 @@ for j, (actor, side, t0, t1) in enumerate(BOX_P.spans()):
             GRABS.append(act.Grab(f"box-{actor.who}-{j + 1}{'r' if d == 1 else 'l'}", actor, box_grip(actor, d), t0, t1, side=d, reach=0.3, ret=0.35))
 GRABS += [g for g in grabs_for(PAPER, "paper", second=0.36)]
 for nm, e in EGGS.items():
-    GRABS += grabs_for(e, nm)
+    gs = grabs_for(e, nm)
+    if nm == "egg_l":
+        for g in gs:
+            if g.actor is NANI_A:
+                g.grip = (lambda t, e=e: e.pos(t) + V(-0.08, -0.03, 0.02))
+    GRABS += gs
 # Papa's second paper hand lets go while that hand gestures / spins
 _free = [(GID["papa-palm"].t0 - 0.35, GID["papa-palm"].t1 + 0.35)]
 for g in list(GRABS):
@@ -796,16 +801,17 @@ def key(t, eye, aim, fov, hold=None):
 
 arj_head = lambda t: ARJUN.head_at(t)  # noqa: E731
 key(0.0, (13.0, 12.5, 47.0), (2.5, 4.8, 14.0), 40)
-cam.T(LS(2), arj_head, V(0, -0.3, -3.0), 8.8, 38, 14, 40)
-cam.T(LE(3) - 0.35, arj_head, V(0, -0.2, -2.5), 6.2, 14, 9, 42)
+cam.T(LS(2), arj_head, V(0, -0.5, -0.8), 8.0, 32, 13, 40)
+cam.T(LE(3) - 0.35, arj_head, V(0, -0.4, -1.2), 6.4, 14, 9, 42)
 _last[0] = 14.0
 key(LW(4, "bursts") + 0.35, (1.25, 3.4, 6.4), (1.0, 2.6, -1.5), 44)
 key(T_ARR + 0.15, (1.1, 3.6, 2.6), (1.0, 2.5, -3.0), 44, hold=LS(5) - 0.4)
-key(LS(5) + 0.45, (-0.4, 3.8, -2.4), (2.5, 3.1, -0.85), 36, hold=LE(5) - 0.4)
-key(LS(6) + 0.35, (0.75, 3.2, -2.35), (0.95, 2.45, 0.0), 36, hold=LE(6) - 0.3)
+key(LS(5) + 0.45, (-0.6, 3.7, -2.5), (2.5, 2.7, -0.85), 40, hold=LE(5) - 0.4)
+key(LS(6) + 0.35, (0.85, 3.25, -2.95), (0.95, 2.4, 0.0), 42, hold=LE(6) - 0.3)
 key(LS(7) + 0.4, (0.6, 3.5, -1.3), (0.2, 2.45, -4.85), 40, hold=LE(7) - 0.1)
 key(T_CRACK - 0.55, (2.0, 3.4, 1.4), (1.3, 1.95, -0.8), 34, hold=T_CRACK + 0.5)
-key(LS(9) + 0.25, (1.3, 3.1, -2.2), (0.95, 2.35, 0.0), 36, hold=LS(10) - 0.45)
+key(T_CRACK + 1.2, (1.7, 4.7, -0.7), (1.05, 2.25, -0.2), 38)                   # over his head, not through Papa
+key(LS(9) + 0.9, (1.3, 3.1, -2.4), (0.95, 2.35, 0.0), 38, hold=LS(10) - 0.45)
 key(LS(10) + 0.3, (-2.6, 3.7, -2.4), (-6.5, 2.7, 0.3), 40)                  # the whip to the side door (fastest move)
 key(LW(10, "takes") - 0.45, (-0.6, 3.6, -2.7), (-0.2, 2.35, 0.25), 40)
 key(LS(11) + 0.3, (-0.9, 3.4, -2.6), (-0.6, 2.55, 0.2), 38, hold=LE(11) - 0.2)
@@ -813,11 +819,12 @@ key(LS(12) + 0.3, (-0.75, 2.45, -2.35), (-0.8, 2.15, -0.4), 36, hold=LE(14) - 0.
 key(LS(15) + 0.3, (-0.35, 2.35, -2.3), (-0.4, 1.98, -0.62), 34, hold=T_RE2 + 0.1)
 key(T_RE2 + 0.8, (0.4, 3.5, -3.3), (0.4, 2.55, -0.4), 46, hold=LE(17))
 key(LS(18) + 0.25, (0.1, 3.6, -1.6), (0.2, 2.6, -4.85), 40, hold=LE(18))
-key(LS(19) + 0.55, (-0.85, 2.3, -1.75), (-0.85, 1.86, -0.72), 26, hold=LE(20) - 0.1)
+key(LS(19) + 0.1, (-1.6, 3.5, -2.9), (-0.9, 2.45, -0.2), 40, hold=LW(19, "A") - 0.05)
+key(LW(19, "A") + 0.6, (-0.85, 2.3, -1.75), (-0.85, 1.86, -0.72), 26, hold=LE(20) - 0.1)
 key(LS(21) + 0.45, (-0.3, 2.3, -1.65), (-0.35, 1.86, -0.64), 26, hold=LE(23) + 0.1)
 key(LS(24) + 0.7, (-2.4, 4.0, -3.4), (-0.4, 2.6, -0.3), 42, hold=LE(24))
 key(LS(25) + 0.45, (1.3, 3.2, -2.6), (2.1, 2.4, -0.75), 36, hold=LE(25))
-key(LS(26) + 0.4, (0.3, 4.2, -3.6), (0.6, 2.6, -0.4), 48, hold=LE(26))
+key(LS(26) + 0.4, (-0.2, 3.7, -2.9), (2.4, 2.75, -0.85), 42, hold=LE(26))
 key(LS(27) + 0.35, (1.0, 3.3, -2.6), (0.85, 2.2, -0.4), 38, hold=LE(27))
 key(LS(28) + 0.4, (0.0, 3.5, -2.8), (0.0, 2.4, 0.1), 40, hold=LE(28))
 key(LS(29) + 0.35, (-1.2, 2.9, -2.3), (-1.15, 2.3, -0.3), 34, hold=LE(29) - 0.3)
@@ -833,7 +840,17 @@ for _f in ("box", "add", "ball", "shape", "rod", "leg"):
 _wm.box = lambda c, s, k, v=0, R=None: None
 world(_wm)                                   # fills WALLS (camera no-go boxes)
 SOLIDS = [w for w in WALLS]
-CAM_REPORT = cam.check(SOLIDS, clear=0.2, out=str(HERE / "camera.json"))
+def movers(t):
+    out = []
+    for who, a in ACTORS.items():
+        sc = a.spec.scale
+        out.append((who, a.head_at(t), 0.6 * sc * a.spec.head_scale))
+        o = a.state(t)[0]
+        out.append((who + "-body", o + up * 1.9 * sc, 0.5 * sc))
+    return out
+
+
+CAM_REPORT = cam.check(SOLIDS, clear=0.2, out=str(HERE / "camera.json"), movers=movers)
 shots = cam.shots(Shot, light="noon", every=2, sd=0.04, rush=((LS(10) - 0.2, LS(10) + 0.45),))
 
 # ------------------------------------------------------------------------------------------------ sound (recorded CC0 foley, onsets on the action frames)

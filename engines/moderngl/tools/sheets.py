@@ -48,10 +48,10 @@ def main():
     for L in cast:
         hp = L.head_point(0.0, V(0, 0, 0), 0.0)
         for e in EX:
-            cam = (float(hp[0]), float(hp[1]) + 0.05, float(hp[2]) + 3.6)
+            cam = (float(hp[0]), float(hp[1]) + 0.1, float(hp[2]) + 4.2)
             g = A.Gaze([(0, np.array(cam))])
             views.append((f"{L.name}|{e}", (lambda m, t, L=L, e=e, g=g: L.draw(m, 0.0, V(0, 0, 0), 0.0, face=A.Face(L, [(0, e, 0.01)], blink_every=1e9), gaze=g)),
-                          cam, (float(hp[0]), float(hp[1]), float(hp[2])), 17.0))
+                          cam, (float(hp[0]), float(hp[1]) + 0.05, float(hp[2])), 21.0))
     K = A.K
 
     def world(m):
