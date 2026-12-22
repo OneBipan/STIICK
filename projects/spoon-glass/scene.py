@@ -94,7 +94,7 @@ T_LEO_SMIRK = LS(7)
 T_PT_LEO0, T_PT_LEO1 = snap(LW(8, "spoon")), snap(LE(8) - 0.1)
 T_LAUGH0 = LS(9) - 0.1
 T_HOLD0, T_HOLD1 = snap(LW(9, "hold") + 0.05), snap(LE(9) + 0.25)
-T_PT_MEI0, T_PT_MEI1 = snap(LW(10, "points")), snap(LE(10) + 0.2)
+T_PT_MEI0, T_PT_MEI1 = snap(LW(10, "points")), snap(LE(10) - 0.05)
 T_HITS = LW(12, "hits")
 T_HEATS = LW(12, "heats")
 T_EXPANDS = LW(12, "expands")
@@ -769,7 +769,7 @@ def kitchen_animate(m, t):
             act.event(m, "pour1", lerp(tip, bot, 0.5))
         # Leo's cupboard glass
         c2 = glass2_center(t)
-        cam_dir = unit(V(1.05, 2.45, 1.9) - (G2_ON + V(0, 0.2, 0)))
+        cam_dir = unit(V(1.25, 2.75, 2.7) - (G2_ON + V(0, 0.2, 0)))
         broken = t >= T_BREAK
         draw_glass(m, c2, level2(t), crack=ease(T_CRACK - 2 / 30, T_CRACK, t) if t >= T_CRACK - 2 / 30 else 0.0, broken=broken,
                    cam_dir=cam_dir, tea_drop=0.30 * ease(T_BREAK, T_BREAK + 0.35, t))
@@ -886,18 +886,18 @@ shots = [
     static("mock", CUTS["mock"], (0.0, 3.2, 6.7), (0.0, 2.3, -0.5), 44),
     static("smile", CUTS["smile"], (-0.35, 2.9, 3.0), (-0.9, 2.55, -0.8), 40),
     static("sci_shock", CUTS["sci_shock"], (0.0, 2.6, 87.6), (0.0, 2.15, 80.0), 46, center=SC, ext=6.0),
-    static("sci_snap", CUTS["sci_snap"], (2.3, 2.7, 86.4), (0.6, 2.15, 80.0), 44, center=SC, ext=6.0),
+    static("sci_snap", CUTS["sci_snap"], (2.4, 2.9, 87.0), (0.5, 2.3, 80.0), 44, center=SC, ext=6.0),
     static("sci_spoon", CUTS["sci_spoon"], (-1.1, 3.6, 87.2), (0.0, 2.2, 80.0), 46, center=SC, ext=6.0),
     static("sci_even", CUTS["sci_even"], (1.6, 2.5, 86.6), (0.2, 2.0, 80.0), 44, center=SC, ext=6.0),
     static("doubt", CUTS["doubt"], (1.45, 2.9, 3.7), (0.85, 2.55, -0.9), 40),
-    Shot("cupboard", CUTS["cupboard"], [K(T_W1S, (5.6, 3.1, -0.6), (0.9, 2.35, -1.5), 46), K(T_W1A + 0.2, (5.6, 3.1, -0.6), (0.9, 2.45, -2.3), 46),
-                                         K(T_W2S + 40, (5.6, 3.1, -0.6), (0.9, 2.45, -2.3), 46)], light="noon", shadow=((0, 0, -1.5), 8.0), sd=0.25),
+    Shot("cupboard", CUTS["cupboard"], [K(T_W1S, (7.4, 3.4, -0.3), (0.9, 2.2, -1.5), 50), K(T_W1A + 0.2, (7.4, 3.4, -0.3), (0.9, 2.3, -2.1), 50),
+                                         K(T_W2S + 40, (7.4, 3.4, -0.3), (0.9, 2.3, -2.1), 50)], light="noon", shadow=((0, 0, -1.5), 8.0), sd=0.25),
     Shot("setdown", CUTS["setdown"], [K(T_W2S, (0.65, 3.0, 4.5), (0.8, 2.35, -1.6), 44), K(T_W2A, (0.65, 3.0, 4.5), (0.75, 2.35, -0.9), 44),
                                        K(T_W2A + 40, (0.65, 3.0, 4.5), (0.75, 2.35, -0.9), 44)], light="noon", shadow=((0, 0, -0.5), 8.0), sd=0.25),
     static("pour2", CUTS["pour2"], (1.35, 2.95, 3.4), (0.42, 2.4, -0.3), 44),
-    static("crack", CUTS["crack"], (1.05, 2.45, 1.9), (0.62, 2.0, 0.0), 42),
-    static("spill", CUTS["spill"], (1.6, 1.9, 3.6), (0.66, 0.85, 0.6), 50),
-    static("freeze", CUTS["freeze"], (0.75, 2.95, 3.5), (0.6, 2.45, -0.6), 42),
+    static("crack", CUTS["crack"], (1.25, 2.75, 2.7), (0.62, 2.25, 0.0), 44),
+    static("spill", CUTS["spill"], (1.25, 1.55, 2.7), (0.66, 0.85, 0.6), 46),
+    static("freeze", CUTS["freeze"], (0.55, 2.95, 3.6), (0.45, 2.45, -0.6), 44),
     static("hand", CUTS["hand"], (0.0, 3.05, 5.3), (0.0, 2.4, -0.4), 44),
     static("retry", CUTS["retry"], (1.0, 3.0, 4.2), (0.55, 2.35, -0.2), 44),
     static("holds", CUTS["holds"], (1.6, 2.5, 2.05), (1.15, 2.05, 0.05), 42),
