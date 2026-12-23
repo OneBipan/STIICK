@@ -833,6 +833,7 @@ key(T_CRACK - 0.55, (2.0, 3.4, 1.4), (1.3, 1.95, -0.8), 34, hold=T_CRACK + 0.5)
 key(T_CRACK + 1.2, (1.6, 4.8, -1.0), (1.05, 2.3, -0.2), 46)                   # over his head, not through Papa
 key(LS(9) + 0.9, (1.3, 3.1, -2.4), (0.95, 2.35, 0.0), 38, hold=LS(10) - 0.45)
 key(LS(10) + 0.3, (-2.6, 3.7, -2.4), (-6.5, 2.7, 0.3), 40)                  # the whip to the side door (fastest move)
+key(LW(10, "pushes") + 0.15, (-0.9, 3.5, -2.4), (-2.8, 2.6, 0.25), 44)                # on her face as she pushes up her glasses mid-stride
 key(LW(10, "takes") - 0.45, (1.4, 3.5, -2.2), (-0.6, 2.5, 0.2), 44)                    # 3/4 front on Nani (her face, not her bun)
 key(LS(11) + 0.3, (1.5, 3.4, -2.0), (-0.7, 2.55, 0.25), 44, hold=LE(11) - 0.2)
 key(LS(12) + 0.3, (-0.75, 2.75, -2.75), (-0.82, 2.3, -0.3), 46, hold=LS(13) - 0.1)
