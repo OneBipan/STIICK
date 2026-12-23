@@ -600,33 +600,20 @@ class Look:
         if st in ("bun", "braid"):
             line = 0.28 + 0.03 * np.cos(2 * a) - 0.33 * (1 - np.cos(a))   # centre parting, covers the ears' tops
         ang = np.linspace(0, 1, 12)[:, None] * np.arccos(np.clip(line / 0.53, -1, 1))
-        rr = 0.555 if st != "curly" else 0.57
-        q = np.stack((rr * np.sin(ang) * np.sin(a) * self.ratio, 0.545 * np.cos(ang), 0.535 * np.sin(ang) * np.cos(a)), 2)[::-1]
+        rr = {"curly": 0.57, "bun": 0.525}.get(st, 0.555)
+        ry_, rz_ = (0.515, 0.51) if st == "bun" else (0.545, 0.535)        # a bun's hair is combed flat to the head
+        q = np.stack((rr * np.sin(ang) * np.sin(a) * self.ratio, ry_ * np.cos(ang), rz_ * np.sin(ang) * np.cos(a)), 2)[::-1]
         q = np.concatenate((q[:1] * 0.86, q)) * hs
         inked(m, q @ H.T + head, k, 0.022, normals(q @ H.T, True))
         if st == "bun":
-            # a round knot high on the back of the head (its top shows over the crown in a front view), wrapped
-            # strands on it, combed-back strands over the cap from a centre parting, and a gold pin through the knot
-            kd = self.k.get("hair_dk", k)
-            bun_c = h(0, 0.5, -0.36)
-            ball(m, bun_c, V(0.25, 0.22, 0.22) * hs, k, w=0.02)
-            for j in range(3):
-                aa = j * 1.05
-                ring = [bun_c + H @ (V(0.255 * cos(b) * cos(aa * 0.3), 0.22 * sin(b) * 0.35 + 0.05 * (j - 1), -0.225 * sin(b)) * hs) for b in np.linspace(0.2, pi - 0.2, 8)]
-                for p0, p1 in zip(ring[:-1], ring[1:]):
-                    rod(m, p0, p1, 0.012 * hs, kd)
-            rod(m, bun_c + H @ (V(-0.34, 0.05, 0.05) * hs), bun_c + H @ (V(0.34, 0.12, 0.0) * hs), 0.018 * hs, self.k["trim"])
-            ball(m, bun_c + H @ (V(0.34, 0.12, 0.0) * hs), (0.035 * hs,) * 3, self.k["trim"])
-            for xo in (-0.3, -0.14, 0.14, 0.3):
-                d0 = unit(V(xo * 1.15, 0.36, 0.46))
-                d1 = unit(V(xo * 0.4, 0.55, -0.42))
-                pts = [unit(d0 + (d1 - d0) * u) for u in np.linspace(0, 1, 7)]
-                pts = [h(*(V(p[0] * 0.575 * self.ratio, p[1] * 0.565, p[2] * 0.555))) for p in pts]
-                for p0, p1 in zip(pts[:-1], pts[1:]):
-                    rod(m, p0, p1, 0.006 * hs, kd)
-            pp = [h(*(V(0, p[1] * 0.567, p[2] * 0.557))) for p in [unit(V(0, 0.4 + 0.2 * u, 0.5 - 0.95 * u)) for u in np.linspace(0, 1, 7)]]
+            # a round knot high on the back of the head (its top shows over the crown in a front view), a thin gold
+            # pin through it and a fine centre parting; the cap itself hugs the head (see rr above)
+            bun_c = h(0, 0.48, -0.34)
+            ball(m, bun_c, V(0.23, 0.2, 0.2) * hs, k, w=0.018)
+            rod(m, bun_c + H @ (V(-0.3, 0.04, -0.02) * hs), bun_c + H @ (V(0.3, 0.1, -0.02) * hs), 0.014 * hs, self.k["trim"])
+            pp = [h(*(V(0, p[1] * 0.533, p[2] * 0.525))) for p in [unit(V(0, 0.4 + 0.2 * u, 0.5 - 0.95 * u)) for u in np.linspace(0, 1, 7)]]
             for p0, p1 in zip(pp[:-1], pp[1:]):
-                rod(m, p0, p1, 0.007 * hs, self.k["shade"])
+                rod(m, p0, p1, 0.006 * hs, self.k["shade"])
         elif st == "braid":
             prev = h(0, 0.1, -0.45)
             for j in range(9):

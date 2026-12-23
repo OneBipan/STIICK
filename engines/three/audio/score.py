@@ -261,6 +261,11 @@ FEAT = dict(music=True, sfx=True, ambience=True, narration=True)
 FEAT.update({k: bool(v) for k, v in (S.get("features") or {}).items() if k in FEAT})
 log("features: " + ", ".join(f"{k} {'on' if v else 'off'}" for k, v in FEAT.items()))
 PRESET, PR = None, {}
+if HOUSE:
+    # the project's SFX lift applies whether or not the score is on (it used to be set only inside the music branch, so
+    # with music off every event cue stayed at the module default -6 dB and "sfx_db" was silently ignored)
+    SFX_DB = float(S.get("sfx_db", 0.0))
+    log(f"sfx: event cues {SFX_DB:+.1f} dB (project sfx_db)")
 if HOUSE and not FEAT["music"]:
     # music switched off: no score at all (no silent track, no ducking, no stings), only the other stems
     secs = []
@@ -619,6 +624,19 @@ stats = {"I": round(integrated(y), 2), "TP": round(true_peak(y), 2), "LRA": roun
          "music": round(lu(music * dbg(G0)), 2), "sfx": round(lu(sfx * dbg(G0)), 2),
          "sfx_peak_momentary": round(momentary_max(sfx * dbg(G0)), 2) if np.any(sfx) else None, "preset": PRESET, "samples": int(y.shape[1]), "seconds": round(y.shape[1] / SR, 3), "features": FEAT,
          "stems": [nm for nm, x in (("voice", VM), ("music", music), ("sfx", sfx)) if np.any(x)]}
+# loudness of the sfx stem around each action sound (3 s from the attack, K-weighted, as in the final mix) + a guard
+hits = []
+for t, n, lv, k in rows:
+    if k != "event" or not np.any(sfx): continue
+    seg = sfx[:, max(0, ns(t - 0.1)):ns(t + 2.9)] * dbg(G0)
+    v = integrated(seg) if np.any(seg) else float("nan")
+    if np.isfinite(v): hits.append(v)
+if hits:
+    hv = sorted(hits)
+    stats["sfx_hits_3s"] = dict(n=len(hv), median=round(hv[len(hv) // 2], 2), min=round(hv[0], 2), max=round(hv[-1], 2), sfx_db=SFX_DB)
+    log(f"sfx hits: {len(hv)} cues, 3 s loudness median {hv[len(hv) // 2]:.1f} LUFS (min {hv[0]:.1f}, max {hv[-1]:.1f}), sfx_db {SFX_DB:+.1f}")
+    if HOUSE and FEAT["sfx"] and hv[len(hv) // 2] < -32.0:
+        raise SystemExit(f"sfx far too quiet: median 3 s loudness at the hits {hv[len(hv) // 2]:.1f} LUFS (< -32); check sfx_db / levels")
 log(json.dumps(stats))
 L = [f"# {S['name']} soundtrack cue sheet", "", "All sound is synthesized with upstream's own generators (mromidev/claude-animated-shorts templates/audio:",
      "instruments.py, sfx_gen.py, dsp.py); the tune is generated per short from its seed. Voice: Kokoro TTS, gain only.", "",

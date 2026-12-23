@@ -138,7 +138,9 @@ OUT = act.Walk("arjun-out", ARJ, A0, V(0.9, 0, 30.0), T_OUT_TURN + 1.1, T_OUT_TU
 ARJUN = act.Seq("arjun", ARJ, [(-1e9, RUN), (ARJ_T1.t0, ARJ_T1), (ARJ_T2.t0, ARJ_T2), (ARJ_T3.t0, ARJ_T3), (ARJ_T4.t0, ARJ_T4),
                                (ARJ_T5.t0, ARJ_T5), (OUT.t_start, OUT)])
 
-N_IN = act.Walk("nani-in", NANI, V(-12.6, 0, 0.25), N0, LS(8) - 0.4, T_H - 0.25, stride=0.62, brake=0.6, settle=0.35, lift=0.07, who="nani")
+# she comes through the side door ON "Then Nani walks in" (the camera whips to the door then): starts just inside the
+# hallway 1.3 s before the line, a brisk walk (~1.1 m/s), so she is in the doorway when the camera gets there
+N_IN = act.Walk("nani-in", NANI, V(-9.4, 0, 0.25), N0, LS(10) - 1.3, T_H - 0.25, stride=0.95, brake=0.6, settle=0.35, lift=0.07, who="nani")
 N_T1 = act.Turn("nani-turn1", NANI, N0, pi / 2, pi, T_NTURN, T_NTURN + 0.8, who="nani")
 YAW_NA = atan2(A0[0] - N0[0], A0[2] - N0[2])
 N_T2 = act.Turn("nani-turn2", NANI, N0, pi, YAW_NA, LS(28) + 0.05, LS(28) + 0.7, who="nani")
@@ -831,9 +833,10 @@ key(T_CRACK - 0.55, (2.0, 3.4, 1.4), (1.3, 1.95, -0.8), 34, hold=T_CRACK + 0.5)
 key(T_CRACK + 1.2, (1.6, 4.8, -1.0), (1.05, 2.3, -0.2), 46)                   # over his head, not through Papa
 key(LS(9) + 0.9, (1.3, 3.1, -2.4), (0.95, 2.35, 0.0), 38, hold=LS(10) - 0.45)
 key(LS(10) + 0.3, (-2.6, 3.7, -2.4), (-6.5, 2.7, 0.3), 40)                  # the whip to the side door (fastest move)
-key(LW(10, "takes") - 0.45, (-0.6, 3.6, -2.7), (-0.2, 2.35, 0.25), 40)
-key(LS(11) + 0.3, (-0.9, 3.4, -2.6), (-0.6, 2.55, 0.2), 38, hold=LE(11) - 0.2)
-key(LS(12) + 0.3, (-0.75, 2.75, -2.75), (-0.82, 2.3, -0.3), 46, hold=LE(14) - 0.15)
+key(LW(10, "takes") - 0.45, (1.4, 3.5, -2.2), (-0.6, 2.5, 0.2), 44)                    # 3/4 front on Nani (her face, not her bun)
+key(LS(11) + 0.3, (1.5, 3.4, -2.0), (-0.7, 2.55, 0.25), 44, hold=LE(11) - 0.2)
+key(LS(12) + 0.3, (-0.75, 2.75, -2.75), (-0.82, 2.3, -0.3), 46, hold=LS(13) - 0.1)
+key(LW(13, "top", end=True), (0.1, 2.65, -2.65), (-0.82, 2.28, -0.4), 46, hold=LE(14) - 0.15)   # slow arc round the spinning egg
 key(LS(15) + 0.3, (-0.35, 2.75, -2.75), (-0.45, 2.3, -0.4), 46, hold=T_RE2 + 0.1)   # same lens as the last key (no zoom)
 key(T_RE2 + 0.8, (0.4, 3.5, -3.3), (0.4, 2.55, -0.4), 46, hold=LE(17))
 key(LS(18) + 0.25, (0.1, 3.6, -1.6), (0.2, 2.6, -4.85), 40, hold=LE(18))
