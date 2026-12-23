@@ -61,7 +61,8 @@ for n, h, *e in (("grass", "#86b35e"), ("grass_sh", "#62893f"), ("path", "#cfc6b
                  ("fence", "#e9e2d4"), ("mailbox", "#4f7fb4"), ("picture", "#7a9cc4"), ("frame_w", "#6b4a33"), ("rug", "#7d93b5"),
                  ("egg", "#f6ecdb"), ("egg_mark", "#9b6b48"), ("yolk", "#f4b534"), ("white", "#fbf8ee"), ("carton", "#cdb994"),
                  ("carton_dk", "#b29d76"), ("bowl", "#6e9fc7"), ("bowl_in", "#e8f0f6"), ("plate", "#fbfbf9"), ("paper", "#ecebe5"),
-                 ("paper_ink", "#80858c"), ("arrow", "#e4573f"), ("goo", "#f7e3a0"), ("jar", "#d8c08a")):
+                 ("paper_ink", "#80858c"), ("arrow", "#e4573f"), ("goo", "#f7e3a0"), ("jar", "#d8c08a"),
+                 ("shell_rim", "#c99a6a"), ("shell_in", "#f1e4cf"), ("yolk_set", "#f2cc55"), ("white_raw", "#f3efdc")):
     C(n, h, bool(e and e[0]))
 K = A.K
 
@@ -72,7 +73,7 @@ PRI = A.Look("Priya", skin="#c48a60", top="#2f9a94", bottom="#e9e2d2", hair="#1c
              hair_style="braid", outfit="kurta", trim="#f2c14e", scarf="#f3b2b8", lashes=True, earrings=True, ratio=0.96, lips="#b2475a", seed=2)
 PAPA = A.Look("Papa", skin="#b57c55", top="#4f79b5", bottom="#3b3f4a", hair="#1d1612", shoes="#3a2e2a", scale=1.05, hair_style="short",
               outfit="shirt", trim="#e9eef5", mustache=True, ratio=1.04, w=0.38, seed=3)
-NANI = A.Look("Nani", skin="#bd8762", top="#e7c46a", bottom="#8e2a3c", hair="#eeeeee", shoes="#7a5c4a", scale=0.92, hunch=0.11,
+NANI = A.Look("Nani", skin="#bd8762", top="#e7c46a", bottom="#8e2a3c", hair="#d3d0ca", shoes="#7a5c4a", scale=0.92, hunch=0.11,
               hair_style="bun", outfit="sari", trim="#e2b440", glasses=True, lashes=True, bindi=True, earrings=True, wrinkles=True,
               brow_color="#d6d6d6", ratio=0.98, lips="#94404f", seed=4)
 CAST = (ARJ, PRI, PAPA, NANI)
@@ -172,7 +173,7 @@ GEST = [
     G("priya-clutch-l", PRIYA_A, "clutch_head", LW(18, "Wait") - 0.1, LE(18) + 0.5, side=-1, ramp=0.25),
     G("nani-explain", NANI_A, "palm_up", LW(19, "Here") - 0.1, LW(19, "trick", end=True) + 0.35, side=-1, ramp=0.3),
     G("nani-stop1b", NANI_A, "finger_tap", LW(20, "Stop"), LE(20) + 0.1, side=1, ramp=0.2, target=lambda t: E1 + up * (EGG_R + 0.06), amp=0.0),
-    G("nani-hold", NANI_A, "finger_tap", LW(22, "stops"), LW(23, "Let"), side=1, ramp=0.2, target=lambda t: E2 + V(0, 0.05, 0.1), amp=0.0),
+    G("nani-hold", NANI_A, "finger_tap", LW(22, "stops"), LW(23, "Let"), side=1, ramp=0.2, target=lambda t: E2 + V(-0.1, EGG_R * 0.75, 0.06), amp=0.0),
     G("nani-explain2", NANI_A, "palm_up", LS(24), LE(24), side=-1, ramp=0.3),
     G("papa-stop", PAPA_A, "finger_tap", LW(25, "stop"), LW(25, "let"), side=-1, ramp=0.18, target=lambda t: EP + up * (EGG_R + 0.06), amp=0.0),
     G("papa-thumbs", PAPA_A, "thumbs_up", LW(26, "thumbs") - 0.25, LW(26, "thumbs") + 1.5, side=1, ramp=0.3),
@@ -273,9 +274,13 @@ GRABS += [g for g in grabs_for(PAPER, "paper", second=0.36)]
 for nm, e in EGGS.items():
     gs = grabs_for(e, nm)
     if nm == "egg_l":
+        # giver and receiver hold opposite ends of the egg along the Arjun -> Nani line (Arjun's hand a little lower)
+        _d = unit(V(N0[0] - A0[0], 0.0, N0[2] - A0[2]))
         for g in gs:
             if g.actor is NANI_A:
-                g.grip = (lambda t, e=e: e.pos(t) + V(-0.08, -0.03, 0.02))
+                g.grip = (lambda t, e=e: e.pos(t) + _d * 0.095 + V(0, 0.025, 0))
+            elif g.actor is ARJUN and g.t1 >= T_EH - 0.05:
+                g.grip = (lambda t, e=e: e.pos(t) - _d * 0.095 + V(0, -0.02, 0))
     GRABS += gs
 # Papa's second paper hand lets go while that hand gestures / spins
 _free = [(GID["papa-palm"].t0 - 0.35, GID["papa-palm"].t1 + 0.35)]
@@ -354,35 +359,40 @@ def draw_egg(m, c, R, cut=0.0, liquid=None, raw=False, crack=0.0):
         A.inked(m, lathe(r, y, n) @ R.T + c, K("egg"), 0.012)
         A.ball(m, c + R @ V(EGG_R * 0.98, 0.02, 0.0), V(0.018, 0.018, 0.006), K("egg_mark"), A.frame_of(R @ V(1, 0, 0), R @ V(0, 1, 0)), w=0, n=7, mm=5)
         return
-    # cutaway: the half shell away from the camera, the cut face towards it
+    # cutaway (a diagram): the egg's long axis is laid across the screen whatever its spin angle, the half shell away
+    # from the camera, the cut face towards it. A brown shell rim around the white so it reads as a halved egg (not a
+    # fried one); boiled = firm pale yolk + marks that move WITH the shell; raw = runny yolk that slides with the
+    # liquid's own angle + swirl arrows while the liquid moves.
     view = unit(m.eye - c)
-    ax = R @ V(0, 1, 0)
+    ax = np.cross(up, view)
+    ax = unit(ax) if np.linalg.norm(ax) > 1e-6 else R @ V(0, 1, 0)
     nrm = unit(view - ax * (view @ ax))
     side = unit(np.cross(ax, nrm))
     Rc = np.column_stack((side, ax, nrm))
     q = lathe(r, y, 13, pi)                           # half lathe: x>=0 .. back; rotate so the open half faces the camera
     Rb = Rc @ rot(pi / 2)
-    A.inked(m, q @ Rb.T + c, K("egg"), 0.01, closed=False)
-    m.add(q[:, ::-1] @ Rb.T + c, K("egg"), 0, closed=False)
+    A.inked(m, q @ Rb.T + c, K("shell_in"), 0.012, closed=False)
+    m.add(q[:, ::-1] @ Rb.T + c, K("shell_in"), 0, closed=False)
     fr = A.frame_of(nrm, ax)
-    A.ball(m, c + nrm * 0.002, V(EGG_R * 0.93, EGG_L / 2 * 0.93, 0.004), K("white"), fr @ np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]), w=0.006)
+    A.ball(m, c + nrm * 0.001, V(EGG_R * 1.0, EGG_L / 2 * 1.0, 0.004), K("shell_rim"), fr, w=0.008)
+    al, wl, a_s = liquid if liquid is not None else (0.0, 0.0, 0.0)
     if raw:
-        # liquid: the yolk slides with the swirl, swirl marks and an arrow while it moves
-        al, wl = liquid
-        A.ball(m, c + nrm * 0.006 + side * 0.022 * sin(al) + ax * 0.0, V(0.034, 0.034, 0.004), K("yolk"), fr, w=0.004)
+        A.ball(m, c + nrm * 0.004, V(EGG_R * 0.86, EGG_L / 2 * 0.88, 0.004), K("white_raw"), fr, w=0.0)
+        A.ball(m, c + nrm * 0.008 + ax * (0.03 * sin(al)), V(0.032, 0.03, 0.004), K("yolk"), fr, w=0.005)
         for j in range(3):
             ph = al + j * 2 * pi / 3
-            p = c + nrm * 0.008 + side * (EGG_R * 0.62 * sin(ph)) + ax * (EGG_L * 0.3 * cos(ph))
-            A.ball(m, p, V(0.012, 0.012, 0.003), K("arrow"), fr, w=0, n=7, mm=5)
+            p = c + nrm * 0.01 + ax * (EGG_L * 0.34 * sin(ph)) + side * (EGG_R * 0.55 * cos(ph))
+            A.ball(m, p, V(0.011, 0.011, 0.003), K("arrow"), fr, w=0, n=7, mm=5)
         if abs(wl) > 0.6:
-            pts = [c + nrm * 0.01 + side * (EGG_R * 0.78 * cos(a)) + ax * (EGG_L * 0.42 * sin(a)) for a in np.linspace(0.3, 2.3, 7)]
+            pts = [c + nrm * 0.012 + ax * (EGG_L * 0.4 * cos(a)) + side * (EGG_R * 0.7 * sin(a)) for a in np.linspace(0.3, 2.6, 8)]
             for a_, b_ in zip(pts[:-1], pts[1:]):
-                A.rod(m, a_, b_, 0.006, K("arrow"))
+                A.rod(m, a_, b_, 0.005, K("arrow"))
     else:
-        A.ball(m, c + nrm * 0.006, V(0.036, 0.036, 0.004), K("yolk"), fr, w=0.004)
-        for j in range(3):      # rigid: marks fixed in the solid, turning with the shell
-            ph = j * 2 * pi / 3
-            p = c + nrm * 0.008 + side * (EGG_R * 0.6 * sin(ph)) + ax * (EGG_L * 0.3 * cos(ph))
+        A.ball(m, c + nrm * 0.004, V(EGG_R * 0.84, EGG_L / 2 * 0.87, 0.004), K("white"), fr, w=0.004)
+        A.ball(m, c + nrm * 0.008, V(0.038, 0.044, 0.004), K("yolk_set"), fr, w=0.006)
+        for j in range(3):      # rigid: marks fixed in the solid, sliding with the SHELL's angle
+            ph = a_s + j * 2 * pi / 3
+            p = c + nrm * 0.011 + ax * (EGG_L * 0.33 * sin(ph)) + side * (EGG_R * 0.5 * cos(ph))
             A.ball(m, p, V(0.011, 0.011, 0.003), K("egg_mark"), fr, w=0, n=7, mm=5)
 
 
@@ -393,7 +403,7 @@ def egg_R(name, t, lying=True):
     wob = 0.0
     if sp is not None and sp.raw:
         wob = min(0.22, 0.06 * abs(ws) + 0.08 * abs(ws - wl)) * sin(2 * a_s)
-    return rot(a_s) @ roll(pi / 2 + wob), (a_l, wl)
+    return rot(a_s) @ roll(pi / 2 + wob), (a_l, wl, a_s)
 
 
 # ------------------------------------------------------------------------------------------------ faces, gaze, weight
@@ -784,11 +794,16 @@ cam = OT.OneTake(END, sd=0.14)
 _last = [None]
 
 
-def key(t, eye, aim, fov, hold=None):
+def key(t, eye, aim, fov, hold=None, spin=0):
+    """spin=+1 / -1 forces the orbit to turn with increasing / decreasing yaw from the previous key (picks the side
+    of the room the eye swings through, e.g. away from a character)"""
     e, a = V(*eye), V(*aim)
     y = np.degrees(atan2(*(e - a)[[0, 2]]))
     if _last[0] is not None:
         y += 360 * round((_last[0] - y) / 360)
+        if spin:
+            while (y - _last[0]) * spin < 0:
+                y += 360 * spin
     d = e - a
     dist = float(np.linalg.norm(d))
     pitch = float(np.degrees(np.arcsin(d[1] / dist)))
@@ -806,28 +821,28 @@ cam.T(LE(3) - 0.35, arj_head, V(0, -0.4, -1.2), 6.4, 14, 9, 42)
 _last[0] = 14.0
 key(LW(4, "bursts") + 0.35, (1.25, 3.4, 6.4), (1.0, 2.6, -1.5), 44)
 key(T_ARR + 0.15, (1.1, 3.6, 2.6), (1.0, 2.5, -3.0), 44, hold=LS(5) - 0.4)
-key(LS(5) + 0.45, (-0.6, 3.7, -2.5), (2.5, 2.7, -0.85), 40, hold=LE(5) - 0.4)
-key(LS(6) + 0.35, (0.85, 3.25, -2.95), (0.95, 2.4, 0.0), 42, hold=LE(6) - 0.3)
-key(LS(7) + 0.4, (0.6, 3.5, -1.3), (0.2, 2.45, -4.85), 40, hold=LE(7) - 0.1)
+key(LS(5) + 0.45, (-1.0, 3.8, -2.75), (2.45, 2.65, -0.85), 44, hold=LE(5) - 0.4)
+key(LS(6) + 0.35, (0.85, 3.35, -3.2), (0.95, 2.35, 0.0), 46, hold=LE(6) - 0.3)
+key(LS(7) + 0.4, (0.6, 3.5, -1.3), (0.2, 2.45, -4.85), 40, hold=LE(7) - 0.1, spin=1)   # swing through the open -x side, not past Papa
 key(T_CRACK - 0.55, (2.0, 3.4, 1.4), (1.3, 1.95, -0.8), 34, hold=T_CRACK + 0.5)
-key(T_CRACK + 1.2, (1.7, 4.7, -0.7), (1.05, 2.25, -0.2), 38)                   # over his head, not through Papa
+key(T_CRACK + 1.2, (1.6, 4.8, -1.0), (1.05, 2.3, -0.2), 46)                   # over his head, not through Papa
 key(LS(9) + 0.9, (1.3, 3.1, -2.4), (0.95, 2.35, 0.0), 38, hold=LS(10) - 0.45)
 key(LS(10) + 0.3, (-2.6, 3.7, -2.4), (-6.5, 2.7, 0.3), 40)                  # the whip to the side door (fastest move)
 key(LW(10, "takes") - 0.45, (-0.6, 3.6, -2.7), (-0.2, 2.35, 0.25), 40)
 key(LS(11) + 0.3, (-0.9, 3.4, -2.6), (-0.6, 2.55, 0.2), 38, hold=LE(11) - 0.2)
-key(LS(12) + 0.3, (-0.75, 2.45, -2.35), (-0.8, 2.15, -0.4), 36, hold=LE(14) - 0.15)
-key(LS(15) + 0.3, (-0.35, 2.35, -2.3), (-0.4, 1.98, -0.62), 34, hold=T_RE2 + 0.1)
+key(LS(12) + 0.3, (-0.75, 2.75, -2.75), (-0.82, 2.3, -0.3), 46, hold=LE(14) - 0.15)
+key(LS(15) + 0.3, (-0.35, 2.6, -2.65), (-0.4, 2.12, -0.5), 42, hold=T_RE2 + 0.1)
 key(T_RE2 + 0.8, (0.4, 3.5, -3.3), (0.4, 2.55, -0.4), 46, hold=LE(17))
 key(LS(18) + 0.25, (0.1, 3.6, -1.6), (0.2, 2.6, -4.85), 40, hold=LE(18))
 key(LS(19) + 0.1, (-1.6, 3.5, -2.9), (-0.9, 2.45, -0.2), 40, hold=LW(19, "A") - 0.05)
-key(LW(19, "A") + 0.6, (-0.85, 2.3, -1.75), (-0.85, 1.86, -0.72), 26, hold=LE(20) - 0.1)
-key(LS(21) + 0.45, (-0.3, 2.3, -1.65), (-0.35, 1.86, -0.64), 26, hold=LE(23) + 0.1)
+key(LW(19, "A") + 0.6, (-0.85, 2.22, -1.85), (-0.85, 1.86, -0.72), 30, hold=LE(20) - 0.1)
+key(LS(21) + 0.45, (-0.33, 2.2, -1.78), (-0.33, 1.86, -0.64), 30, hold=LE(23) + 0.1)
 key(LS(24) + 0.7, (-2.4, 4.0, -3.4), (-0.4, 2.6, -0.3), 42, hold=LE(24))
 key(LS(25) + 0.45, (1.3, 3.2, -2.6), (2.1, 2.4, -0.75), 36, hold=LE(25))
 key(LS(26) + 0.4, (-0.2, 3.7, -2.9), (2.4, 2.75, -0.85), 42, hold=LE(26))
-key(LS(27) + 0.35, (1.0, 3.3, -2.6), (0.85, 2.2, -0.4), 38, hold=LE(27))
+key(LS(27) + 0.35, (1.0, 3.45, -2.9), (0.85, 2.25, -0.35), 46, hold=LE(27))
 key(LS(28) + 0.4, (0.0, 3.5, -2.8), (0.0, 2.4, 0.1), 40, hold=LE(28))
-key(LS(29) + 0.35, (-1.2, 2.9, -2.3), (-1.15, 2.3, -0.3), 34, hold=LE(29) - 0.3)
+key(LS(29) + 0.35, (-1.2, 3.1, -2.7), (-1.15, 2.35, -0.25), 44, hold=LE(29) - 0.3)
 key(LS(30) + 0.25, (0.0, 4.45, -0.6), (0.9, 2.4, 0.4), 44)
 key(T_OUT_TURN + 0.9, (0.9, 3.6, 2.7), (0.9, 2.4, -0.2), 42)
 key(LW(30, "garden") + 0.6, (0.9, 3.6, 7.8), (0.9, 2.3, 2.6), 42)

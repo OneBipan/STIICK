@@ -67,7 +67,7 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){{
     if(k>={BASE}&&k<{BASE + n}){{
         vec3 base=STIICK_PAL[k-{BASE}];
         float lit=smoothstep(-.35,.85,nl);
-        vec3 c=base*mix(vec3(.74,.75,.78),vec3(1.04,1.035,1.025),lit)*(.94+.06*n.y)+.012*grit;
+        vec3 c=base*mix(vec3(.82,.83,.855),vec3(1.05,1.045,1.035),lit)*(.95+.05*n.y)+.012*grit;
         col=STIICK_E[k-{BASE}]>.5?base:c;
     }}
 }}
@@ -262,7 +262,8 @@ class Look:
                       hair=color(p + "_hair", hair), shoes=color(p + "_shoes", shoes), trim=color(p + "_trim", trim),
                       brow=color(p + "_brow", brow_color or hair), lips=color(p + "_lips", lips),
                       sleeve=color(p + "_sleeve", sleeve or top), scarf=color(p + "_scarf", scarf or trim),
-                      shade=color(p + "_shade", "#%02x%02x%02x" % tuple(int(c * 255 * 0.86) for c in _rgb(skin))))
+                      shade=color(p + "_shade", "#%02x%02x%02x" % tuple(int(c * 255 * 0.86) for c in _rgb(skin))),
+                      hair_dk=color(p + "_hair_dk", "#%02x%02x%02x" % tuple(int(c * 255 * 0.72) for c in _rgb(hair))))
         self.L = 1.36
         self.female = outfit in ("sari", "kurta", "dress") or lashes
 
@@ -345,14 +346,30 @@ class Look:
             border = lathe(sk_r[:2] * s * 1.004, np.array([-1.30, -1.21]) * s, 29)
             border[:, :, 2] *= 0.86
             m.add(border @ B.T + hip, k["trim"], 0)
-            u = np.linspace(0, 1, 12)[:, None]
-            a0, a1 = V(0.20, 1.02, 0.03), V(-0.30, 0.12, 0.30)
-            pts = [body(*(a0 + (a1 - a0) * x + V(0, 0, 0.09 * sin(pi * x)))) for x in u[:, 0]]
-            pts = [p + B @ V(0, 0, 0.05 * s) for p in pts]
-            ribbon(m, pts, [B @ unit(V(-0.55, -0.05, 0.12)) for _ in pts], 0.2 * s, k["bottom"])
-            ribbon(m, [p + B @ unit(V(-0.55, -0.05, 0.12)) * 0.19 * s + B @ V(0, 0, 0.006) for p in pts], [B @ unit(V(-0.55, -0.05, 0.12)) for _ in pts], 0.03 * s, k["trim"], 0)
-            back = [body(0.2, 1.02 - 0.85 * x, -0.33 - 0.04 * x) for x in u[:, 0]]
-            ribbon(m, back, [B @ V(1, 0, 0) * s for _ in back], 0.12, k["bottom"])
+            # pallu: a broad band laid ON the blouse (the path follows the torso's own front surface, so it is never
+            # buried in the body), from the left shoulder diagonally across the chest to the right hip, gold border on
+            # its lower edge, then over the shoulder and down the back
+            u = np.linspace(0, 1, 14)
+            ph_, pr_ = np.array(prof_h), np.array(prof_r)
+
+            def on_front(x, y, lift=0.045):
+                rr = float(np.interp(y, ph_, pr_))
+                z = sqrt(max(rr * rr - x * x, 0.0025)) + lift
+                return V(x, y, z)
+
+            a0, a1 = V(0.22, 1.04, 0), V(-0.24, 0.16, 0)
+            loc = [on_front(*(a0 + (a1 - a0) * x)[:2]) for x in u]
+            dirs = [unit(loc[min(i + 1, len(loc) - 1)] - loc[max(i - 1, 0)]) for i in range(len(loc))]
+            wds = [unit(np.cross(unit(V(lc[0], 0, lc[2])), d)) for lc, d in zip(loc, dirs)]
+            wds = [w_ if w_[1] > 0 else -w_ for w_ in wds]          # width points up-and-across
+            pts = [body(*lc) for lc in loc]
+            wdw = [B @ w_ for w_ in wds]
+            ribbon(m, pts, wdw, 0.15 * s, k["bottom"])
+            ribbon(m, [p - w_ * 0.135 * s + B @ V(0, 0, 0.008) for p, w_ in zip(pts, wdw)], wdw, 0.028 * s, k["trim"], 0)
+            over = [body(0.22, 1.1 + 0.04 * sin(pi * x), 0.2 - 0.56 * x) for x in np.linspace(0, 1, 6)]
+            ribbon(m, over, [B @ V(1, 0, 0) for _ in over], 0.14 * s, k["bottom"])
+            back = [body(0.2 - 0.12 * x, 1.02 - 0.9 * x, -0.36 - 0.04 * x) for x in u]
+            ribbon(m, back, [B @ V(1, 0, 0) for _ in back], 0.15 * s, k["bottom"])
         elif self.outfit == "kurta":
             prof_r = [0.01, 0.40, 0.40, 0.36, 0.31, 0.32, 0.35, 0.33, 0.24, 0.01]
             prof_h = [-0.72, -0.72, -0.4, -0.05, 0.4, 0.66, 0.86, 1.0, 1.08, 1.12]
@@ -588,8 +605,28 @@ class Look:
         q = np.concatenate((q[:1] * 0.86, q)) * hs
         inked(m, q @ H.T + head, k, 0.022, normals(q @ H.T, True))
         if st == "bun":
-            ball(m, h(0, 0.36, -0.38), V(0.2, 0.17, 0.17) * hs, k)
-            ball(m, h(0, 0.35, -0.5), V(0.13, 0.11, 0.1) * hs, k, w=0.012)
+            # a round knot high on the back of the head (its top shows over the crown in a front view), wrapped
+            # strands on it, combed-back strands over the cap from a centre parting, and a gold pin through the knot
+            kd = self.k.get("hair_dk", k)
+            bun_c = h(0, 0.5, -0.36)
+            ball(m, bun_c, V(0.25, 0.22, 0.22) * hs, k, w=0.02)
+            for j in range(3):
+                aa = j * 1.05
+                ring = [bun_c + H @ (V(0.255 * cos(b) * cos(aa * 0.3), 0.22 * sin(b) * 0.35 + 0.05 * (j - 1), -0.225 * sin(b)) * hs) for b in np.linspace(0.2, pi - 0.2, 8)]
+                for p0, p1 in zip(ring[:-1], ring[1:]):
+                    rod(m, p0, p1, 0.012 * hs, kd)
+            rod(m, bun_c + H @ (V(-0.34, 0.05, 0.05) * hs), bun_c + H @ (V(0.34, 0.12, 0.0) * hs), 0.018 * hs, self.k["trim"])
+            ball(m, bun_c + H @ (V(0.34, 0.12, 0.0) * hs), (0.035 * hs,) * 3, self.k["trim"])
+            for xo in (-0.36, -0.24, -0.12, 0.12, 0.24, 0.36):
+                d0 = unit(V(xo * 1.15, 0.36, 0.46))
+                d1 = unit(V(xo * 0.4, 0.55, -0.42))
+                pts = [unit(d0 + (d1 - d0) * u) for u in np.linspace(0, 1, 7)]
+                pts = [h(*(V(p[0] * 0.575 * self.ratio, p[1] * 0.565, p[2] * 0.555))) for p in pts]
+                for p0, p1 in zip(pts[:-1], pts[1:]):
+                    rod(m, p0, p1, 0.009 * hs, kd)
+            pp = [h(*(V(0, p[1] * 0.567, p[2] * 0.557))) for p in [unit(V(0, 0.4 + 0.2 * u, 0.5 - 0.95 * u)) for u in np.linspace(0, 1, 7)]]
+            for p0, p1 in zip(pp[:-1], pp[1:]):
+                rod(m, p0, p1, 0.011 * hs, self.k["skin"])
         elif st == "braid":
             prev = h(0, 0.1, -0.45)
             for j in range(9):

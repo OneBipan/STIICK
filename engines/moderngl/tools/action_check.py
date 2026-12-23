@@ -289,12 +289,27 @@ def check_handoff(F, a):
     g = F.geo(fc)
     pp = [x for x in g["log"] if x.get("kind") == "prop" and x.get("name") == a["prop"]][-1]
     p = np.array(pp["p"])
-    hands = {}
+    hands, hp = {}, {}
     for who in (a["giver"], a["receiver"]):
         r = pose_row(g["log"], who)
-        hands[who] = None if r is None else round(min(float(np.linalg.norm(np.array(h) - p)) for h in r["hands"]), 4)
+        if r is None:
+            hands[who] = None
+            continue
+        best = min(r["hands"], key=lambda h: float(np.linalg.norm(np.array(h) - p)))
+        hands[who] = round(float(np.linalg.norm(np.array(best) - p)), 4)
+        hp[who] = np.array(best)
     tol = 0.06 + float(a.get("size", 0.0)) / 2          # a hand holds the prop somewhere on it (a box by its ends)
     touch = all(v is not None and v <= tol for v in hands.values())
+    # the two hands must hold different parts of the prop (not both balled on one point)
+    apart = None
+    if len(hp) == 2:
+        apart = round(float(np.linalg.norm(hp[a["giver"]] - hp[a["receiver"]])), 4)
+        out["hands_apart_m"] = apart
+        need = max(0.1, 0.25 * float(a.get("size", 0.0)))
+        out["hands_apart_min_m"] = round(need, 3)
+        if apart < need:
+            ok = False
+            out["why"] = f"giver and receiver hands only {apart:.3f} m apart (< {need:.2f}): both on one point"
     q = ndc(g["vp"], p)
     out.update(frame=fc, t=round(fc / fps, 3), hand_to_prop_m=hands, tolerance_m=round(tol, 3), both_hands_on=touch, max_frame_move_m=round(worst, 4),
                ndc=None if q is None else [round(float(q[0]), 3), round(float(q[1]), 3)])
