@@ -263,7 +263,7 @@ class Look:
                       brow=color(p + "_brow", brow_color or hair), lips=color(p + "_lips", lips),
                       sleeve=color(p + "_sleeve", sleeve or top), scarf=color(p + "_scarf", scarf or trim),
                       shade=color(p + "_shade", "#%02x%02x%02x" % tuple(int(c * 255 * 0.86) for c in _rgb(skin))),
-                      hair_dk=color(p + "_hair_dk", "#%02x%02x%02x" % tuple(int(c * 255 * 0.72) for c in _rgb(hair))))
+                      hair_dk=color(p + "_hair_dk", "#%02x%02x%02x" % tuple(int(c * 255 * 0.84) for c in _rgb(hair))))
         self.L = 1.36
         self.female = outfit in ("sari", "kurta", "dress") or lashes
 
@@ -368,7 +368,7 @@ class Look:
             ribbon(m, [p - w_ * 0.135 * s + B @ V(0, 0, 0.008) for p, w_ in zip(pts, wdw)], wdw, 0.028 * s, k["trim"], 0)
             over = [body(0.22, 1.1 + 0.04 * sin(pi * x), 0.2 - 0.56 * x) for x in np.linspace(0, 1, 6)]
             ribbon(m, over, [B @ V(1, 0, 0) for _ in over], 0.14 * s, k["bottom"])
-            back = [body(0.2 - 0.12 * x, 1.02 - 0.9 * x, -0.36 - 0.04 * x) for x in u]
+            back = [body(*(lambda lc: V(lc[0], lc[1], -lc[2]))(on_front(0.2 - 0.12 * x, 1.06 - 0.9 * x, 0.03))) for x in u]   # lies on the back
             ribbon(m, back, [B @ V(1, 0, 0) for _ in back], 0.15 * s, k["bottom"])
         elif self.outfit == "kurta":
             prof_r = [0.01, 0.40, 0.40, 0.36, 0.31, 0.32, 0.35, 0.33, 0.24, 0.01]
@@ -617,16 +617,16 @@ class Look:
                     rod(m, p0, p1, 0.012 * hs, kd)
             rod(m, bun_c + H @ (V(-0.34, 0.05, 0.05) * hs), bun_c + H @ (V(0.34, 0.12, 0.0) * hs), 0.018 * hs, self.k["trim"])
             ball(m, bun_c + H @ (V(0.34, 0.12, 0.0) * hs), (0.035 * hs,) * 3, self.k["trim"])
-            for xo in (-0.36, -0.24, -0.12, 0.12, 0.24, 0.36):
+            for xo in (-0.3, -0.14, 0.14, 0.3):
                 d0 = unit(V(xo * 1.15, 0.36, 0.46))
                 d1 = unit(V(xo * 0.4, 0.55, -0.42))
                 pts = [unit(d0 + (d1 - d0) * u) for u in np.linspace(0, 1, 7)]
                 pts = [h(*(V(p[0] * 0.575 * self.ratio, p[1] * 0.565, p[2] * 0.555))) for p in pts]
                 for p0, p1 in zip(pts[:-1], pts[1:]):
-                    rod(m, p0, p1, 0.009 * hs, kd)
+                    rod(m, p0, p1, 0.006 * hs, kd)
             pp = [h(*(V(0, p[1] * 0.567, p[2] * 0.557))) for p in [unit(V(0, 0.4 + 0.2 * u, 0.5 - 0.95 * u)) for u in np.linspace(0, 1, 7)]]
             for p0, p1 in zip(pp[:-1], pp[1:]):
-                rod(m, p0, p1, 0.011 * hs, self.k["skin"])
+                rod(m, p0, p1, 0.007 * hs, self.k["shade"])
         elif st == "braid":
             prev = h(0, 0.1, -0.45)
             for j in range(9):

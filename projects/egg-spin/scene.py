@@ -62,7 +62,7 @@ for n, h, *e in (("grass", "#86b35e"), ("grass_sh", "#62893f"), ("path", "#cfc6b
                  ("egg", "#f6ecdb"), ("egg_mark", "#9b6b48"), ("yolk", "#f4b534"), ("white", "#fbf8ee"), ("carton", "#cdb994"),
                  ("carton_dk", "#b29d76"), ("bowl", "#6e9fc7"), ("bowl_in", "#e8f0f6"), ("plate", "#fbfbf9"), ("paper", "#ecebe5"),
                  ("paper_ink", "#80858c"), ("arrow", "#e4573f"), ("goo", "#f7e3a0"), ("jar", "#d8c08a"),
-                 ("shell_rim", "#c99a6a"), ("shell_in", "#f1e4cf"), ("yolk_set", "#f2cc55"), ("white_raw", "#f3efdc")):
+                 ("shell_rim", "#c99a6a"), ("shell_in", "#f1e4cf"), ("yolk_set", "#f2cc55"), ("white_raw", "#f3efdc"), ("yolk_ring", "#a9ad7c")):
     C(n, h, bool(e and e[0]))
 K = A.K
 
@@ -173,7 +173,7 @@ GEST = [
     G("priya-clutch-l", PRIYA_A, "clutch_head", LW(18, "Wait") - 0.1, LE(18) + 0.5, side=-1, ramp=0.25),
     G("nani-explain", NANI_A, "palm_up", LW(19, "Here") - 0.1, LW(19, "trick", end=True) + 0.35, side=-1, ramp=0.3),
     G("nani-stop1b", NANI_A, "finger_tap", LW(20, "Stop"), LE(20) + 0.1, side=1, ramp=0.2, target=lambda t: E1 + up * (EGG_R + 0.06), amp=0.0),
-    G("nani-hold", NANI_A, "finger_tap", LW(22, "stops"), LW(23, "Let"), side=1, ramp=0.2, target=lambda t: E2 + V(-0.1, EGG_R * 0.75, 0.06), amp=0.0),
+    G("nani-hold", NANI_A, "finger_tap", LW(22, "stops"), LW(23, "Let"), side=1, ramp=0.2, target=lambda t: E2 + V(-0.16, EGG_R * 1.25, 0.09), amp=0.0),    # hand above-behind the far tip, off the cut face
     G("nani-explain2", NANI_A, "palm_up", LS(24), LE(24), side=-1, ramp=0.3),
     G("papa-stop", PAPA_A, "finger_tap", LW(25, "stop"), LW(25, "let"), side=-1, ramp=0.18, target=lambda t: EP + up * (EGG_R + 0.06), amp=0.0),
     G("papa-thumbs", PAPA_A, "thumbs_up", LW(26, "thumbs") - 0.25, LW(26, "thumbs") + 1.5, side=1, ramp=0.3),
@@ -389,7 +389,8 @@ def draw_egg(m, c, R, cut=0.0, liquid=None, raw=False, crack=0.0):
                 A.rod(m, a_, b_, 0.005, K("arrow"))
     else:
         A.ball(m, c + nrm * 0.004, V(EGG_R * 0.84, EGG_L / 2 * 0.87, 0.004), K("white"), fr, w=0.004)
-        A.ball(m, c + nrm * 0.008, V(0.038, 0.044, 0.004), K("yolk_set"), fr, w=0.006)
+        A.ball(m, c + nrm * 0.006, V(0.043, 0.049, 0.004), K("yolk_ring"), fr, w=0.0)      # the grey-green ring of a hard-boiled yolk
+        A.ball(m, c + nrm * 0.008, V(0.036, 0.042, 0.004), K("yolk_set"), fr, w=0.004)
         for j in range(3):      # rigid: marks fixed in the solid, sliding with the SHELL's angle
             ph = a_s + j * 2 * pi / 3
             p = c + nrm * 0.011 + ax * (EGG_L * 0.33 * sin(ph)) + side * (EGG_R * 0.5 * cos(ph))
@@ -815,7 +816,8 @@ def key(t, eye, aim, fov, hold=None, spin=0):
 
 
 arj_head = lambda t: ARJUN.head_at(t)  # noqa: E731
-key(0.0, (13.0, 12.5, 47.0), (2.5, 4.8, 14.0), 40)
+OPEN_EYE, OPEN_AIM, OPEN_FOV = (5.0, 10.5, 50.5), (1.0, 2.6, 20.5), 46      # house, roof and path, Arjun already in at the bottom
+key(0.0, OPEN_EYE, OPEN_AIM, OPEN_FOV)
 cam.T(LS(2), arj_head, V(0, -0.5, -0.8), 8.0, 32, 13, 40)
 cam.T(LE(3) - 0.35, arj_head, V(0, -0.4, -1.2), 6.4, 14, 9, 42)
 _last[0] = 14.0
@@ -823,6 +825,7 @@ key(LW(4, "bursts") + 0.35, (1.25, 3.4, 6.4), (1.0, 2.6, -1.5), 44)
 key(T_ARR + 0.15, (1.1, 3.6, 2.6), (1.0, 2.5, -3.0), 44, hold=LS(5) - 0.4)
 key(LS(5) + 0.45, (-1.0, 3.8, -2.75), (2.45, 2.65, -0.85), 44, hold=LE(5) - 0.4)
 key(LS(6) + 0.35, (0.85, 3.35, -3.2), (0.95, 2.35, 0.0), 46, hold=LE(6) - 0.3)
+key((LE(6) - 0.3 + LS(7) + 0.4) / 2, (-3.4, 4.2, -1.4), (0.45, 2.35, -2.4), 46, spin=1)    # mid-swing over the table, away from Papa
 key(LS(7) + 0.4, (0.6, 3.5, -1.3), (0.2, 2.45, -4.85), 40, hold=LE(7) - 0.1, spin=1)   # swing through the open -x side, not past Papa
 key(T_CRACK - 0.55, (2.0, 3.4, 1.4), (1.3, 1.95, -0.8), 34, hold=T_CRACK + 0.5)
 key(T_CRACK + 1.2, (1.6, 4.8, -1.0), (1.05, 2.3, -0.2), 46)                   # over his head, not through Papa
@@ -831,7 +834,7 @@ key(LS(10) + 0.3, (-2.6, 3.7, -2.4), (-6.5, 2.7, 0.3), 40)                  # th
 key(LW(10, "takes") - 0.45, (-0.6, 3.6, -2.7), (-0.2, 2.35, 0.25), 40)
 key(LS(11) + 0.3, (-0.9, 3.4, -2.6), (-0.6, 2.55, 0.2), 38, hold=LE(11) - 0.2)
 key(LS(12) + 0.3, (-0.75, 2.75, -2.75), (-0.82, 2.3, -0.3), 46, hold=LE(14) - 0.15)
-key(LS(15) + 0.3, (-0.35, 2.6, -2.65), (-0.4, 2.12, -0.5), 42, hold=T_RE2 + 0.1)
+key(LS(15) + 0.3, (-0.35, 2.75, -2.75), (-0.45, 2.3, -0.4), 46, hold=T_RE2 + 0.1)   # same lens as the last key (no zoom)
 key(T_RE2 + 0.8, (0.4, 3.5, -3.3), (0.4, 2.55, -0.4), 46, hold=LE(17))
 key(LS(18) + 0.25, (0.1, 3.6, -1.6), (0.2, 2.6, -4.85), 40, hold=LE(18))
 key(LS(19) + 0.1, (-1.6, 3.5, -2.9), (-0.9, 2.45, -0.2), 40, hold=LW(19, "A") - 0.05)
@@ -847,7 +850,7 @@ key(LS(30) + 0.25, (0.0, 4.45, -0.6), (0.9, 2.4, 0.4), 44)
 key(T_OUT_TURN + 0.9, (0.9, 3.6, 2.7), (0.9, 2.4, -0.2), 42)
 key(LW(30, "garden") + 0.6, (0.9, 3.6, 7.8), (0.9, 2.3, 2.6), 42)
 key(LS(31) + 0.3, (1.6, 4.6, 11.5), (1.0, 2.6, 4.5), 42)
-key(END, (13.0, 12.5, 47.0), (2.5, 4.8, 14.0), 40)
+key(END, OPEN_EYE, OPEN_AIM, OPEN_FOV)
 
 _wm = type("WM", (), {})()
 for _f in ("box", "add", "ball", "shape", "rod", "leg"):
