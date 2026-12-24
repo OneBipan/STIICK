@@ -1,7 +1,7 @@
 {
  "camera": "one_take",
  "cast": {"Max": "boy, about 9, blue hoodie (hero)", "Grandma": "grandma, grey bun, round glasses, purple dress, pearls", "Dad": "dad, green polo"},
- "extras": {"Neighbor": "neighbour lady on the lawn, waves", "Mailman": "mail carrier on the sidewalk, waves"},
+ "extras": {"Neighbor": "neighbour lady on the lawn, waves", "Mailman": "mail carrier on the lawn by the mailbox, waves"},
  "beats": [
   {"title": "Meet Max", "lines": [1, 1], "narration": "This is Max.", "emotion": {"Max": "happy"},
    "action": "Max on the front lawn gives a peace sign to camera; neighbour and mail carrier wave",

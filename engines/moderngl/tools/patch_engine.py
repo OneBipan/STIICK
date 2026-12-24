@@ -200,6 +200,10 @@ PATCHES = [
         # look-5: clear neutral daylight on sets (envLight in common.glsl; toon 0 = exactly the shipped warm ramp)
         ("                col*=mix(vec3(.378,.339,.529),vec3(1.17,1.059,.929),(.22+.78*smoothstep(-.15,.62,nl))*sh);\n",
          "                col*=envLight(nl,sh);\n", 1),
+        # look-5: the trace pass (renderer._mask) also labels a toon character's body / hair / hat as cast id + 100
+        # (heads stay cast id + 1): the quality gate's "subject in frame" check sees characters from behind too
+        ("        color=vec4(0.);\n        if(k==4){\n",
+         "        color=vec4(0.);\n        if(toon>0.&&((k>=5&&k<=7)||k==17))color=vec4((palette[slot].z+100.)/255.,0.,0.,1.);\n        if(k==4){\n", 1),
         # look-5: much less aerial haze under toon (crisp lived-in sets, TOI)
         ("    float fog=1.-exp(-mix(.0068,.00153,wide)*max(0.,dist-6.));\n",
          "    float fog=1.-exp(-mix(.0068,.00153,wide)*(1.-.75*toon)*max(0.,dist-6.));\n", 1),

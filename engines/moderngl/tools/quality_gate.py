@@ -27,7 +27,8 @@ T = dict(
     face_even=0.70,        # p20 / p80 of the skin luma (a half-dark face fails)
     face_dark=0.30,        # share of head pixels darker than 0.30 (ink decal + rim are ~10-20 %)
     face_min_share=0.004,  # a head this big (share of the frame) is checked
-    subject_share=0.0025,  # at least one head this big in every still (inserts excepted)
+    subject_share=0.0025,  # at least one head this big in every still (inserts excepted) ...
+    body_share=0.012,      # ... or one character (head + body / hair, e.g. seen from behind) this big
     featureless=0.35,      # share of 1 %-cells with no structure (empty wall) outside the heads
     luma=0.42, sat=0.28, contrast=0.16,
     haze_dark=0.55, haze_sat=0.22,   # background dark channel high AND saturation low = milky haze
@@ -49,10 +50,11 @@ def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False):
     out = dict(insert=bool(insert))
     rgb = frame_bgr[..., ::-1].astype(np.float32) / 255
     Y = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-    head = (ids > 0) if ids is not None else np.zeros((H, W), bool)
+    head = ((ids > 0) & (ids < 100)) if ids is not None else np.zeros((H, W), bool)
+    chars = (ids > 0) if ids is not None else np.zeros((H, W), bool)    # heads (id 1..) + bodies (id 100+)
     bg = np.ones((H, W), bool)
     if depth is not None and focus:
-        bg = (depth > float(focus) * 1.35) & (depth < 300) & ~head
+        bg = (depth > float(focus) * 1.35) & (depth < 300) & ~chars
     out["bg_share"] = round(float(bg.mean()), 3)
     # background sharpness (tile Laplacian variance at 540 px short side)
     small, s = _norm(frame_bgr, cv)
@@ -79,13 +81,13 @@ def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False):
     sm = cv.resize(frame_bgr, (round(W * s2), round(H * s2)), interpolation=cv.INTER_AREA).astype(np.float32) / 255
     lab = cv.cvtColor(sm, cv.COLOR_BGR2Lab)
     gm = np.sqrt((cv.Sobel(lab, cv.CV_32F, 1, 0) ** 2 + cv.Sobel(lab, cv.CV_32F, 0, 1) ** 2).sum(2))
-    hm = cv.resize(head.astype(np.uint8), (sm.shape[1], sm.shape[0]), interpolation=cv.INTER_NEAREST) > 0
+    hm = cv.resize(chars.astype(np.uint8), (sm.shape[1], sm.shape[0]), interpolation=cv.INTER_NEAREST) > 0
     keep = ~hm
     out["featureless"] = round(float(np.mean(gm[keep] < 6)) if keep.any() else 0.0, 3)
     # faces
     faces = []
     if ids is not None:
-        for v in [int(x) for x in np.unique(ids) if x]:
+        for v in [int(x) for x in np.unique(ids) if 0 < x < 100]:
             mk = ids == v
             share = float(mk.mean())
             name = cast[v - 1].name if 0 < v <= len(cast) else f"id{v}"
@@ -104,6 +106,10 @@ def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False):
             faces.append(row)
     out["faces"] = faces
     out["subject_share"] = round(max([f["share"] for f in faces] or [0.0]), 4)
+    out["character_share"] = 0.0
+    if ids is not None:
+        ch = [float(((ids == v) | (ids == v + 100)).mean()) for v in range(1, 100) if (ids == v).any() or (ids == v + 100).any()]
+        out["character_share"] = round(max(ch or [0.0]), 4)
     return out
 
 
@@ -122,8 +128,8 @@ def verdict(q):
         if f["dark"] > T["face_dark"]:
             bad.append(f"{f['who']}: dark patch on the face ({f['dark']:.2f} of the head < 0.3 luma)")
     if not q.get("insert"):
-        if q.get("subject_share", 0) < T["subject_share"]:
-            bad.append("no character in frame (largest head share %.4f)" % q.get("subject_share", 0))
+        if q.get("subject_share", 0) < T["subject_share"] and q.get("character_share", 0) < T["body_share"]:
+            bad.append("no character in frame (largest head %.4f, character %.4f of the frame)" % (q.get("subject_share", 0), q.get("character_share", 0)))
         if q.get("featureless", 0) > T["featureless"]:
             bad.append(f"mostly empty / featureless frame ({q['featureless']:.2f} > {T['featureless']})")
         if q["luma"] < T["luma"]:
