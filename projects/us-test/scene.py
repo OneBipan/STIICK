@@ -99,7 +99,8 @@ for name, hexv, pat in [
         ("bloom_white", "#fff7f2", "plain"), ("bloom_yellow", "#ffd23a", "plain"), ("hedge", "#4fae46", "leaves"), ("vase", "#4fb0c6", "plain"),
         ("lamp_shade", "#f6ead2", "plain"), ("book_r", "#c8423b", "plain"), ("book_b", "#3c6fb8", "plain"), ("book_g", "#4c9a5a", "plain"),
         ("book_y", "#e8b43a", "plain"), ("street_lamp", "#3b414c", "plain"), ("chimney_cap", "#59606e", "plain"),
-        ("hair_photo", "#5a3420", "plain"), ("hair_photo2", "#e8c35a", "plain")]:
+        ("hair_photo", "#5a3420", "plain"), ("hair_photo2", "#e8c35a", "plain"), ("throw", "#e0a23c", "fabric"),
+        ("tv_sky", "#5fb8f5", "screen"), ("tv_hill", "#58c25a", "screen")]:
     P.color(name, hexv, pat)
 P.game_ui(bg50="#6b3df2", tx50="#ffffff", bg51="#ffc21a", tx51="#2b1a4a")
 LIB = sets.Library(HERE / "stiick_assets.npz", P)
@@ -512,6 +513,10 @@ def dressing(m):
         place(m, "kenney-furniture/pillow", (-1.95, 0.8, z), face=-pi / 2, colors={"carpet": "curtain_gold", "carpetWhite": "curtain_gold"}, solid=False)
     place(m, "kenney-furniture/pottedPlant", (-8.1, 0, -10.6), face=0.3, colors={"plant": "leaves"})
     place(m, "kenney-furniture/plantSmall2", (-5.3, 2.3 * FUR, -3.4), face=0.0, solid=False)
+    box(m, (-1.72, 1.55, -4.3), (0.34, 0.95, 1.5), K("throw"), solid=False)                 # knit throw over the sofa back
+    box(m, (-8.0 + 0.275, 1.13 + 0.98, -3.6), (0.012, 1.15, 2.2), K("tv_sky"), solid=False)   # a cartoon on the TV
+    box(m, (-8.0 + 0.28, 1.13 + 0.72, -3.6), (0.012, 0.62, 2.2), K("tv_hill"), solid=False)
+    m.ball(V(-8.0 + 0.285, 1.13 + 1.3, -3.0), V(0.01, 0.2, 0.2), K("sun_paint"))
     blob(-2.4, -3.6, 0.85, 2.0); blob(-4.9, -3.6, 0.9, 1.35, 0.3); blob(-8.05, -3.6, 0.5, 1.6); blob(-6.2, -11.2, 0.85, 0.6)
     blob(-8.2, 0.9, 0.45, 0.45, 0.35); blob(-2.2, -6.2, 0.3, 0.3, 0.3); blob(-8.1, -10.6, 0.45, 0.45, 0.35); blob(-2.3, 0.9, 0.5, 0.5, 0.3)
     # right wall (behind Dad and Grandma's left side): console + lamp + photo gallery, a window with curtains, a shelf,
@@ -767,7 +772,7 @@ t2 = kt(LE(2) - 0.1)
 cam.K(t2, max_head(t2) - V(0, 0.4, 0), 5.6, -12, 5, 40)                              # slow orbit while he thinks
 cam.T(kt(T_W1S + 0.35), max_head, V(0, 0.5, 0), 6.8, 8, 13, 44)                      # behind him as he walks to the house
 cam.T(kt(T_W1A - 0.2), max_head, V(0, 0.9, 0), 6.6, 14, 19, 46)                      # crane up: the house + roof over him
-cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 4.8, 38, 14, 44)                    # his profile + hand at the knob
+cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 5.5, 22, 18, 44)                    # wider: Max, his hand at the knob, the porch
 cam.E(kt(T_W2S + 0.25), (0.55, 3.6, 6.4), (0.9, 2.2, -0.5), 44)                      # door open: push through after him
 cam.E(kt(T_W2S + 1.05), (0.45, 4.05, 3.3), (1.4, 1.8, -2.8), 44)                     # through the doorway
 cam.E(kt(T_W2A - 0.15), (0.7, 3.75, 0.9), CAM_A1, 44)                                 # inside: Max arriving, the room opens up
@@ -802,15 +807,16 @@ _ys += 360 * round((_yj - _ys) / 360)
 _sg = 1 if _ys > _yj else -1
 _yo = float(np.degrees(np.arctan2(-_mg[0], -_mg[2])))              # behind Max, looking at Grandma
 _yo += 360 * round((_ys - _yo) / 360)
-_yo -= 10 * _sg                                                      # a little off his shoulder
+_yo -= 17 * _sg                                                      # off his shoulder (his head no more than ~1/3 of the frame)
 t_a1 = kt(tj2 + 1.0, 0.5)
 t_a2 = kt(tj2 + 2.0, 0.5)
 t_rev = kt(max(tj2 + 3.05, LW(9, "thumbs") + 0.3), 0.5)
-cam.K(t_a1, TWO_AIM, 3.0, _yj + (_ys - _yj) * 0.7, 15, 40, ease="linear")
+MAX_AIM = V(M3[0], 2.45, M3[2])                                    # Max (hands up) stays framed while the arc starts
+cam.K(t_a1, MAX_AIM, 3.0, _yj + (_ys - _yj) * 0.7, 15, 40, ease="linear")
 REV_AIM = HEAD_GT - V(0, 0.35, 0)
-cam.K(t_a2, lerp(TWO_AIM, REV_AIM, 0.6), 3.2, _ys + (_yo - _ys) * 0.45, 14, 39, ease="linear")
-cam.K(t_rev, REV_AIM, 4.4, _yo, 13, 38)                              # Grandma's thumbs up past Max's shoulder
-cam.K(kt(END, 0.6), REV_AIM, 4.0, _yo - 1.5 * _sg, 12, 36)          # slow push in
+cam.K(t_a2, lerp(MAX_AIM, REV_AIM, 0.7), 3.2, _ys + (_yo - _ys) * 0.45, 14, 39, ease="linear")
+cam.K(t_rev, REV_AIM, 4.4, _yo, 16, 38)                              # Grandma's thumbs up past Max's shoulder
+cam.K(kt(END, 0.6), REV_AIM, 4.0, _yo - 1.5 * _sg, 15, 36)          # slow push in
 
 def movers(t):
     out = []

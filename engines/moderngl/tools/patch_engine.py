@@ -204,6 +204,9 @@ PATCHES = [
         # (heads stay cast id + 1): the quality gate's "subject in frame" check sees characters from behind too
         ("        color=vec4(0.);\n        if(k==4){\n",
          "        color=vec4(0.);\n        if(toon>0.&&((k>=5&&k<=7)||k==17))color=vec4((palette[slot].z+100.)/255.,0.,0.,1.);\n        if(k==4){\n", 1),
+        # look-5: the cream side "strip" rim reads as a painted stripe on toon bodies / skirts (TOI has none): mostly off
+        ("        col=mix(col,strip,rimGain*line*intensity*(k==4?.91:k==8?.63:.87));\n",
+         "        col=mix(col,strip,rimGain*line*intensity*(k==4?.91:k==8?.63:.87)*(1.-.8*toon));\n", 1),
         # look-5: much less aerial haze under toon (crisp lived-in sets, TOI)
         ("    float fog=1.-exp(-mix(.0068,.00153,wide)*max(0.,dist-6.));\n",
          "    float fog=1.-exp(-mix(.0068,.00153,wide)*(1.-.75*toon)*max(0.,dist-6.));\n", 1),
