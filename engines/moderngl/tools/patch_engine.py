@@ -27,7 +27,11 @@ import shutil
 import sys
 from pathlib import Path
 
-PATCH_VERSION = "stiick-look-4"
+PATCH_VERSION = "stiick-look-5"
+# files patched by look-3 / look-4: a cached engine with an older marker has pristine copies of exactly these; a file
+# added to PATCHES later is still untouched in that cache, so its pristine copy is taken from it (guard, 2026-12-24)
+OLD_PATCHED = {"engine/characters/presets.py", "engine/characters/__init__.py", "engine/core.py",
+               "engine/renderer/shaders/costume.glsl", "engine/renderer/shaders/model.frag.glsl"}
 
 FACE = r'''vec3 beanFace(vec2 p,vec3 c,float who){
     // STIICK face layer (TOI study): thick brows, half-lidded eyes with a lid line + highlight, lashes (female), mouths
@@ -152,16 +156,39 @@ PATCHES = [
         ("class Mesh:\n", "OUTLINE = 1.0     # STIICK: scales the ink outline shell (1 = as shipped)\n\n\nclass Mesh:\n", 1),
     ]),
     # ---------------------------------------------------------------- face layer
-    ("engine/renderer/shaders/costume.glsl", [("@FACE@", None, 1)]),
+    ("engine/renderer/shaders/costume.glsl", [("@FACE@", None, 1),
+        # look-5: an American grandma outfit for a female "plain" spec: open cardigan (body colour) over a cream
+        # blouse (clothes colour) and a dress (hat colour; toon.py gives her skirt the uv y = -0.5 sentinel)
+        ("vec3 beanClothes(float who){\n    vec3 base=palette[slot+2],trim=palette[slot+3];\n",
+         "vec3 beanClothes(float who){\n    vec3 base=palette[slot+2],trim=palette[slot+3];\n"
+         "    if(who==16.&&fem&&k==5){\n"
+         "        vec3 dress=palette[slot+5];\n"
+         "        if(Q.y<-.2)return dress*(.93+.07*step(.5,fract(atan(Q.x,Q.z)*4.)));\n"
+         "        vec3 c=base*(.96+.05*sin(Q.y*90.));\n"
+         "        if(Q.y<.11)c=base*(.82+.1*step(.5,fract(atan(Q.x,Q.z)*12.)));\n"
+         "        if(Q.z>0.){\n"
+         "            float ow=.06+.13*smoothstep(.5,1.02,Q.y);\n"
+         "            float ax=abs(Q.x);\n"
+         "            if(ax<ow)c=Q.y>.36?trim:dress;\n"
+         "            if(abs(ax-ow)<.022)c=base*.8;\n"
+         "            if(abs(ax-ow)<.006)c=vec3(.141,.083,.167);\n"
+         "            if(Q.x<0.&&Q.y>.16&&Q.y<.86&&length(vec2(ax-ow-.045,mod(Q.y-.16,.14)-.07))<.019)c=trim;\n"
+         "            if(Q.y>.97&&ax<.21)c=trim;\n"
+         "        }\n"
+         "        return c;\n"
+         "    }\n", 1)]),
     # ---------------------------------------------------------------- lighting: toon ramp, indoor box, palette kinds
     ("engine/renderer/shaders/model.frag.glsl", [
-        ("int slot,mood;\n", "int slot,mood;\nbool fem;\nuniform float toon;\nuniform vec3 inA,inB;\n"
+        ("int slot,mood;\n", "int slot,mood;\nbool fem;\nuniform vec3 inA,inB;\n"
          "bool indoor(vec3 p){return all(greaterThan(p,inA))&&all(lessThan(p,inB));}\n", 1),
         ("    mood=int(palette[slot].y);\n", "    mood=int(palette[slot].y);\n    fem=mood>=32;\n    mood=mood-(fem?32:0);\n", 1),
         ("                float key=smoothstep(-.49,.32,sweep+.05);\n",
-         "                float key=smoothstep(-.49,.32,sweep+.05);\n                key=mix(key,.58+.42*smoothstep(.34,.46,key),toon);\n", 1),
+         "                float key=smoothstep(-.49,.32,sweep+.05);\n                key=mix(key,.86+.14*smoothstep(.12,.7,key),toon);\n", 1),
+        # look-5: TOI faces are bright with only a soft shadow edge: no dark forehead band under toon
+        ("                col*=mix(shadowTint,keyTint,key)*mix(vec3(1.),vec3(.698,.682,.831),band);\n",
+         "                col*=mix(shadowTint,keyTint,key)*mix(vec3(1.),vec3(.698,.682,.831),band*(1.-toon));\n", 1),
         ("                col*=mix(vec3(.48,.462,.677),vec3(1.16,1.057,.981),smoothstep(-.63,.43,sweep));\n",
-         "                float tk=smoothstep(-.63,.43,sweep);\n                tk=mix(tk,.1+.48*smoothstep(.28,.36,tk)+.42*smoothstep(.7,.78,tk),toon);\n"
+         "                float tk=smoothstep(-.63,.43,sweep);\n                tk=mix(tk,.5+.28*smoothstep(.2,.42,tk)+.22*smoothstep(.6,.82,tk),toon);\n"
          "                col*=mix(vec3(.48,.462,.677),vec3(1.16,1.057,.981),tk);\n", 1),
         ("        if(k==13)col=vec3(1.,.985,.919);\n", "        if(k==13)col=vec3(.985,.985,.975);\n", 1),
         ("        if(k>=8)col=col*(.83+.216*nl)+.21*high*gold+.12*rim*edge;\n",
@@ -170,6 +197,52 @@ PATCHES = [
          "            sh=indoor(P)?1.:shadow(shade,solar*vec4(P,1.),.00041,.00063);\n", 1),
         ("            if(k==20||k==40||k==41||k==44||k==24)\n", "            if(k==20||k==40||k==41||k==44||k==24||k>=80)\n", 1),
         ("    if((k==20||k==31||k==44||k==68)&&n.y>.56&&dist<140.){\n", "    if((k==20||k==31||k==44||k==68||k>=80)&&n.y>.56&&dist<140.){\n", 1),
+        # look-5: clear neutral daylight on sets (envLight in common.glsl; toon 0 = exactly the shipped warm ramp)
+        ("                col*=mix(vec3(.378,.339,.529),vec3(1.17,1.059,.929),(.22+.78*smoothstep(-.15,.62,nl))*sh);\n",
+         "                col*=envLight(nl,sh);\n", 1),
+        # look-5: much less aerial haze under toon (crisp lived-in sets, TOI)
+        ("    float fog=1.-exp(-mix(.0068,.00153,wide)*max(0.,dist-6.));\n",
+         "    float fog=1.-exp(-mix(.0068,.00153,wide)*(1.-.75*toon)*max(0.,dist-6.));\n", 1),
+    ]),
+    # ---------------------------------------------------------------- look-5: shared toon switch + neutral set light
+    ("engine/renderer/shaders/common.glsl", [
+        ("#scene", "uniform float toon;\n"
+         "vec3 envLight(float nl,float sh){\n"
+         "    float amb=mix(.22,.40,toon);\n"
+         "    return mix(mix(vec3(.378,.339,.529),vec3(.50,.50,.62),toon),mix(vec3(1.17,1.059,.929),vec3(1.12,1.10,1.06),toon),\n"
+         "               (amb+(1.-amb)*smoothstep(-.15,.62,nl))*sh);\n"
+         "}\n#scene", 1),
+    ]),
+    # ---------------------------------------------------------------- look-5: crisp, bright, saturated finish under toon
+    ("engine/renderer/shaders/finish.frag.glsl", [
+        ("    vec3 c=center.rgb;\n",
+         "    vec3 c=center.rgb;\n"
+         "    if(toon>0.){   // light unsharp mask at the supersampled resolution (crisp edges after the downscale)\n"
+         "        vec3 nb=(textureLod(source,uv+vec2(texel.x,0.),0.).rgb+textureLod(source,uv-vec2(texel.x,0.),0.).rgb\n"
+         "                +textureLod(source,uv+vec2(0.,texel.y),0.).rgb+textureLod(source,uv-vec2(0.,texel.y),0.).rgb)*.25;\n"
+         "        c+=(c-nb)*.5*toon;\n"
+         "    }\n", 1),
+        ("        c*=1.-vec3(.34,.306,.225)*occ/12.;\n", "        c*=1.-mix(vec3(.34,.306,.225),vec3(.30,.29,.27),toon)*occ/12.;\n", 1),
+        ("        bloom+=max(vec3(0.),glow-.877)*.057;\n", "        bloom+=max(vec3(0.),glow-mix(.877,1.08,toon))*.057;\n", 1),
+        ("    c+=gold*(.122*exp(-l*5.)+.093*exp(-abs(d.y-sun.y)*98.-l*4.));\n",
+         "    c+=(1.-.85*toon)*gold*(.122*exp(-l*5.)+.093*exp(-abs(d.y-sun.y)*98.-l*4.));\n", 1),
+        ("    c=(c-.43)*1.063+.429;\n",
+         "    c=(c-.43)*1.063+.429;\n"
+         "    if(toon>0.){   // TOI grade: richer colour, a touch more contrast, no milky lift\n"
+         "        float Y=dot(c,vec3(.2126,.7152,.0722));\n"
+         "        c=mix(vec3(Y),c,1.+.2*toon);\n"
+         "        c=(c-.42)*(1.+.07*toon)+.43;\n"
+         "    }\n", 1),
+        ("    c+=vec3(.014,.019,.042)*(1.-smoothstep(.11,.42,c.r));\n", "    c+=(1.-toon)*vec3(.014,.019,.042)*(1.-smoothstep(.11,.42,c.r));\n", 1),
+        ("    c*=1.-.33*pow(dot(m,m),1.52);\n", "    c*=1.-.33*(1.-.75*toon)*pow(dot(m,m),1.52);\n", 1),
+    ]),
+    # ---------------------------------------------------------------- look-5: supersampling + anisotropic noise texture
+    ("engine/renderer/__init__.py", [
+        ("        size = {540: (810, 1440), 1080: (1350, 2400), 2160: (2700, 4800)}[width]\n",
+         "        size = {540: (810, 1440), 1080: (1350, 2400), 2160: (2700, 4800)}[width]\n        size = SUPERSAMPLE.get(width, size)\n", 1),
+        ("cv.setNumThreads(3)\n", "cv.setNumThreads(3)\nSUPERSAMPLE = {}   # STIICK look-5: width -> internal render size (toon.setup sets 1.5x at 1080)\n", 1),
+        ("    field.repeat_x = field.repeat_y = True\n",
+         "    field.repeat_x = field.repeat_y = True\n    try:\n        field.anisotropy = 16.0\n    except Exception:\n        pass\n", 1),
     ]),
 ]
 
@@ -185,7 +258,7 @@ def apply(src):
         p, keep = src / rel, pristine / rel
         if not keep.exists():
             keep.parent.mkdir(parents=True, exist_ok=True)
-            if marker.exists():
+            if marker.exists() and rel in OLD_PATCHED:
                 raise SystemExit(f"patch_engine: {rel} was patched but has no pristine copy; delete upstream-ae and fetch again")
             shutil.copyfile(p, keep)
         shutil.copyfile(keep, p)                           # always re-patch from the untouched file

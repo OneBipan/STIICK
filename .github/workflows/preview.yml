@@ -88,7 +88,11 @@ jobs:
               Q=draft; [ "$SCALE" = "1" ] && Q=preview          # scale 1 = full 1080x1920 stills
               eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py still --style $S1 --quality $Q --at ${AT//,/ }"
               mkdir -p stills/$S1; cp build/story-$S1/out/*.png build/story-$S1/out/grid.jpg stills/$S1/
+              cp build/story-$S1/out/qa-*.json stills/$S1/ 2>/dev/null || true
               python3 engines/moderngl/tools/refs.py stills/$S1
+              # quality gate measurements -> verdict (docs/QUALITY_GATE.md); enforced in the last step
+              python3 engines/moderngl/tools/quality_gate.py check --stills stills/$S1 --camera build/story-$S1/camera.json \
+                --out stills/quality_gate-$S1.json || true
             done
           else
             bash engines/three/tools/stage.sh "${{ steps.d.outputs.engine }}" build/story.json
@@ -106,4 +110,15 @@ jobs:
           cp build/story-*/camera.json stills/ 2>/dev/null || true
           ls -la stills
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "stills-${{ inputs.project }}", path: stills/, retention-days: 14 }
+      - name: quality gate (fails the preview; docs/QUALITY_GATE.md)
+        if: steps.d.outputs.family == 'moderngl'
+        run: |
+          set -euo pipefail
+          Q=$(python3 -c "import json;print('1' if json.load(open('projects/$PROJECT/project.json')).get('quality_gate') else '0')")
+          if [ "$Q" != 1 ]; then echo "project has no \"quality_gate\": true; report only"; exit 0; fi
+          [ "$SCALE" = "1" ] || { echo "::error::the quality gate needs full-size stills (scale 1)"; exit 1; }
+          for S1 in $(echo "${{ steps.d.outputs.style_list }}" | tr , ' '); do
+            python3 engines/moderngl/tools/quality_gate.py check --stills stills/$S1 --camera stills/camera.json --out /tmp/qg-$S1.json --enforce
+          done

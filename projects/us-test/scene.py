@@ -54,9 +54,10 @@ END = round((float(WORDS[-1]["e"]) + 1.4) * 30) / 30
 MAX = toon.look(CharacterSpec("Max", "curl", skin="#ffe0c6", body="#2f6fe0", clothes="#ffffff", hair="#5a3420", hat="#2f6fe0",
                               cheek="#ff9a92", eyes="#3b2b72", mouth="#2a1426", ratio=1.08, band=(1.04, 1.12), expression="smile",
                               scale=0.84), hood=True, hair=True)
-GRAN = toon.look(CharacterSpec("Grandma", "swept", skin="#f7dfcc", body="#8a4fb6", clothes="#f7ead0", hair="#dcd9e4", hat="#dcd9e4",
+GRAN = toon.look(CharacterSpec("Grandma", "plain", skin="#f7dfcc", body="#c4587e", clothes="#fbf4e4", hair="#e4e2ea", hat="#5b7cc4",
                                cheek="#f39cab", eyes="#3b2b72", mouth="#c8436c", ratio=1.06, band=(1.02, 1.10), expression="smile",
-                               female=True, scale=0.93), bun=True, glasses=True, earrings=True, skirt=True, necklace=True)
+                               female=True, scale=0.93), hair=True, bun=True, glasses=True, earrings=True, skirt=True, necklace=True,
+                 cardigan=True)     # American grandma: rose cardigan over a cream blouse, periwinkle dress, pearls (no sash)
 DAD = toon.look(CharacterSpec("Dad", "plain", skin="#f0c8a4", body="#2f8f5b", clothes="#f1ecdc", hair="#3b2a20", hat="#3b2a20",
                               cheek="#f0968a", eyes="#3b2b72", mouth="#2a1426", ratio=1.05, band=(1.01, 1.09), expression="smile",
                               scale=1.04), hair=True)
@@ -80,7 +81,24 @@ for name, hexv, pat in [
         ("siding_y", "#f0d98c", "siding"), ("siding_g", "#b5cfa8", "siding"), ("roof_brown", "#6b5148", "shingles"),
         ("screen_bg", "#1d1446", "screen"), ("screen_bar", "#3ee38a", "screen"), ("screen_gold", "#ffcf3a", "screen"),
         ("screen_pink", "#ff5fa2", "screen"), ("phone_body", "#2a2d36", "plain"), ("porch", "#cfc7ba", "concrete"),
-        ("leaves", "#5cba4a", "plain"), ("leaves_dark", "#3f9c3f", "plain"), ("clock_face", "#fbf8f1", "plain")]:
+        ("leaves", "#5cba4a", "plain"), ("leaves_dark", "#3f9c3f", "plain"), ("clock_face", "#fbf8f1", "plain"),
+        # look-5 set dressing (lived-in, TOI): wallpaper, beadboard, curtains, brick, flag, art, clutter
+        ("paper_living", "#cfe2f2", "wallpaper"), ("paper_kitchen", "#f6e7b4", "wallpaper"), ("beadboard", "#fbfaf4", "beadboard"),
+        ("curtain_gold", "#e8a23a", "fabric"), ("curtain_red", "#d9524a", "fabric"), ("curtain_blue", "#4d86c9", "fabric"),
+        ("rod", "#4a3a33", "plain"), ("brick", "#b4533f", "brick"), ("flag_stripes", "#d22f35", "stripes"), ("flag_blue", "#22377a", "plain"),
+        ("sky_paint", "#7cc4f2", "plain"), ("hill_paint", "#5fb556", "plain"), ("hill_paint2", "#2f8a52", "plain"), ("sun_paint", "#ffd23e", "plain"),
+        ("sea_paint", "#2f78c8", "plain"), ("photo_skin", "#f2c9a4", "plain"), ("photo_bg", "#f4d9a8", "plain"), ("photo_bg2", "#bfe0f0", "plain"),
+        ("frame_gold", "#d6a542", "plain"), ("frame_white", "#f7f4ec", "plain"), ("paper", "#fffdf6", "plain"), ("cal_red", "#e04848", "plain"),
+        ("magnet_r", "#ef4b4b", "plain"), ("magnet_y", "#ffcc33", "plain"), ("magnet_b", "#3d8ee0", "plain"), ("magnet_g", "#47b864", "plain"),
+        ("crayon_scribble", "#ff7a2e", "plain"), ("apple", "#e0342e", "plain"), ("orange", "#ff9a1f", "plain"), ("banana", "#ffd84a", "plain"),
+        ("bowl", "#f2efe6", "plain"), ("canister", "#f4f1ea", "plain"), ("canister_lid", "#c94f3f", "plain"), ("board_wood", "#c58a52", "plain"),
+        ("knife_block", "#6e4a33", "plain"), ("towel", "#e05a4e", "stripes"), ("kettle", "#d84a3c", "plain"), ("mug", "#3d7fd6", "plain"),
+        ("plate", "#fbfbf7", "plain"), ("jar_glass", "#cfe7ef", "plain"), ("jar_amber", "#e2a347", "plain"), ("doormat", "#8a5a3c", "plain"),
+        ("lamp_glow", "#fff3c8", "screen"), ("bin_green", "#3c8a4d", "plain"), ("bin_blue", "#3463b5", "plain"), ("hoop_board", "#fbfbfb", "plain"),
+        ("hoop_red", "#e0402e", "plain"), ("hoop_pole", "#4a4f5a", "plain"), ("planter", "#8a5a3c", "plain"), ("bloom_pink", "#ff6fa8", "plain"),
+        ("bloom_white", "#fff7f2", "plain"), ("bloom_yellow", "#ffd23a", "plain"), ("hedge", "#4fae46", "leaves"), ("vase", "#4fb0c6", "plain"),
+        ("lamp_shade", "#f6ead2", "plain"), ("book_r", "#c8423b", "plain"), ("book_b", "#3c6fb8", "plain"), ("book_g", "#4c9a5a", "plain"),
+        ("book_y", "#e8b43a", "plain"), ("street_lamp", "#3b414c", "plain"), ("chimney_cap", "#59606e", "plain")]:
     P.color(name, hexv, pat)
 P.game_ui(bg50="#6b3df2", tx50="#ffffff", bg51="#ffc21a", tx51="#2b1a4a")
 LIB = sets.Library(HERE / "stiick_assets.npz", P)
@@ -300,11 +318,7 @@ def interior(m):
     place(m, "kenney-furniture/pottedPlant", (-8.2, 0, 0.9), face=0.0, colors={"plant": "leaves"})
     place(m, "kenney-furniture/lampRoundFloor", (-8.1, 0, -6.4), face=pi / 2)
     place(m, "kenney-furniture/radio", (2.6, 1.54 + 0.02, 1.15), face=pi, solid=False)
-    for (x, y, z, w, h, art) in ((-8.72, 3.6, -1.4, 1.4, 1.1, "art_blue"), (-8.72, 3.9, -8.4, 1.0, 1.3, "art_sun"),
-                                 (8.72, 3.7, -1.3, 1.2, 1.5, "art_green")):
-        sgn = 1 if x < 0 else -1
-        box(m, (x + 0.05 * sgn, y, z), (0.06, h + 0.16, w + 0.16), K("frame_dark"), solid=False)
-        box(m, (x + 0.09 * sgn, y, z), (0.04, h, w), K(art), solid=False)
+    # (look-5: the flat colour frames are replaced by painted pictures + a photo gallery in dressing())
     # kitchen (back right): base cabinets + sink + stove along the back wall, fridge, uppers, island, stools, lamps
     zc = HZ0 + WT + 0.9
     cab = {"wood": ("engine", 58, 1.0), "woodDark": ("wood", 0.32), "metal": "counter"}
@@ -391,6 +405,230 @@ def world(m):
     house_shell(m)
     interior(m)
     exterior(m)
+    dressing(m)
+    yard(m)
+
+
+# ------------------------------------------------------------------------------------------------ look-5 set dressing
+_BLOBS_DONE = [False]
+
+
+def blob(x, z, hx, hz, k=0.42):
+    """soft contact shadow under furniture (registered once, before the shader is built)"""
+    if not _BLOBS_DONE[0] and not P.frozen:
+        P.contact(x, z, hx, hz, k)
+
+
+IN_L, IN_R, IN_B, IN_F = HX0 + 0.3, HX1 - 0.3, HZ0 + 0.3, HZ1 - 0.3     # inner wall faces (x -8.7 / 8.7, z -11.7 / 1.7)
+
+
+def wall_box(m, wall, a0, a1, y0, y1, depth, k, off=0.0):
+    """a slab on an inner wall face between a0..a1 (along the wall) and heights y0..y1, `depth` thick, `off` proud"""
+    d, yc, hh = depth, (y0 + y1) / 2, y1 - y0
+    if wall == "L":
+        m.box(V(IN_L + off + d / 2, yc, (a0 + a1) / 2), V(d, hh, abs(a1 - a0)), k)
+    elif wall == "R":
+        m.box(V(IN_R - off - d / 2, yc, (a0 + a1) / 2), V(d, hh, abs(a1 - a0)), k)
+    elif wall == "B":
+        m.box(V((a0 + a1) / 2, yc, IN_B + off + d / 2), V(abs(a1 - a0), hh, d), k)
+    else:
+        m.box(V((a0 + a1) / 2, yc, IN_F - off - d / 2), V(abs(a1 - a0), hh, d), k)
+
+
+def picture(m, wall, a, y, w, h, kind="landscape", frame="frame_dark"):
+    """a framed painting / photo on an inner wall: frame, mat and a simple painted scene (not a flat colour card)"""
+    wall_box(m, wall, a - w / 2 - 0.1, a + w / 2 + 0.1, y - h / 2 - 0.1, y + h / 2 + 0.1, 0.07, K(frame))
+    def layer(a0, a1, y0, y1, k, off):
+        wall_box(m, wall, a0, a1, y0, y1, 0.02, K(k), off=off)
+    x0, x1, y0, y1 = a - w / 2, a + w / 2, y - h / 2, y + h / 2
+    if kind == "landscape":
+        layer(x0, x1, y0, y1, "sky_paint", 0.07)
+        layer(x0, x1, y0, y0 + h * 0.42, "hill_paint", 0.09)
+        layer(x0 + w * 0.45, x1, y0, y0 + h * 0.3, "hill_paint2", 0.11)
+        layer(x0 + w * 0.12, x0 + w * 0.3, y1 - h * 0.38, y1 - h * 0.14, "sun_paint", 0.09)
+    elif kind == "sea":
+        layer(x0, x1, y0, y1, "photo_bg2", 0.07)
+        layer(x0, x1, y0, y0 + h * 0.45, "sea_paint", 0.09)
+        layer(x0 + w * 0.6, x0 + w * 0.85, y1 - h * 0.4, y1 - h * 0.15, "sun_paint", 0.09)
+    else:   # a family photo: a warm background and two round faces
+        layer(x0, x1, y0, y1, "photo_bg" if kind == "photo" else "photo_bg2", 0.07)
+        for j, fx in enumerate((0.33, 0.68)):
+            cx = x0 + w * fx
+            layer(cx - w * 0.12, cx + w * 0.12, y0 + h * 0.42, y0 + h * 0.72, "photo_skin", 0.09)
+            layer(cx - w * 0.16, cx + w * 0.16, y0, y0 + h * 0.38, ("magnet_b", "magnet_r")[j], 0.09)
+
+
+def curtains(m, wall, a, w, y_top, k, drop=3.3):
+    """two gathered curtain panels and a rod around a window centred at `a` along the wall"""
+    for s_ in (-1, 1):
+        c = a + s_ * (w / 2 + 0.25)
+        wall_box(m, wall, c - 0.42, c + 0.42, y_top - drop, y_top, 0.16, K(k), off=0.08)
+    wall_box(m, wall, a - w / 2 - 0.9, a + w / 2 + 0.9, y_top + 0.02, y_top + 0.12, 0.08, K("rod"), off=0.3)
+
+
+def dressing(m):
+    trim = K("trim_white")
+    # wallpaper over the plain painted walls (living: soft blue, kitchen: butter), white beadboard wainscot + chair rail,
+    # baseboards and crown moulding on every inner wall
+    door0, door1 = -DOOR_W / 2 - 0.25, DOOR_W / 2 + 0.25
+    for wall, a0, a1, paper in (("L", IN_F, IN_B, "paper_living"), ("R", IN_F, IN_B, "paper_kitchen"),
+                                ("B", IN_L, 0.0, "paper_living"), ("F", IN_L, door0, "paper_living"), ("F", door1, IN_R, "paper_kitchen")):
+        wall_box(m, wall, a0, a1, 2.1, WALL_H, 0.012, K(paper), off=0.0)
+        if not (wall == "B"):
+            wall_box(m, wall, a0, a1, 0.0, 2.05, 0.04, K("beadboard"))
+            wall_box(m, wall, a0, a1, 1.98, 2.16, 0.1, trim)                 # chair rail
+        wall_box(m, wall, a0, a1, 0.0, 0.42, 0.07, trim)                    # baseboard
+        wall_box(m, wall, a0, a1, WALL_H - 0.3, WALL_H, 0.14, trim)         # crown moulding
+    wall_box(m, "B", 0.0, IN_R, WALL_H - 0.3, WALL_H, 0.14, trim)
+    # living room (left): pictures, a gallery, curtains, floor lamp, ceiling fan, sofa pillows
+    picture(m, "L", -3.6, 4.2, 2.6, 1.5, "landscape", "frame_gold")
+    picture(m, "L", -8.9, 3.9, 1.2, 1.5, "sea", "frame_dark")
+    for j, (a, y) in enumerate(((-10.2, 4.3), (-10.2, 3.0))):
+        picture(m, "L", a, y, 0.8, 0.9, "photo", "frame_white")
+    curtains(m, "L", -5.0, 2.8, 5.0, "curtain_gold")
+    for x in (-5.2, 5.2):
+        curtains(m, "F", x, 2.6, 5.0, "curtain_gold" if x < 0 else "curtain_red")
+    picture(m, "B", -2.6, 4.0, 2.2, 1.6, "landscape", "frame_dark")
+    place(m, "kenney-furniture/lampSquareFloor", (-8.1, 0, -1.2), face=pi / 2, solid=False)
+    place(m, "kenney-furniture/ceilingFan", (-4.6, WALL_H - 1.34 * FUR, -4.6), face=0.0, solid=False)
+    for z in (-2.7, -4.5):
+        place(m, "kenney-furniture/pillow", (-8.3, 0.8, z), face=pi / 2, colors={"carpet": "curtain_gold", "carpetWhite": "curtain_gold"}, solid=False)
+    place(m, "kenney-furniture/pottedPlant", (-8.1, 0, -10.6), face=0.3, colors={"plant": "leaves"})
+    place(m, "kenney-furniture/plantSmall2", (-5.3, 2.3 * FUR, -3.4), face=0.0, solid=False)
+    blob(-7.75, -3.6, 1.0, 2.1); blob(-4.9, -3.6, 0.9, 1.35, 0.3); blob(-1.7, -3.6, 0.55, 1.65); blob(-6.2, -11.2, 0.85, 0.6)
+    blob(-8.2, 0.9, 0.45, 0.45, 0.35); blob(-8.1, -1.2, 0.3, 0.3, 0.3); blob(-8.1, -10.6, 0.45, 0.45, 0.35); blob(-2.3, 0.9, 0.5, 0.5, 0.3)
+    # right wall (behind Dad and Grandma's left side): console + lamp + photo gallery, a window with curtains, a shelf,
+    # a calendar; the kitchen gets a runner rug, counter clutter, fridge magnets and a child's drawing
+    c, sz = place(m, "kenney-furniture/sideTableDrawers", (IN_R - 0.48, 0, -0.9), face=-pi / 2, colors={"wood": ("wood", 0.5)})
+    top = c[1] + sz[1] / 2
+    place(m, "kenney-furniture/lampRoundTable", (IN_R - 0.45, top, -1.75), face=-pi / 2, solid=False, colors={"lamp": "lamp_shade"})
+    m.ball(V(IN_R - 0.5, top + 0.12, -0.3), V(0.34, 0.13, 0.34), K("bowl"))
+    for j, (dx, dz, k) in enumerate(((0.0, -0.4, "apple"), (0.08, -0.18, "orange"), (-0.06, -0.25, "apple"))):
+        m.ball(V(IN_R - 0.5 + dx, top + 0.24, dz), 0.12, K(k))
+    m.box(V(IN_R - 0.35, top + 0.35, -0.95), V(0.06, 0.55, 0.45), K("frame_white"))
+    m.box(V(IN_R - 0.38, top + 0.35, -0.95), V(0.02, 0.43, 0.33), K("photo_bg2"))
+    for (a, y, w, h, kind) in ((-0.45, 3.95, 1.3, 1.0, "photo"), (0.95, 4.25, 0.7, 0.9, "photo2"), (0.95, 3.05, 0.7, 0.55, "sea"),
+                               (-1.45, 4.25, 0.45, 0.65, "photo2"), (-1.45, 3.2, 0.45, 0.6, "landscape")):
+        picture(m, "R", a, y, w, h, kind, "frame_white" if kind.startswith("photo") else "frame_dark")
+    blob(IN_R - 0.48, -0.9, 0.5, 1.15)
+    sets.window(m, P, (HX1 - 0.3, 3.6, -3.6), 2.2, 2.2, (-1, 0), glass="window_in")
+    sets.window(m, P, (HX1, 3.6, -3.6), 2.2, 2.2, (1, 0), shutters="shutter")
+    curtains(m, "R", -3.6, 2.2, 5.05, "curtain_blue", drop=3.0)
+    wall_box(m, "R", -6.75, -5.55, 3.75, 3.85, 0.45, K("frame_white"))      # floating shelf: jars and a plant
+    for j, (dz, k, h) in enumerate(((-5.75, "jar_amber", 0.42), (-6.0, "jar_glass", 0.5), (-6.25, "jar_amber", 0.36))):
+        m.ball(V(IN_R - 0.24, 3.85 + h / 2, dz), V(0.11, h / 2, 0.11), K(k))
+    place(m, "kenney-furniture/plantSmall3", (IN_R - 0.25, 3.85, -6.55), face=0.0, solid=False)
+    wall_box(m, "R", -6.6, -5.7, 2.1, 3.25, 0.03, K("paper"))               # calendar
+    wall_box(m, "R", -6.6, -5.7, 2.98, 3.25, 0.035, K("cal_red"))
+    for r in range(3):
+        for cc in range(4):
+            wall_box(m, "R", -6.5 + 0.2 * cc, -6.38 + 0.2 * cc, 2.25 + 0.22 * r, 2.37 + 0.22 * r, 0.04, K("magnet_b" if (r + cc) % 5 else "cal_red"))
+    place(m, "kenney-furniture/rugRectangle", (3.0, 0.0, -9.6), face=0.0, solid=False, scale=0.22, colors={"carpet": "curtain_red", "carpetDarker": "rod"})
+    # counter clutter on the back counters (top at y 1.8): canisters, cutting board, knife block, kettle, towel, mugs
+    zc = HZ0 + WT + 0.9
+    for j, x in enumerate((0.35, 0.75, 1.15)):
+        h = 0.55 - 0.1 * j
+        m.ball(V(x, 1.8 + h / 2, zc - 0.25), V(0.17, h / 2, 0.17), K("canister"))
+        m.box(V(x, 1.8 + h + 0.03, zc - 0.25), V(0.3, 0.06, 0.3), K("canister_lid"))
+    m.box(V(3.55, 1.83, zc + 0.05), V(0.9, 0.06, 0.55), K("board_wood"))
+    m.box(V(5.2, 2.05, zc - 0.3), V(0.3, 0.5, 0.35), K("knife_block"))
+    m.ball(V(6.3, 2.05, zc + 0.1), V(0.32, 0.27, 0.32), K("kettle"))
+    m.rod(V(6.55, 2.05, zc + 0.1), V(6.8, 2.25, zc + 0.15), 0.05, K("kettle"))
+    m.box(V(6.06, 1.25, zc + 0.95), V(0.55, 0.7, 0.05), K("towel"))
+    for x in (1.95, 2.2):
+        m.ball(V(x, 1.95, zc + 0.35), V(0.11, 0.15, 0.11), K("mug"))
+    for j, x in enumerate((1.9, 2.4, 2.9)):                                   # herbs on the window sill
+        m.ball(V(x, 3.22, zc - 0.6), V(0.14, 0.14, 0.14), K("planter"))
+        m.ball(V(x, 3.47, zc - 0.6), V(0.2, 0.2, 0.2), K("leaves"))
+    wall_box(m, "B", 1.8, 3.4, 4.6, 5.05, 0.1, K("curtain_red"), off=0.12)     # cafe valance over the sink window
+    # island: fruit bowl and a mug (Grandma's phone stays clear of them)
+    isl_top = 4.2 * FUR
+    m.ball(V(ISL[0] + 1.05, isl_top + 0.1, ISL[2] - 0.15), V(0.38, 0.14, 0.38), K("bowl"))
+    for j, (dx, dz, k) in enumerate(((-0.1, -0.1, "apple"), (0.12, -0.2, "orange"), (0.0, 0.12, "banana"), (0.15, 0.05, "apple"))):
+        m.ball(V(ISL[0] + 1.05 + dx, isl_top + 0.27, ISL[2] - 0.15 + dz), V(0.13, 0.12, 0.13 if k != "banana" else 0.24), K(k))
+    m.ball(V(ISL[0] - 1.2, isl_top + 0.15, ISL[2] + 0.1), V(0.12, 0.15, 0.12), K("mug"))
+    blob(ISL[0], ISL[2], 1.75, 0.5, 0.5); blob(3.5, zc, 3.4, 0.95, 0.45)
+    # fridge door: magnets, notes, a child's crayon drawing
+    fz = HZ0 + WT + 0.6 + 2.92 * FUR / 2 + 0.6 * 0 + 0.0
+    fc = V(7.85, 0, HZ0 + WT + 0.6)
+    ff = fc[2] + 2.92 * FUR / 2 + 0.02
+    for (x, y, w, h, k) in ((7.45, 2.6, 0.5, 0.62, "paper"), (8.2, 2.9, 0.45, 0.55, "paper"), (7.7, 1.9, 0.6, 0.45, "paper")):
+        m.box(V(x, y, ff + 0.01), V(w, h, 0.01), K(k))
+    for (x, y) in ((7.55, 2.45), (7.8, 2.3)):
+        m.box(V(x, y, ff + 0.02), V(0.18, 0.05, 0.01), K("crayon_scribble"))
+    m.ball(V(7.65, 2.75, ff + 0.02), V(0.07, 0.07, 0.01), K("sun_paint"))
+    for (x, y, k) in ((7.45, 2.9, "magnet_r"), (8.2, 3.15, "magnet_y"), (7.7, 2.1, "magnet_b"), (8.0, 3.5, "magnet_g"), (7.4, 3.6, "magnet_y")):
+        m.ball(V(x, y, ff + 0.04), V(0.06, 0.06, 0.03), K(k))
+    blob(7.85, HZ0 + WT + 0.6, 0.9, 0.65); blob(8.1, 0.8, 0.4, 0.4, 0.3)
+    place(m, "kenney-furniture/pottedPlant", (8.1, 0, 0.9), face=0.8, colors={"plant": "leaves"})
+    _BLOBS_DONE[0] = True
+
+
+def yard(m):
+    """outside: brick foundation, chimney, flower boxes, porch steps / mat / light, US flag, basketball hoop, trash
+    bins, street lamps, side fences, more trees and bushes, a row of houses further down the street"""
+    zf = HZ1
+    for x0, x1 in ((HX0 - 0.1, -DOOR_W / 2 - 0.3), (DOOR_W / 2 + 0.3, HX1 + 0.1)):
+        box(m, ((x0 + x1) / 2, 0.3, zf + 0.1), (x1 - x0, 0.6, 0.2), K("brick"), solid=False)
+    for x in (HX0 - 0.05, HX1 + 0.05):
+        box(m, (x, 0.3, (HZ0 + HZ1) / 2), (0.2, 0.6, HZ1 - HZ0), K("brick"), solid=False)
+    box(m, (5.4, RIDGE + 0.2, -7.0), (1.4, 4.0, 1.4), K("brick"))                              # chimney
+    box(m, (5.4, RIDGE + 2.25, -7.0), (1.6, 0.18, 1.6), K("chimney_cap"), solid=False)
+    for x in (-5.2, 5.2):                                                                        # flower boxes
+        box(m, (x, 1.6, zf + 0.35), (2.8, 0.42, 0.45), K("planter"), solid=False)
+        for j in range(7):
+            m.ball(V(x - 1.2 + 0.4 * j, 1.92, zf + 0.35), V(0.2, 0.17, 0.17), K(("bloom_pink", "bloom_white", "bloom_yellow")[j % 3]))
+            m.ball(V(x - 1.0 + 0.4 * j, 1.85, zf + 0.42), V(0.18, 0.12, 0.12), K("leaves"))
+    box(m, (0.0, 0.035, 2.75), (1.9, 0.04, 1.0), K("doormat"), solid=False)
+    box(m, (DOOR_W / 2 + 0.45, 3.7, zf + 0.1), (0.25, 0.45, 0.2), K("rod"), solid=False)          # porch light
+    m.ball(V(DOOR_W / 2 + 0.45, 3.7, zf + 0.22), V(0.13, 0.17, 0.08), K("lamp_glow"))
+    # US flag on the porch post, angled out
+    pb = V(-(DOOR_W / 2 + 0.6), 3.6, zf + 1.75)
+    pt = pb + V(-1.1, 1.3, 0.35)
+    m.rod(pb, pt, 0.05, K("rod"))
+    fc = pt + V(-0.75, -0.55, 0.15)
+    m.box(fc, V(1.5, 0.95, 0.03), K("flag_stripes"), 0, rot(-0.25))
+    for zs in (1, -1):
+        m.box(fc + rot(-0.25) @ V(0.42, 0.24, 0.02 * zs), V(0.66, 0.51, 0.03), K("flag_blue"), 0, rot(-0.25))
+        for i in range(3):
+            for jj in range(2):
+                m.ball(fc + rot(-0.25) @ V(0.22 + 0.2 * i, 0.12 + 0.22 * jj, 0.04 * zs), V(0.035, 0.035, 0.01), K("bloom_white"))
+    # basketball hoop at the head of the driveway, trash bins at the curb, street lamps
+    m.rod(V(14.6, 0, 4.0), V(14.6, 6.0, 4.0), 0.12, K("hoop_pole"))
+    box(m, (14.6, 6.4, 4.4), (2.2, 1.5, 0.12), K("hoop_board"), solid=False)
+    box(m, (14.6, 6.25, 4.47), (0.9, 0.65, 0.02), K("hoop_red"), solid=False)
+    box(m, (14.6, 6.25, 4.49), (0.75, 0.5, 0.02), K("hoop_board"), solid=False)
+    toon.ring(m, V(14.6, 5.85, 4.95), V(0, 1, 0), 0.4, 0.04, K("hoop_red"))
+    for j, (x, k) in enumerate(((10.4, "bin_green"), (11.3, "bin_blue"))):
+        box(m, (x, 0.95, 21.0), (0.8, 1.9, 0.85), K(k))
+        box(m, (x, 1.95, 20.95), (0.86, 0.12, 0.95), K(k), solid=False)
+    for x in (-12.0, 14.0, 40.0, -38.0):
+        m.rod(V(x, 0, 21.7), V(x, 7.0, 21.7), 0.11, K("street_lamp"))
+        m.rod(V(x, 7.0, 21.7), V(x, 7.0, 22.8), 0.08, K("street_lamp"))
+        box(m, (x, 6.85, 22.9), (0.5, 0.3, 0.7), K("lamp_glow"), solid=False)
+    # side fences between the yards and a hedge along the left side
+    for z in np.arange(-10.0, 19.0, NAT * 0.5):
+        for x in (-19.5, 20.5):
+            place(m, "kenney-nature/fence_simpleHigh", (x, 0, z), face=pi / 2, scale=NAT * 0.5, front=0, solid=False,
+                  colors={"wood": "trim_white", "woodDark": "trim_white"})
+    for j, z in enumerate(np.arange(-8.0, 18.0, 2.6)):
+        place(m, "kenney-nature/plant_bushDetailed", (-17.8, 0, z), face=j * 0.9, scale=NAT * 0.75, front=0, solid=False, colors={"grass": "hedge"})
+    # more trees: behind the houses (the skyline over the roofs) and down the street
+    for j, (x, z, mdl, sc_) in enumerate(((-8.0, -22.0, "tree_tall", 1.3), (6.0, -24.0, "tree_fat", 1.4), (18.0, -18.0, "tree_default", 1.3),
+                                         (-22.0, -18.0, "tree_oak", 1.3), (0.0, -30.0, "tree_pineTallA_detailed", 1.5),
+                                         (24.0, 14.0, "tree_simple", 1.2), (-24.0, 16.0, "tree_tall", 1.2), (30.0, 40.0, "tree_fat", 1.2),
+                                         (-30.0, 41.0, "tree_default", 1.2), (2.0, 41.0, "tree_oak", 1.1))):
+        place(m, f"kenney-nature/{mdl}", (x, 0, z), face=j * 1.3, scale=NAT * sc_, front=0, colors={"leafsGreen": "leaves"})
+    for j, (x, z) in enumerate(((-11.0, 6.0), (16.5, 17.5), (-6.6, 19.0), (6.5, 19.2), (-14.5, 19.0))):
+        place(m, "kenney-nature/plant_bushDetailed", (x, 0, z), face=j, scale=NAT * 0.8, front=0, solid=False, colors={"grass": "leaves_dark"})
+    for j, x in enumerate(np.arange(-8.4, 8.6, 0.7)):
+        if abs(x) < 1.9:
+            continue
+        place(m, "kenney-nature/" + ("flower_redB", "flower_yellowB", "flower_purpleB")[j % 3], (x, 0, 4.7 + 0.2 * (j % 2)),
+              face=j * 2.1, scale=NAT * 0.5, front=0, solid=False)
+    for (x, z, w, d, sid, roofk, yaw) in ((-56.0, -3.0, 16, 12, "siding", "roof_brown", 0.0), (56.0, -4.0, 15, 12, "siding_y", "shingles", 0.0),
+                                         (-38.0, 51.0, 15, 12, "siding", "shingles", pi), (40.0, 50.0, 16, 12, "siding_g", "roof_brown", pi)):
+        small_house(m, x, z, w, d, sid, roofk, yaw)
 
 
 # ------------------------------------------------------------------------------------------------ acting
@@ -487,7 +725,9 @@ TWO_AIM = (V(M3[0], 0, M3[2]) + V(G_AT[0], 0, G_AT[2])) / 2 + V(0, 2.35, 0)
 HEAD_GT = V(G_AT[0], 2.62, G_AT[2]) + _mg * -0.08                # Grandma's head once she has turned to Max
 REV_EYE = V(M3[0], 0, M3[2]) - _mg * 2.5 + _pp * 1.05 + V(0, 3.15, 0)   # over Max's shoulder, towards Grandma
 PHONE0 = phone_frame(LS(7) + 0.4)[0]
-INS_D, INS_YAW, INS_PITCH = 1.5, -273.0, 32.0          # tuned: the line of sight clears her head + bun, the screen faces the lens
+INS_D, INS_YAW, INS_PITCH = 1.5, -273.0, 32.0
+CAM_A1 = V(3.3, 2.35, -3.3)          # look-5: the aim after the doorway sits between Max (arriving) and Dad, so the pan is short
+END_SWING = 30.0                     # degrees past the side view at the end (was a 150-degree whip to behind Max)          # tuned: the line of sight clears her head + bun, the screen faces the lens
 _LAST = [-1e9]
 
 
@@ -513,35 +753,47 @@ cam.T(kt(T_W1A - 0.2), max_head, V(0, 0.9, 0), 6.6, 14, 19, 46)                 
 cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 4.0, 22, 16, 44)                    # on his hand at the knob
 cam.E(kt(T_W2S + 0.25), (0.55, 3.6, 6.4), (0.9, 2.2, -0.5), 44)                      # door open: push through after him
 cam.E(kt(T_W2S + 1.05), (0.45, 4.05, 3.3), (1.4, 1.8, -2.8), 44)                     # through the doorway
-cam.E(kt(T_W2A + 0.2), (0.7, 3.75, 0.9), (2.6, 2.2, -4.4), 44)                       # inside: the living room + kitchen open up
+cam.E(kt(T_W2A - 0.15), (0.7, 3.75, 0.9), CAM_A1, 44)                                 # inside: Max arriving, the room opens up
 cam.K(kt(T_DADCAM, 0.9), V(D_AT[0], 2.95, D_AT[2]), 4.7, -84, 8, 40)                 # pan right onto Dad
 cam.K(kt(max(LE(5) - 0.05, T_SHRUG1 - 0.1), 0.9), V(D_AT[0], 2.85, D_AT[2]), 4.2, -78, 6, 40)
-cam.K(kt(T_THERE + 0.25, 0.8), HEAD_G, 3.9, -62, 12, 42)                             # past Dad: Grandma from behind
-cam.K(kt(LW(6, "phone") - 0.1, 0.9), HEAD_G, 3.2, -104, 10, 40)                      # orbit round her left side ...
-cam.K(kt(LE(6) - 0.05, 0.9), HEAD_G, 2.8, -166, 9, 38)                               # ... to her front: the smug face
-ti = kt(T_INSERT + 0.25, 0.6)
-cam.K(ti, lerp(HEAD_G, PHONE0, 0.6), 2.2, -255, 22, 36)                              # whip round her right side ...
-tp = kt(T_INSERT + 0.8, 0.5)
-cam.E(tp, orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH), PHONE0, 32)                    # ... over her shoulder, into the phone
-cam.hold(tp, max(tp + 0.5, LE(7) - 0.1))
-tp2 = kt(LE(7) - 0.05, 0.5)
+# Grandma: ONE steady orbit (look-5: <= 70 deg/s, no whip) from behind her, past her side ("staring at her phone"),
+# across her front ("very smug") and on round to over her right shoulder into the phone screen
+t_g0 = kt(T_THERE + 0.25, 0.8)
+t_g3 = kt(max(T_INSERT + 1.0, t_g0 + 4.2), 0.5)                    # arrival on the screen
+_gs = [(0.0, -70.0), (0.27, -124.0), (0.55, -180.0), (0.8, -230.0)]
+cam.K(t_g0, HEAD_G, 3.9, -70, 12, 42)
+cam.K(t_g0 + (t_g3 - t_g0) * 0.27, HEAD_G, 3.3, -124, 10, 40, ease="linear")
+cam.K(t_g0 + (t_g3 - t_g0) * 0.55, HEAD_G, 2.8, -180, 9, 38, ease="linear")
+cam.K(t_g0 + (t_g3 - t_g0) * 0.8, lerp(HEAD_G, PHONE0, 0.5), 2.1, -232, 20, 35, ease="linear")
+tp = t_g3
+cam.E(tp, orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH), PHONE0, 32)                    # over her shoulder, into the phone
+_LAST[0] = tp
+tp2 = kt(max(tp + 0.6, LE(7) - 0.75), 0.5)
+cam.hold(tp, tp2)
 cam.E(tp2, orbit_eye(PHONE0, INS_D - 0.05, INS_YAW - 2, INS_PITCH), PHONE0, 32)
-tj = kt(T_JAW + 0.35, 0.5)
-cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36, unwrap_near=INS_YAW)             # whip back onto Max's face (jaw drop)
-tj2 = kt(LE(8) + 0.2, 0.6)
+tj = kt(max(T_JAW + 0.35, tp2 + 1.35), 0.5)
+cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36, unwrap_near=INS_YAW)             # back out onto Max's face (jaw drop)
+tj2 = kt(tj + 0.35, 0.3)
 cam.E(tj2, JAW_EYE + V(0.05, 0.05, -0.1), max_head(tj2) - V(0, 0.2, 0), 35, unwrap_near=INS_YAW)
 _ja = JAW_EYE - TWO_AIM
 _yj = float(np.degrees(np.arctan2(_ja[0], _ja[2])))
 _yj += 360 * round((INS_YAW - _yj) / 360)                           # the yaw winding the camera really has here
 _ys = float(np.degrees(np.arctan2(_pp[0], _pp[2])))
 _ys += 360 * round((_yj - _ys) / 360)
-_yr = _ys + (_ys - _yj)                                              # mirror of the jaw-drop side: behind Max
-t_arc = kt(LS(9) + 0.1, 0.7)
-cam.K(t_arc, TWO_AIM, 3.7, _ys, 16, 42)                             # arc round the pair on the open (hall) side ...
-t_rev = kt(LW(9, "thumbs") + 0.05, 0.6)
-cam.E(t_rev, REV_EYE, HEAD_GT - V(0, 0.35, 0), 38, unwrap_near=_yr)  # ... to behind Max: Grandma's thumbs up + smug face
-cam.E(kt(END, 0.6), REV_EYE + (HEAD_GT - REV_EYE) * 0.22, HEAD_GT - V(0, 0.3, 0), 36, unwrap_near=_yr)   # slow push in
-
+# the end: ONE steady arc (<= 70 deg/s) from the jaw-drop view round the hall side (clear of Dad) to over Max's
+# shoulder: Grandma's thumbs up + smug face with Max in the foreground (was a 150-degree whip in 1.6 s)
+_sg = 1 if _ys > _yj else -1
+_yo = float(np.degrees(np.arctan2(-_mg[0], -_mg[2])))              # behind Max, looking at Grandma
+_yo += 360 * round((_ys - _yo) / 360)
+_yo -= 10 * _sg                                                      # a little off his shoulder
+t_a1 = kt(tj2 + 1.0, 0.5)
+t_a2 = kt(tj2 + 2.0, 0.5)
+t_rev = kt(max(tj2 + 3.05, LW(9, "thumbs") + 0.3), 0.5)
+cam.K(t_a1, TWO_AIM, 3.4, _yj + (_ys - _yj) * 0.7, 15, 40, ease="linear")
+REV_AIM = HEAD_GT - V(0, 0.35, 0)
+cam.K(t_a2, lerp(TWO_AIM, REV_AIM, 0.6), 3.5, _ys + (_yo - _ys) * 0.45, 14, 39, ease="linear")
+cam.K(t_rev, REV_AIM, 4.4, _yo, 13, 38)                              # Grandma's thumbs up past Max's shoulder
+cam.K(kt(END, 0.6), REV_AIM, 4.0, _yo - 1.5 * _sg, 12, 36)          # slow push in
 
 def movers(t):
     out = []
@@ -558,7 +810,7 @@ def movers(t):
 _m = __import__("engine.core", fromlist=["Mesh"]).Mesh()
 world(_m)
 del _m
-CAMERA_REPORT = cam.check(solids=list(SOLIDS), clear=0.25, out=str(HERE / "camera.json"), movers=movers)
+CAMERA_REPORT = cam.check(solids=list(SOLIDS), clear=0.25, out=str(HERE / "camera.json"), movers=movers, max_yaw_rate=70.0)
 shots = cam.shots(Shot, light="noon", shadow=((0.0, 0.0, 6.0), 26.0), rim=0.5)   # softer cream rim (TOI has none)
 
 # ------------------------------------------------------------------------------------------------ sounds at action frames
@@ -593,6 +845,7 @@ scene = Scene(length=END, shots=shots, world=world, animate=animate, cast=(MAX, 
 scene.stiick_sfx = SFX
 scene.stiick_camera = "one_take"
 scene.stiick_camera_report = CAMERA_REPORT
+scene.stiick_qa = dict(inserts=[(tp - 0.25, tp2 + 0.35)])    # the phone-screen insert: no face / subject rule there
 scene.stiick_beats = sb.beats(HERE, S, END)
 EV = lambda id, t, r, name: act.Event(id, t, radius=r, name=name)  # noqa: E731
 scene.stiick_actions = [MAX_WALK1, GRAB_KNOB, MAX_WALK2, G_PEACE, G_SHRUG_L, G_SHRUG_R, G_PHONE_L, G_THUMB, G_HANDS_L,

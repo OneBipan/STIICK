@@ -5,7 +5,7 @@ patch_engine.py adds the engine side). Copied into each story folder as stiick_t
   setup(toon=0.8, outline=1.35)     call once in the scene: no always-on sway, thicker ink outline, big gloves on
                                     every character, the extras hook (bun / glasses / skirt / cap ...)
   uniforms(m, indoor=(a, b))        call in animate(): cel ramp + the indoor box (no static sun shadow inside)
-  look(spec, bun=..., glasses=..., earrings=..., skirt=..., necklace=..., cap=..., hood=..., beard=...)
+  look(spec, bun=..., glasses=..., earrings=..., skirt=..., necklace=..., cap=..., hood=..., beard=..., cardigan=...)
                                     per-character design extras drawn on top of the engine rig
   Face([(t, expression), ...], blinks=True)   snappy expression track (pose-to-pose: a swap, then a hold)
   Gesture(id, actor, name, t0, t1, side)     a body-relative hand pose from GESTURES (snaps in over `snap` s, holds,
@@ -212,7 +212,10 @@ def extras(m, t, spec, o, yaw, head, H, lean=0.0, bank=0.0, bob=0.0, expression=
         q = lathe(r, h, 33)
         p = (q * s) @ B.T + hip
         n = normals(p)
-        m.add(p, 5, slot, n, _flat_uv(p))
+        uv = _flat_uv(p)
+        if f.get("cardigan"):
+            uv[..., 1] = -0.5                  # patched beanClothes: a female "plain" spec's skirt is her dress colour (hat)
+        m.add(p, 5, slot, n, uv)
         _shell(m, p, n, 0.028 * s)
     if f.get("hood"):
         p0 = hip + (B @ V(0, 1.1, -0.3)) * s
@@ -320,7 +323,7 @@ class Gesture:
 
 
 # --------------------------------------------------------------------------------------------- switches
-def setup(toon=0.8, outline=1.35, hand=1.3):
+def setup(toon=0.8, outline=1.35, hand=1.3, supersample=1.5):
     """the STIICK look switches on the patched engine (call once, at scene import)"""
     global HAND
     if not hasattr(EC, "HAND_HOOK"):
@@ -333,6 +336,15 @@ def setup(toon=0.8, outline=1.35, hand=1.3):
         EC.HAND_POSES_NOW = {}
     TOON[0] = float(toon)
     HAND = float(hand)
+    # look-5: render 1080-wide frames from a 1.5x supersampled image (crisp edges and textures after the INTER_AREA
+    # downscale; the engine ships 1.25x). Import lazily: the plan job's camera / action checks do not need GL.
+    try:
+        import engine.renderer as ER
+        if hasattr(ER, "SUPERSAMPLE") and supersample:
+            ER.SUPERSAMPLE[1080] = (int(round(1080 * supersample / 2)) * 2, int(round(1920 * supersample / 2)) * 2)
+            ER.SUPERSAMPLE[540] = (int(round(540 * supersample / 2)) * 2, int(round(960 * supersample / 2)) * 2)
+    except ImportError:
+        pass
 
 
 def uniforms(m, indoor=None):

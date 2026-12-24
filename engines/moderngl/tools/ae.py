@@ -219,7 +219,8 @@ def style_h(P, scene, words):
                  "kicks": [{"cue"|"word"|"t", "nth", "g"}], "xfade": 0 (house default: clean hard cuts) | n | {"shot": n}, "dof": 0.9}"""
     cam = dict(P.get("camera", {}))
     cfg = dict(style="H", creep=float(cam.get("creep", 0.0)), punch=[], bumps=[], kicks=resolve_kicks(cam.get("kicks", []), scene, words),
-               xfade=cam.get("xfade", 0), lens=cam.get("lens", 1.0), dof=float(cam.get("dof", 0.9)), captions=features(P)["captions"])
+               xfade=cam.get("xfade", 0), lens=cam.get("lens", 1.0), dof=float(cam.get("dof", 0.9)), captions=features(P)["captions"],
+               bg_blur=float(cam.get("bg_blur", 1.0)), close_blur=float(cam.get("close_blur", cam.get("bg_blur", 1.0))))
     punches = list(cam.get("punch", []))
     if len(punches) > 2:
         print(f"::warning::house style allows at most 2 punch-ins per short; using the first 2 of {len(punches)}")
@@ -570,10 +571,26 @@ def still(a):
     out = story / "out"; out.mkdir(parents=True, exist_ok=True)
     items = []
     try:
+        qa_on = os.environ.get("STIICK_QA", "1") != "0"
+        inserts = [tuple(x) for x in (getattr(scene, "stiick_qa", {}) or {}).get("inserts", [])]
         for t in a.at:
             f = min(round(t * scene.fps), scene.frames()[-1])
             im = r.draw(f, still=True)
             save(out / f"frame-{f:05}.png", im)
+            if qa_on:                                   # quality gate measurements (docs/QUALITY_GATE.md)
+                try:
+                    import numpy as np
+                    import quality_gate as QG
+                    from engine.camera import project
+                    raw = np.frombuffer(r.img.read(components=4, dtype="f2"), dtype="f2").reshape(r.img.height, r.img.width, 4)
+                    depth = cv.resize(raw[::-1, :, 3].astype("f4"), (im.shape[1], im.shape[0]), interpolation=cv.INTER_NEAREST)
+                    ids = r._mask()[..., 0].astype("i4")
+                    focus = float(project(scene.shot(f).spline(f / scene.fps))[4])
+                    q = QG.measure(im, depth, ids, focus, tuple(scene.cast), any(x0 <= f / scene.fps <= x1 for x0, x1 in inserts))
+                    q.update(frame=f, t=round(f / scene.fps, 3), focus=round(focus, 3))
+                    (out / f"qa-{f:05}.json").write_text(json.dumps(q, indent=1))
+                except Exception as e:  # noqa: BLE001
+                    print(f"::warning::quality measurement failed at frame {f}: {e!r}")
             items.append((f"{a.style} {t:g}s", cv.resize(im, (360, 640), interpolation=cv.INTER_AREA)))
     finally:
         r.ctx.release()
@@ -581,7 +598,7 @@ def still(a):
     print("stills", a.style, [round(t * scene.fps) for t in a.at])
 
 
-RENDER_VERSION = "stiick-render-1"      # bump when render() / the encoder settings change in a way the hash cannot see
+RENDER_VERSION = "stiick-render-2"      # bump when render() / the encoder settings change in a way the hash cannot see
 
 
 def _shot_hash_worker(args):
@@ -669,7 +686,8 @@ def hashes(a):
         g.update(pk[0].tobytes()); g.update(pk[1].tobytes())
     lock = json.load(open(ROOT / "locks" / "animation-engine.json"))
     g.update(repr((RENDER_VERSION, a.style, plan.get("quality"), scene.fps, lock["sha"], tuple(scene.signs), scene.shader,
-                   cfg.get("dof"), cfg.get("captions"), cfg.get("xfade"))).encode())
+                   cfg.get("dof"), cfg.get("captions"), cfg.get("xfade"), cfg.get("bg_blur"), cfg.get("close_blur"))).encode())
+    g.update((Path(__file__).resolve().parent / "patch_engine.py").read_bytes())   # engine look patches change pixels too
     g.update((Path(__file__).resolve().parent / "grammar.py").read_bytes())
     g.update(inspect.getsource(render).encode())
     if cfg.get("captions") or a.style == "B":

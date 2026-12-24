@@ -151,6 +151,15 @@ def dof_gain(focus, dof):
     return 1.0 + float(dof) * float(_smooth((10.0 - focus) / 6.0))
 
 
+def blur_scale(focus, bg_blur=1.0, close_blur=None):
+    """scale on the engine's OWN background blur: bg_blur on wide / medium shots, close_blur on true close-ups (focus
+    under ~3.4 units, full at 2.4). 1 / 1 = the engine as shipped; 0 / 0.3 = crisp sets with a hint of blur only very
+    close (us-test, TOI look 2026-12-24)"""
+    if close_blur is None:
+        close_blur = bg_blur
+    return float(bg_blur) + (float(close_blur) - float(bg_blur)) * float(_smooth((3.4 - focus) / 1.0))
+
+
 CAPTION_BANDS = (0.80, 0.70, 0.13, 0.22)     # centre heights as a fraction of the frame, in order of preference
 
 
@@ -169,12 +178,15 @@ def styled_renderer(Base):
             self.cap_words = [w for w in words if w["s"] >= scene.audio_start] if cfg.get("captions") else []
             self.zones = {}
             self.dof = float(cfg.get("dof", 0) or 0)
-            if self.dof and not getattr(ER, "_stiick_dof", False):
+            self.bg_blur = float(cfg.get("bg_blur", 1.0))
+            self.close_blur = float(cfg.get("close_blur", self.bg_blur))
+            if (self.dof or self.bg_blur != 1.0 or self.close_blur != 1.0) and not getattr(ER, "_stiick_dof", False):
                 orig, me = ER._set_uniform, self
 
                 def set_uniform(p, **args):
                     if p is me.post and "blur" in args and "focus" in args:
-                        args["blur"] = float(args["blur"]) * dof_gain(float(args["focus"]), me.dof)
+                        f = float(args["focus"])
+                        args["blur"] = float(args["blur"]) * dof_gain(f, me.dof) * blur_scale(f, me.bg_blur, me.close_blur)
                     return orig(p, **args)
 
                 ER._set_uniform = set_uniform

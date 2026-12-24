@@ -179,9 +179,10 @@ class OneTake:
         return out
 
     # ---- checks ----
-    def check(self, solids=(), clear=0.25, out=None, movers=None):
+    def check(self, solids=(), clear=0.25, out=None, movers=None, max_yaw_rate=None):
         """solids: [(center xyz, size xyz)] axis-aligned boxes the eye must stay out of (by `clear`); movers(t) ->
-        [(name, centre, radius)] moving bodies (actors' heads / bodies) the eye must also stay clear of"""
+        [(name, centre, radius)] moving bodies (actors' heads / bodies) the eye must also stay clear of; max_yaw_rate (deg/s):
+        the view may never turn faster (house rule 2026-12-24: 70; whips over empty walls read as a glitch)"""
         P = self.path()
         N = int(round(self.length * FPS))
         idx = np.arange(N) - P["f0"]
@@ -217,6 +218,14 @@ class OneTake:
                    samples=[dict(t=round(f / FPS, 2), eye=[round(float(x), 2) for x in eye[f]], aim=[round(float(x), 2) for x in P["aim"][idx][f]],
                                  fov=round(float(fov[f]), 1)) for f in range(0, N, 15)],
                    passed=not bad and not near and all(x["passed"] for x in lens))
+        ymax = float(np.degrees(yr.max())) if len(yr) else 0.0
+        rep["max_yaw_rate_deg_s"] = round(ymax, 1)
+        rep["max_yaw_rate_t"] = round(float(np.argmax(yr)) / FPS, 3) if len(yr) else 0.0
+        if max_yaw_rate is not None:
+            rep["yaw_cap_deg_s"] = float(max_yaw_rate)
+            fast = [round(f / FPS, 2) for f in range(N) if np.degrees(yr[f]) > max_yaw_rate]
+            rep["too_fast"] = fast[:: max(1, len(fast) // 12)][:12]
+            rep["passed"] = rep["passed"] and not fast
         if out:
             with open(out, "w") as fh:
                 json.dump(rep, fh, indent=1)

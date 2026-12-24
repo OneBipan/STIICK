@@ -19,7 +19,8 @@ import numpy as np
 
 from engine.core import V, rot, roll, tilt, unit
 
-PAT = {"plain": 0, "siding": 1, "shingles": 2, "grass": 3, "tile": 4, "concrete": 5, "asphalt": 6, "screen": 7, "trim": 8, "plaster": 9}
+PAT = {"plain": 0, "siding": 1, "shingles": 2, "grass": 3, "tile": 4, "concrete": 5, "asphalt": 6, "screen": 7, "trim": 8, "plaster": 9,
+       "wallpaper": 10, "beadboard": 11, "fabric": 12, "brick": 13, "stripes": 14, "leaves": 15}
 BASE = 80
 
 
@@ -33,6 +34,7 @@ class Palette:
         self.names, self.cols, self.pats = [], [], []
         self.frozen = False
         self.ui = None
+        self.blobs = []          # contact shadows on floors: (x, z, half x, half z, strength)
 
     def color(self, name, hexv, pattern="plain"):
         if name in self.names:
@@ -43,6 +45,13 @@ class Palette:
         self.cols.append(_rgb(hexv) if isinstance(hexv, str) else list(hexv))
         self.pats.append(PAT[pattern])
         return BASE + len(self.names) - 1
+
+    def contact(self, x, z, hx, hz, k=0.45):
+        """a soft contact shadow on the floor under a piece of furniture / prop (centre x, z, half sizes); sets have no
+        static sun shadow indoors, so without these heavy furniture looks like it floats"""
+        if self.frozen:
+            raise RuntimeError("contact shadow added after the shader was built")
+        self.blobs.append((float(x), float(z), float(hx), float(hz), float(k)))
 
     def K(self, name):
         return BASE + self.names.index(name)
@@ -63,18 +72,33 @@ class Palette:
             b0, t0, b1, t1 = ("vec3(%.4f,%.4f,%.4f)" % tuple(x) for x in self.ui)
             ui = f"""
     if(k==50||k==51){{
-        vec3 S=mix(vec3(.378,.339,.529),vec3(1.17,1.059,.929),.22+.78*smoothstep(-.15,.62,nl));
+        vec3 S=envLight(nl,1.);
         vec3 base=(col-.067*grit)/S;
         float bg=k==50?.022:.132;
         float tx=clamp((base.g-bg)/(.94-bg),0.,1.);
         col=k==50?mix({b0},{t0},tx):mix({b1},{t1},tx);
         return;
     }}"""
+        nb = max(1, len(self.blobs))
+        bl = ",".join("vec4(%.3f,%.3f,%.3f,%.3f)" % b[:4] for b in self.blobs) or "vec4(0.,0.,-1.,-1.)"
+        bk = ",".join("%.3f" % b[4] for b in self.blobs) or "0."
         return f"""
+const vec4 BLOB[{nb}]=vec4[{nb}]({bl});
+const float BLOBK[{nb}]=float[{nb}]({bk});
+float contactShade(vec3 p){{
+    float o=0.;
+    for(int i=0;i<{nb};i++){{
+        vec2 d=abs(p.xz-BLOB[i].xy)-BLOB[i].zw;
+        float e=length(max(d,0.))+min(max(d.x,d.y),0.);
+        o=max(o,BLOBK[i]*(1.-smoothstep(-.25,.45,e)));
+    }}
+    return o;
+}}
 const vec3 SP[{n}]=vec3[{n}]({c});
 const int SPAT[{n}]=int[{n}]({p});
 void deform(inout vec3 p,inout vec3 n){{}}
 void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){{{ui}
+    if(n.y>.7&&p.y<.16&&(k==44||k>={BASE}))col*=1.-contactShade(p);
     if(k>={BASE}&&k<{BASE + n}){{
         int j=k-{BASE};
         vec3 S=(col-.067*grit)/vec3(.141,.083,.167);
@@ -103,6 +127,34 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){{{ui}
             b*=.9+.18*a+.1*grit;
         }}else if(t==9){{
             b*=.95+.08*a+.025*sin(p.y*14.+3.*a);
+        }}else if(t==10){{
+            float u=abs(n.x)>abs(n.z)?p.z:p.x;
+            vec2 g=vec2(u*1.6,p.y*1.6);
+            vec2 f=fract(g)-.5;
+            b*=.955+.045*step(.5,fract(u*.8));
+            float dm=abs(f.x)+abs(f.y);
+            if(dm<.11)b*=.86;
+            if(abs(dm-.3)<.018)b*=.93;
+        }}else if(t==11){{
+            float u=abs(n.x)>abs(n.z)?p.z:p.x;
+            float f=fract(u*2.6);
+            b*=(1.-.2*(1.-smoothstep(0.,.06,f)))*(.97+.04*a);
+        }}else if(t==12){{
+            float u=abs(n.x)>abs(n.z)?p.z:p.x;
+            b*=.8+.2*(.5+.5*sin(u*16.+.6*sin(p.y*2.)))+.04*a;
+        }}else if(t==13){{
+            float u=abs(n.x)>abs(n.z)?p.z:p.x;
+            vec2 g=vec2(u*2.4,p.y*4.8);
+            g.x+=.5*mod(floor(g.y),2.);
+            vec2 f=fract(g);
+            float h=fract(sin(dot(floor(g),vec2(12.9898,78.233)))*43758.5453);
+            b*=(.86+.2*h)*(1.-.45*(1.-smoothstep(0.,.07,min(f.x,f.y))));
+        }}else if(t==14){{
+            b*=step(.5,fract(p.y*13.7))>.5?1.:.12;
+            b+=step(.5,fract(p.y*13.7))>.5?vec3(0.):vec3(.86);
+        }}else if(t==15){{
+            float h=fract(sin(dot(floor(p.xz*3.+p.y*2.),vec2(12.9898,78.233)))*43758.5453);
+            b*=.78+.3*h+.15*a;
         }}
         if(t==7){{
             col=b;
