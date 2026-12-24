@@ -1,0 +1,58 @@
+{
+ "engine": "moderngl",
+ "title": "Grandma's secret (dynamic-camera test)",
+ "note": "Short TEST scene for the dynamic-camera branch (2026-12-24): one continuous camera from the street, up the lawn, through the front door, past Dad, around Grandma, into her phone screen (insert) and back out to the reaction. American family (Max, Grandma, Dad) + 2 neighbours as background extras. Dec 22 engine look + TOI-study upgrades (stiick_toon / stiick_sets). Not a full video: render only preview stills and short ranges.",
+ "style": "H",
+ "captions": false,
+ "features": {"music": true, "sfx": true, "ambience": true, "narration": true, "captions": false},
+ "mood": "playful",
+ "music": {"preset": "playful", "lufs": -14.0, "level": -13.0, "duck": -7.0, "width": 0.45,
+           "compress": {"ratio": 3.0, "above_db": 1.5, "attack": 0.012, "release": 0.25}},
+ "ambience": [{"t": 0.0, "kind": "birds-breeze"}, {"word": "inside", "kind": "room"}],
+ "sfx_db": 5,
+ "camera": {"creep": 0, "xfade": 0, "dof": 0.4},
+ "script": [
+  "This is Max.",
+  "And Max just found out that his grandma has a secret.",
+  "Every afternoon at four, she locks herself in the kitchen.",
+  "So today, Max sneaks inside to find out why.",
+  "Dad just shrugs. Don't ask me, buddy.",
+  "And there she is. Grandma, staring at her phone, looking very smug.",
+  "Level ninety-nine. Number one in the world.",
+  "Max's jaw drops.",
+  "And Grandma just gives him a thumbs up."
+ ],
+ "voice": {
+  "provider": "kokoro",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "lang": "a",
+  "lead": 0.25,
+  "gap": 0.22,
+  "tail": 1.2,
+  "elevenlabs": {"voice_id": "pNInz6obpgDQGcFmaJgB", "model": "eleven_multilingual_v2", "stability": 0.45, "similarity": 0.8, "style": 0.3},
+  "note": "set provider to elevenlabs to narrate with ElevenLabs when the repository secret ELEVENLABS_API_KEY exists (otherwise Kokoro is used automatically)"
+ },
+ "moderngl": {"scene": "scene.py", "quality": "preview", "require_checks": true},
+ "assets": {
+  "kenney-furniture": ["kitchenCabinet", "kitchenCabinetUpper", "kitchenSink", "kitchenStove", "kitchenFridge", "kitchenBar",
+                       "stoolBar", "kitchenMicrowave", "kitchenCoffeeMachine", "kitchenBlender", "lampSquareCeiling", "loungeSofa",
+                       "tableCoffee", "rugRectangle", "bookcaseOpen", "books", "pottedPlant", "plantSmall1", "lampRoundFloor",
+                       "coatRackStanding", "sideTable", "lampRoundTable", "televisionModern", "cabinetTelevision", "radio"],
+  "kenney-nature": ["tree_oak", "tree_default", "tree_detailed", "plant_bushLarge", "plant_bush", "flower_redA", "flower_yellowA",
+                    "flower_purpleA", "fence_simple", "grass_large", "pot_large", "rock_smallA"]
+ },
+ "actions": [
+  {"id": "max-walk-porch", "who": "Max", "do": "walk"},
+  {"id": "max-knob", "who": "Max", "do": "grab"},
+  {"id": "max-walk-in", "who": "Max", "do": "walk"},
+  {"id": "max-peace", "who": "Max", "do": "gesture"},
+  {"id": "dad-shrug-l", "who": "Dad", "do": "gesture"},
+  {"id": "dad-shrug-r", "who": "Dad", "do": "gesture"},
+  {"id": "gran-phone", "who": "Grandma", "do": "gesture"},
+  {"id": "gran-thumbs", "who": "Grandma", "do": "gesture"},
+  {"id": "max-hands-up", "who": "Max", "do": "gesture"},
+  {"id": "door-opens", "do": "event"},
+  {"id": "phone-screen", "do": "event"}
+ ]
+}

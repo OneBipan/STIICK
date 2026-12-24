@@ -236,6 +236,106 @@ def check_event(F, a):
     return res["passed"], res
 
 
+def check_gesture(F, a, obj):
+    """gesture: at its middle the drawn hand sits where the gesture puts it (weight 1, within 0.03 m) and is in frame"""
+    rows, ok = [], True
+    for t in a["times"][1:2]:
+        f = round(t * F.scene.fps)
+        g = F.geo(f)
+        r = pose_row(g["log"], a["who"])
+        if r is None:
+            rows.append(dict(t=t, passed=False, why="actor not drawn")); ok = False; continue
+        side, p, w = obj.hand(f / F.scene.fps, obj.actor, np.array(r["o"]))
+        hand = np.array(r["hands"][(side + 1) // 2])
+        gap = float(np.linalg.norm(hand - p)) if p is not None else 9.0
+        q = ndc(g["vp"], hand)
+        inside = q is not None and abs(q[0]) <= SAFE and abs(q[1]) <= SAFE
+        good = w > 0.99 and gap < GAP and inside
+        rows.append(dict(t=round(t, 3), weight=round(float(w), 3), hand_gap_m=round(gap, 4), ndc=None if q is None else [round(float(q[0]), 3), round(float(q[1]), 3)],
+                         in_frame=bool(inside), passed=bool(good)))
+        ok &= bool(good)
+    return ok, rows
+
+
+def _prop_track(F, name, f0, f1):
+    pts, logs = [], []
+    for f in range(max(0, f0), min(len(F.scene.frames()), f1 + 1)):
+        g = F.geo(f)
+        r = [x for x in g["log"] if x.get("kind") == "prop" and x.get("name") == name]
+        pts.append((f, np.array(r[-1]["p"]) if r else None, g))
+    return pts
+
+
+def check_handoff(F, a):
+    """hand-off: the prop never jumps (each frame's move <= 2.5x its neighbours' + 1 cm) from 0.7 s before to 0.7 s
+    after, and at the contact frame both the giver's and the receiver's hand are on it (<= 0.06 m); also no jump at any
+    of the prop's other attach / detach keys"""
+    fps = F.scene.fps
+    fc = round(a["times"][0] * fps)
+    out, ok = dict(), True
+    windows = [(fc - 21, fc + 21)] + [(round(k * fps) - 3, round(k * fps) + 3) for k in a.get("keys", [])]
+    worst = 0.0
+    for w0, w1 in windows:
+        tr = _prop_track(F, a["prop"], w0, w1)
+        if any(p is None for _, p, _ in tr):
+            return False, dict(why=f"prop {a['prop']!r} not logged around frames {w0}-{w1}")
+        d = [0.0] + [float(np.linalg.norm(tr[i][1] - tr[i - 1][1])) for i in range(1, len(tr))]
+        for i in range(2, len(d) - 1):
+            lim = 2.5 * max(d[i - 1], d[i + 1]) + 0.01
+            if d[i] > lim:
+                ok = False
+                out.setdefault("jumps", []).append(dict(frame=tr[i][0], move_m=round(d[i], 4), limit_m=round(lim, 4)))
+        worst = max(worst, max(d))
+    g = F.geo(fc)
+    pp = [x for x in g["log"] if x.get("kind") == "prop" and x.get("name") == a["prop"]][-1]
+    p = np.array(pp["p"])
+    hands, hp = {}, {}
+    for who in (a["giver"], a["receiver"]):
+        r = pose_row(g["log"], who)
+        if r is None:
+            hands[who] = None
+            continue
+        best = min(r["hands"], key=lambda h: float(np.linalg.norm(np.array(h) - p)))
+        hands[who] = round(float(np.linalg.norm(np.array(best) - p)), 4)
+        hp[who] = np.array(best)
+    tol = 0.06 + float(a.get("size", 0.0)) / 2          # a hand holds the prop somewhere on it (a box by its ends)
+    touch = all(v is not None and v <= tol for v in hands.values())
+    # the two hands must hold different parts of the prop (not both balled on one point)
+    apart = None
+    if len(hp) == 2:
+        apart = round(float(np.linalg.norm(hp[a["giver"]] - hp[a["receiver"]])), 4)
+        out["hands_apart_m"] = apart
+        need = max(0.1, 0.25 * float(a.get("size", 0.0)))
+        out["hands_apart_min_m"] = round(need, 3)
+        if apart < need:
+            ok = False
+            out["why"] = f"giver and receiver hands only {apart:.3f} m apart (< {need:.2f}): both on one point"
+    q = ndc(g["vp"], p)
+    out.update(frame=fc, t=round(fc / fps, 3), hand_to_prop_m=hands, tolerance_m=round(tol, 3), both_hands_on=touch, max_frame_move_m=round(worst, 4),
+               ndc=None if q is None else [round(float(q[0]), 3), round(float(q[1]), 3)])
+    ok &= touch
+    out["passed"] = bool(ok)
+    return ok, out
+
+
+def check_beats(F, beats):
+    """storyboard: each beat's emotions are really on the faces (the drawn dominant expression, at 40, 70 and 90 % of
+    the beat: any sample passes)"""
+    rows, ok = [], True
+    for b in beats:
+        for who, want in (b.get("emotion") or {}).items():
+            got = []
+            for u in (0.4, 0.7, 0.9):
+                f = round((b["t0"] + (b["t1"] - b["t0"]) * u) * F.scene.fps)
+                g = F.geo(min(f, len(F.scene.frames()) - 1))
+                r = [x for x in g["log"] if x.get("kind") == "face" and x.get("actor") == who]
+                got.append(r[-1]["expr"] if r else None)
+            good = want in got
+            rows.append(dict(beat=b["i"], title=b.get("title"), who=who, want=want, drawn=got, passed=good))
+            ok &= good
+    return ok, rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--style", default="")
@@ -250,6 +350,7 @@ def main():
     script = json.load(open(story / "actions.json")) if (story / "actions.json").exists() else []
     acts = list(getattr(scene, "stiick_actions", []) or [])
     specs = [x.spec_dict() for x in acts]
+    objs = {x.id: x for x in acts}
     by_id = {s["id"]: s for s in specs}
     report = dict(project=plan["name"], style=style, width=a.width, rules=dict(gap_m=GAP, safe_ndc=SAFE, yaw_deg=YAW, settle_s=0.4), actions=[])
     ok = True
@@ -274,6 +375,12 @@ def main():
                              stride=round(s["stride"], 3), cadence=round(s["cadence"], 3), passed=good, standing=rows)
             elif s["do"] == "stand":
                 good, entry = True, dict(id=s["id"], do="stand", passed=True)
+            elif s["do"] == "gesture":
+                good, rows = check_gesture(F, s, objs[s["id"]])
+                entry = dict(id=s["id"], do="gesture", who=s["who"], name=s["name"], side=s["side"], passed=good, at=rows)
+            elif s["do"] == "handoff":
+                good, rows = check_handoff(F, s)
+                entry = dict(id=s["id"], do="handoff", prop=s["prop"], giver=s["giver"], receiver=s["receiver"], passed=good, at=rows)
             elif s["do"] == "event":
                 good, rows = check_event(F, s)
                 entry = dict(id=s["id"], do="event", name=s["name"], passed=good, at=rows)
@@ -281,6 +388,11 @@ def main():
                 good, entry = False, dict(id=s["id"], do=s["do"], passed=False, why="unknown action kind")
             ok &= good
             report["actions"].append(entry)
+        beats = getattr(scene, "stiick_beats", None) or []
+        if beats:
+            good, rows = check_beats(F, beats)
+            report["beats"] = dict(passed=good, faces=rows)
+            ok &= good
     finally:
         F.close()
     if not specs and not script:
@@ -301,6 +413,9 @@ def main():
         if e["do"] == "event":
             line += f"  ndc {e['at'].get('ndc')} visible {e['at'].get('visible')} ({e['at'].get('depth', e['at'].get('why'))})"
         print(line)
+    if report.get("beats"):
+        bad = [r for r in report["beats"]["faces"] if not r["passed"]]
+        print(f"beats   {len(report['beats']['faces'])} storyboard emotions on the faces: " + ("PASS" if not bad else "FAIL " + "; ".join(f"beat {r['beat']} {r['who']} wants {r['want']} drew {r['drawn']}" for r in bad)))
     print("ACTION CHECK", "PASS" if ok else "FAIL", a.out)
     sys.exit(0 if ok else 1)
 

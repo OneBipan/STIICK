@@ -34,6 +34,7 @@ import numpy as np
 
 from engine.animation import steps
 from engine.characters import pose as engine_pose
+import engine.characters as _EC
 from engine.characters.presets import _STYLES
 from engine.core import V, ease, lerp, roll, rot, tilt, up
 
@@ -58,31 +59,78 @@ def rig(spec):
     return dict(who=who, phase=min(who, 13), L={4: 1.184, 5: 1.59, 6: 1.48}.get(who, 1.36), w={4: 0.50, 5: 0.31, 7: 0.417}.get(who, 0.36))
 
 
+SWAY = 0.0   # house rule (user 2026-12-22): no always-on hip / head sway. 0 freezes the engine pose()'s sin(4t) / sin(6t)
+             # sway (pose is drawn with its clock held at 0); 1 = the engine as shipped
+
+
+def _st(t):
+    return t * SWAY
+
+
+def _draw(m, t, spec, o, yaw, **kw):
+    """draw an actor: a stiick_acting.Look draws itself (no sway, acting face); an engine CharacterSpec goes to the
+    engine's pose() with its sway clock frozen unless SWAY = 1"""
+    if hasattr(spec, "draw"):
+        return spec.draw(m, t, o, yaw, **kw)
+    for k in ("face", "gaze", "shift", "thumbs"):
+        kw.pop(k, None)
+    head, H = engine_pose(m, _st(t), spec, o, yaw, **kw)
+    hook = getattr(_EC, "EXTRAS_HOOK", None)          # stiick_toon design extras (bun, glasses, skirt, cap ...)
+    if hook is not None:
+        hook(m, t, spec, o, yaw, head, H, lean=kw.get("lean", 0.0), bank=kw.get("bank", 0.0), bob=kw.get("bob", 0.0),
+             expression=kw.get("expression"))
+    return head, H
+
+
+def _scale(spec):
+    return float(getattr(spec, "scale", 1.0) or 1.0)
+
+
+def _sc(spec, o, p):
+    """a rig point of an unscaled rig mapped onto a spec drawn at spec.scale about its ground point o"""
+    s = _scale(spec)
+    if s == 1.0:
+        return p
+    o = np.asarray(o, float)
+    return o + (np.asarray(p, float) - o) * s
+
+
 def body_frame(t, spec, o, yaw, lean=0.0, bank=0.0, bob=0.0):
     """hip point and body axes exactly as pose() builds them"""
+    if hasattr(spec, "frame"):
+        return spec.frame(t, o, yaw, lean, bank, bob)
+    t = _st(t)
     r = rig(spec)
     A = rot(yaw)
     B = A @ roll(bank) @ tilt(lean)
-    hip = np.asarray(o, float) + A @ V(0.031 * sin(t * 4 + r["phase"]), r["L"] + 0.014 * sin(t * 6 + r["phase"]) + bob, 0)
-    return hip, A, B
+    sw = float(getattr(_EC, "SWAY", 1.0))
+    hip = np.asarray(o, float) + A @ V(sw * 0.031 * sin(t * 4 + r["phase"]), r["L"] + sw * 0.014 * sin(t * 6 + r["phase"]) + bob, 0)
+    return _sc(spec, o, hip), A, B
 
 
 def shoulder(t, spec, o, yaw, d, lean=0.0, bank=0.0, bob=0.0):
+    if hasattr(spec, "frame"):
+        return spec.shoulder(t, o, yaw, d, lean, bank, bob)
     r = rig(spec)
     hip, A, B = body_frame(t, spec, o, yaw, lean, bank, bob)
-    return hip + B @ V(min(0.39, r["w"] * 0.92) * d, 0.872, 0.034)
+    return hip + B @ V(min(0.39, r["w"] * 0.92) * d, 0.872, 0.034) * _scale(spec)
 
 
 def rest_hand(t, spec, o, yaw, d, lean=0.0, bank=0.0, bob=0.0):
     """where pose() puts a hand that is given no target (hanging at the side)"""
+    if hasattr(spec, "frame"):
+        return spec.rest_hand(t, o, yaw, d, lean, bank, bob)
     r = rig(spec)
     hip, A, B = body_frame(t, spec, o, yaw, lean, bank, bob)
-    return hip + B @ V(d * (r["w"] + 0.136), 0.036 + 0.05 * sin(5 * t + d), 0.094)
+    sw = float(getattr(_EC, "SWAY", 1.0))
+    return hip + B @ V(d * (r["w"] + 0.136), 0.036 + sw * 0.05 * sin(5 * _st(t) + d), 0.094) * _scale(spec)
 
 
 def head_point(t, spec, o, yaw, lean=0.0, bank=0.0, bob=0.0):
+    if hasattr(spec, "frame"):
+        return spec.head_point(t, o, yaw, lean, bank, bob)
     hip, A, B = body_frame(t, spec, o, yaw, lean, bank, bob)
-    return hip + B @ V(0, 1.49, 0.082)
+    return hip + B @ V(0, 1.49, 0.082) * _scale(spec)
 
 
 def log(m, **row):
@@ -297,8 +345,16 @@ class Walk:
         return o, feet, self.speed(t), p
 
     def body_yaw(self, t):
-        """the body's yaw at t (a walk keeps its heading; a Stand may turn its body with yaw_fn)"""
+        """the body's yaw at t (a walk keeps its heading; after it settles, yaw_fn may turn the body; a Stand too)"""
+        f = getattr(self, "yaw_fn", None)
+        if f is not None and t > self.t_settled:
+            return float(f(t))
         return self.yaw
+
+    def head_at(self, t):
+        """the actor's head point (a gaze target)"""
+        o, feet, g, p = self.state(t)
+        return head_point(t, self.spec, o, self.body_yaw(t), self.stand_lean)
 
     def pose(self, m, t, act=(), lean=None, bob_add=0.0, **pose_args):
         o, feet, g, p = self.state(t)
@@ -309,15 +365,23 @@ class Walk:
         lean = (g * 0.043 + (1 - g) * self.stand_lean) if lean is None else lean
         bank = g * 0.054 * swing
         hands = []
+        sc = float(getattr(self.spec, "scale", 1.0))
         for d in (-1, 1):
-            gait = o + A @ V(0.476 * d, 1.52 + 0.13 * swing ** 2, 0.12 + d * swing * 0.48)
+            gait = o + A @ (V(0.476 * d, 1.52 + 0.13 * swing ** 2, 0.12 + d * swing * 0.48) * sc)
             hands.append(lerp(rest_hand(t, self.spec, o, yaw, d, lean, bank, bob), gait, g))
+        poses = getattr(_EC, "HAND_POSES_NOW", None)
+        if poses is not None:
+            for d in (-1, 1):
+                poses.pop((self.spec.name, d), None)
         for a in act:
             side, point, w = a.hand(t, self, o)
             if point is not None and w > 0:
                 i = (side + 1) // 2
                 hands[i] = lerp(hands[i], point, w)
-        head, H = engine_pose(m, t, self.spec, o, yaw, feet=feet, hands=hands, bob=bob, lean=lean, bank=bank,
+                hp = getattr(a, "hand_pose", None)
+                if poses is not None and hp and w > 0.35:
+                    poses[(self.spec.name, side)] = hp
+        head, H = _draw(m, t, self.spec, o, yaw, feet=feet, hands=hands, bob=bob, lean=lean, bank=bank,
                               id=pose_args.pop("id", None), **pose_args)
         log(m, kind="pose", actor=self.who, walk=self.id, o=o.tolist(), yaw=float(yaw), head=[float(x) for x in head],
             hands=[[float(x) for x in h] for h in hands], feet=[[[float(x) for x in f[0]], None if f[1] is None else int(f[1])] for f in feet])
@@ -375,6 +439,85 @@ class Stand(Walk):
         return dict(id=self.id, do="stand", who=self.who, yaw=self.yaw, stop=self.stop.tolist())
 
 
+class Turn(Walk):
+    """turn on the spot from yaw0 to yaw1 between t0 and t1: the body turns (eased) while the feet step round one after
+    the other (each lifts, swings to the new heading and re-plants with a new plant id). Before t0 / after t1 it stands."""
+
+    def __init__(self, id, spec, at, yaw0, yaw1, t0, t1, who=None, stand_lean=0.0, lift=0.08):
+        at = np.asarray(at, float)
+        super().__init__(id, spec, at - rot(yaw0) @ V(0, 0, 1.3), at, 1e6, 1e6 + 1, stand_lean=stand_lean, who=who)
+        self.stop, self.yaw0, self.yaw1 = at, float(yaw0), float(yaw1)
+        self.t0, self.t1 = snap(t0), snap(t1)
+        self.t_start = self.t_arrive = self.t_settled = -1e6
+        self.lift2 = lift
+        self.yaw = self.yaw1
+
+    def body_yaw(self, t):
+        return lerp(self.yaw0, self.yaw1, ease(self.t0, self.t1, t))
+
+    def state(self, t):
+        o = self.stop
+        tm = (self.t0 + self.t1) / 2
+        feet = []
+        for d, (a, b) in zip((-1, 1), ((self.t0, tm), (tm, self.t1))):
+            u = ease(a, b, t)
+            y = lerp(self.yaw0, self.yaw1, u)
+            A = rot(y)
+            p = o + A @ V(0.17 * d, 0, 0) + up * self.lift2 * sin(pi * u)
+            pid = (20_000 + d) if u <= 0 else (30_000 + d) if u >= 1 else None
+            feet.append((p, pid, A))
+        return o, feet, 0.0, 0.0
+
+    def spec_dict(self):
+        return dict(id=self.id, do="stand", who=self.who, yaw=self.yaw1, stop=self.stop.tolist(), turn=[self.t0, self.t1])
+
+
+class Seq:
+    """one actor made of segments in time (Walk / Stand / Turn ...), each active from its `since` time: segments =
+    [(since, segment)]. Same pose()/act API; act items see the Seq as their actor (Grab / Point / Gesture actor=seq)."""
+
+    kind = "seq"
+
+    def __init__(self, who, spec, segments):
+        self.who, self.spec = who, spec
+        self.segs = sorted(segments, key=lambda x: x[0])
+
+    def seg(self, t):
+        cur = self.segs[0][1]
+        for since, s in self.segs:
+            if t >= since:
+                cur = s
+        return cur
+
+    @property
+    def stand_lean(self):
+        return self.segs[0][1].stand_lean
+
+    def state(self, t):
+        return self.seg(t).state(t)
+
+    def body_yaw(self, t):
+        return self.seg(t).body_yaw(t)
+
+    def shoulder(self, t, d):
+        return self.seg(t).shoulder(t, d)
+
+    def head_at(self, t):
+        return self.seg(t).head_at(t)
+
+    def pose(self, m, t, act=(), **kw):
+        seg, me = self.seg(t), self
+
+        class _Wrap:
+            def __init__(self, a):
+                self.a = a
+                self.hand_pose = getattr(a, "hand_pose", None)
+
+            def hand(self, tt, actor, o):
+                return self.a.hand(tt, me if actor is seg else actor, o)
+        return seg.pose(m, t, act=[_Wrap(a) for a in act], **kw)
+
+
 # ----------------------------------------------------------------------------------------------- contact actions
 class _Contact:
     side = -1
@@ -396,6 +539,7 @@ class Knock(_Contact):
     hand nearer the camera. `at` overrides the contact point (else in front of the shoulder, a little above it)."""
 
     kind = "knock"
+    hand_pose = "fist"      # stiick_toon glove pose while this action holds the hand
 
     def __init__(self, id, actor, surface, hits, side=-1, at=None, windup=0.3, strike=0.12, back=0.17, recoil=0.12,
                  ret=0.45, up_off=0.1, inward=0.1):
@@ -448,6 +592,7 @@ class Push(Knock):
     """Push a surface: the open hand reaches it at t0, presses until t1, releases. Contact checked at t0, middle, t1."""
 
     kind = "push"
+    hand_pose = "open"      # stiick_toon glove pose while this action holds the hand
 
     def __init__(self, id, actor, surface, t0, t1, side=-1, at=None, reach=0.35, ret=0.4, back=0.2, up_off=0.0, inward=0.05):
         self.t0, self.t1, self.reach = snap(t0), snap(t1), reach
@@ -471,6 +616,7 @@ class Grab(_Contact):
     (follow=True keeps the hand on the object, e.g. carried; else the arm drops back). grip: point or callable(t)."""
 
     kind = "grab"
+    hand_pose = "hold"      # stiick_toon glove pose while this action holds the hand
 
     def __init__(self, id, actor, grip, t0, t1, side=-1, reach=0.35, ret=0.4):
         self.id, self.actor, self.side = id, actor, side
@@ -496,6 +642,7 @@ class Point(_Contact):
     """Point at a target (world point or callable(t)) from t0 to t1: the arm extends from the shoulder towards it."""
 
     kind = "point"
+    hand_pose = "point"      # stiick_toon glove pose while this action holds the hand
 
     def __init__(self, id, actor, target, t0, t1, side=-1, reach=0.72, ramp=0.3):
         self.id, self.actor, self.side = id, actor, side

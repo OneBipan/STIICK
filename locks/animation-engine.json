@@ -1,8 +1,19 @@
 {
-  "repo": "nocodehack/animation-engine",
-  "sha": "6f317821e63c1afcaac873d3973aebe5cab3b87d",
-  "license": "Apache-2.0 (LICENSE + NOTICE kept with the fetched copy; caption font Fredoka under SIL OFL 1.1)",
-  "note": "The moderngl engine runs this repository's own engine/ package unmodified (renderer, characters, environments, camera, lighting, animation, effects, audio mix, captions, review sheet, checks). engines/moderngl/tools/fetch.sh downloads exactly this commit from codeload.github.com at run time into upstream-ae/src (cached); nothing from it is committed here except the ported example scene in projects/ae-quick-test (Apache-2.0, see CREDITS.md).",
-  "use": ["engine/", "examples/", "docs/img/", "prompts/", "LICENSE", "NOTICE", "requirements.txt"],
-  "patches": ["none to the engine; ae.py passes backend='egl' to moderngl.create_standalone_context when AE_GL_BACKEND is set (headless runners)"]
+ "repo": "nocodehack/animation-engine",
+ "sha": "6f317821e63c1afcaac873d3973aebe5cab3b87d",
+ "license": "Apache-2.0 (LICENSE + NOTICE kept with the fetched copy; caption font Fredoka under SIL OFL 1.1)",
+ "note": "The moderngl engine runs this repository's own engine/ package patched only by patch_engine.py (see patches) (renderer, characters, environments, camera, lighting, animation, effects, audio mix, captions, review sheet, checks). engines/moderngl/tools/fetch.sh downloads exactly this commit from codeload.github.com at run time into upstream-ae/src (cached); nothing from it is committed here except the ported example scene in projects/ae-quick-test (Apache-2.0, see CREDITS.md).",
+ "use": [
+  "engine/",
+  "examples/",
+  "docs/img/",
+  "prompts/",
+  "LICENSE",
+  "NOTICE",
+  "requirements.txt"
+ ],
+ "patches": [
+  "ae.py passes backend='egl' to moderngl.create_standalone_context when AE_GL_BACKEND is set (headless runners)",
+  "engines/moderngl/tools/patch_engine.py (dynamic-camera branch, PATCH_VERSION stiick-look-3): counted text edits applied after every fetch from a pristine copy: 5 more expressions + TOI-style face layer in costume.glsl beanFace, spec fields female / scale, SWAY / HAND_HOOK / OUTLINE switches, toon ramp + indoor-box uniforms in model.frag, palette kinds >= 80 take character shadows. Uniform defaults keep the engine as shipped."
+ ]
 }

@@ -1,0 +1,19 @@
+{
+  "note": "CC0 3D prop packs fetched at run time by engines/moderngl/tools/assets.py (sha256 pinned; a mismatch fails the run). Only OBJ + MTL files listed in a project's \"assets\" are read; nothing is committed. Kenney packs are CC0 1.0 (License.txt inside each zip), mirrored by Kenney on OpenGameArt.",
+  "packs": {
+    "kenney-furniture": {
+      "url": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
+      "sha256": "68afa4e6dc8a53942379fb47f1e84ec735d46b77bb1c1ceb968e245693dde067",
+      "license": "CC0 1.0 (Kenney, Furniture Pack 1.0, www.kenney.nl)",
+      "obj_dir": "Models",
+      "unit_m": 0.2
+    },
+    "kenney-nature": {
+      "url": "https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip",
+      "sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+      "license": "CC0 1.0 (Kenney, Nature Kit 2.1, www.kenney.nl)",
+      "obj_dir": "Models/OBJ format",
+      "unit_m": 1.0
+    }
+  }
+}

@@ -47,7 +47,26 @@ jobs:
           if [ "${{ steps.d.outputs.family }}" = moderngl ]; then python3 engines/moderngl/tools/lint.py "projects/$PROJECT"; mkdir -p build; [ "$TIMING" != voice ] || python3 engines/moderngl/tools/cache.py voice-get "$PROJECT"; fi
           if [ "$TIMING" = voice ]; then bash pipeline/prepare.sh "$PROJECT"; else bash pipeline/prepare.sh "$PROJECT" --estimate; fi
           mkdir -p stills; S=$(date +%s)
+          [ -f upstream-c3/src/templates/audio/dsp.py ] || true
           if [ "${{ steps.d.outputs.family }}" = moderngl ]; then
+            # storyboard check (report only here; produce fails on it) + the board's tokens in `at`:
+            #   sheets = character / expression sheets and set views (sheets.py), beats = a still in the middle of every beat
+            eval "${AE_RUN:-} python3 engines/moderngl/tools/storyboard.py validate --out stills/storyboard.json" | tee stills/storyboard.txt || echo "::warning::storyboard check failed"
+            if echo ",$AT," | grep -q ',sheets,'; then
+              eval "${AE_RUN:-} python3 engines/moderngl/tools/sheets.py --out stills/sheets" || echo "::warning::look sheets failed (stills still run)"
+              AT=$(echo ",$AT," | sed 's/,sheets,/,/; s/^,//; s/,$//')
+            fi
+            if echo ",$AT," | grep -q ',path,'; then
+              # stills along the camera path: every 1.5 s of the film (the one-take camera's moves)
+              PT=$(python3 -c "import json;p=json.load(open('build/plan.json'));L=p['frames']/30;print(','.join(f'{t:.2f}' for t in [x*1.5+0.4 for x in range(int((L-0.5)/1.5)+1)]))")
+              AT=$(echo ",$AT," | sed "s/,path,/,$PT,/; s/^,//; s/,\$//")
+              echo "camera path stills at $PT"
+            fi
+            if echo ",$AT," | grep -q ',beats,'; then
+              BT=$(eval "${AE_RUN:-} python3 engines/moderngl/tools/storyboard.py times" | tail -1)
+              AT=$(echo ",$AT," | sed "s/,beats,/,$BT,/; s/^,//; s/,\$//")
+              echo "beat stills at $AT"
+            fi
             [ -n "$AT" ] || AT=$(python3 -c "import json;print(','.join(f\"{(s['a']+s['b'])/2/30:.2f}\" for s in json.load(open('build/shots.json'))['shots']))")
             if [ "$AT" = actions ]; then
               # stills at every scripted action moment: each contact time and 0.15 s before it, each event, each walk's arrival + settle
@@ -66,7 +85,8 @@ jobs:
               echo "stills at the action moments: $AT"
             fi
             for S1 in $(echo "${{ steps.d.outputs.style_list }}" | tr , ' '); do
-              eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py still --style $S1 --at ${AT//,/ }"
+              Q=draft; [ "$SCALE" = "1" ] && Q=preview          # scale 1 = full 1080x1920 stills
+              eval "${AE_RUN:-} python3 engines/moderngl/tools/ae.py still --style $S1 --quality $Q --at ${AT//,/ }"
               mkdir -p stills/$S1; cp build/story-$S1/out/*.png build/story-$S1/out/grid.jpg stills/$S1/
               python3 engines/moderngl/tools/refs.py stills/$S1
             done
@@ -83,6 +103,7 @@ jobs:
             done
           fi
           cp build/timeline.md build/plan.json stills/ 2>/dev/null || true
+          cp build/story-*/camera.json stills/ 2>/dev/null || true
           ls -la stills
       - uses: actions/upload-artifact@v4
         with: { name: "stills-${{ inputs.project }}", path: stills/, retention-days: 14 }

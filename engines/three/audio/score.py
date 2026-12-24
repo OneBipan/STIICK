@@ -27,7 +27,9 @@ FPS, TOTAL = S["fps"], S["total"]
 DUR = TOTAL / FPS
 N = ns(DUR)
 M = S.get("music", {}) or {}
-TARGET_LUFS = float(M.get("lufs", -15.0)); CEIL = -1.2; DUCK = -3.0
+TARGET_LUFS = float(M.get("lufs", -15.0)); CEIL = -1.2; DUCK = float(M.get("duck", -3.0))
+COMP = M.get("compress")            # {"ratio", "above_db", "attack", "release"}: bus glue compressor before the limiter
+WIDTH = float(M.get("width", 1.0))   # stereo width of music + sfx (1 = as made, 0 = mono); the voice is always centred
 MUSIC_LU = float(M.get("level", -10.0)); SFX_DB = -6.0
 R0 = rng(int(M.get("seed", 1173)))
 rr = lambda: rng(int(R0.integers(1 << 30)))
@@ -261,6 +263,11 @@ FEAT = dict(music=True, sfx=True, ambience=True, narration=True)
 FEAT.update({k: bool(v) for k, v in (S.get("features") or {}).items() if k in FEAT})
 log("features: " + ", ".join(f"{k} {'on' if v else 'off'}" for k, v in FEAT.items()))
 PRESET, PR = None, {}
+if HOUSE:
+    # the project's SFX lift applies whether or not the score is on (it used to be set only inside the music branch, so
+    # with music off every event cue stayed at the module default -6 dB and "sfx_db" was silently ignored)
+    SFX_DB = float(S.get("sfx_db", 0.0))
+    log(f"sfx: event cues {SFX_DB:+.1f} dB (project sfx_db)")
 if HOUSE and not FEAT["music"]:
     # music switched off: no score at all (no silent track, no ducking, no stings), only the other stems
     secs = []
@@ -454,6 +461,12 @@ GEN.update({"clink_glass": lambda r, d: G.clink(r, r.uniform(2400, 3200), 0.22, 
             "gasp": lambda r, d: G.whoa(r, base=r.uniform(220, 260), dur=0.35), "kettle_lift": lambda r, d: _kettle(r), "kettle_set": lambda r, d: _kettle(r, set_down=True),
             "glass_set": lambda r, d: addm(G.clink(r, r.uniform(1800, 2400), 0.1, 0.5) * 0.5, G.push_thump(r) * 0.2), "kitchen_step": _step,
             "chair": lambda r, d: G.creak(d or 0.5, r) * 0.6, "cupboard": lambda r, d: addm(G.creak(0.35, r) * 0.4, G.push_thump(r) * 0.3)})
+# recorded CC0 foley (engines/three/audio/sfx_lib.py, packs pinned in locks/sfx.json, fetched at run time): these kinds
+# replace the synthesized ones of the same name; each is layered contact + body + tail with per-hit pitch / volume jitter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sfx_lib  # noqa: E402
+for _k in sfx_lib.kinds():
+    GEN[_k] = (lambda r, d, _k=_k: sfx_lib.render(_k, r, SR, d))
 def onset(x, frac=0.25):
     """index of a sound's attack: the first sample at frac of its peak (mono sum)"""
     y = np.abs(np.asarray(x, float)); y = y.mean(0) if y.ndim == 2 else y
@@ -580,9 +593,35 @@ def limiter(x, ceil_db=CEIL, look=0.003, rel=0.08):
             g2[a0:e] = o
     g3 = np.minimum(ndimage.uniform_filter1d(g2, 2 * La + 1, mode="nearest"), 1.0)
     return x * g3[None, :], g3
+def narrow(x, w):
+    """mid/side width: w=1 unchanged, w=0 mono (TOI's near-mono mix: side about 24 dB under mid)"""
+    if w >= 0.999 or not np.any(x): return x
+    mid, side = (x[0] + x[1]) / 2, (x[0] - x[1]) / 2 * w
+    return np.stack([mid + side, mid - side])
+def glue(x, ratio=3.0, above=2.0, att=0.012, rel=0.25):
+    """RMS bus compressor (30 ms detector) above the mix's own integrated loudness + `above` dB: evens the narration,
+    music and hits into TOI's tight range (LRA ~4)"""
+    L0 = integrated(x)
+    if not np.isfinite(L0): return x, 0.0
+    m = (x[0] + x[1]) / 2
+    ctrl = 1000; hop = SR // ctrl
+    n = len(m) // hop
+    e = ndimage.uniform_filter1d(m[: n * hop] ** 2, int(0.03 * SR), mode="nearest")[::hop][:n]
+    lev = 10 * np.log10(np.maximum(e, 1e-12)) + 3.0 - 0.691
+    thr = L0 + above
+    tgt = np.minimum(0.0, (thr - lev) * (1 - 1 / ratio))
+    ka, kr = 1 - np.exp(-1 / (att * ctrl)), 1 - np.exp(-1 / (rel * ctrl)); g = np.zeros(n); v = 0.0
+    for i in range(n):
+        v += (tgt[i] - v) * (ka if tgt[i] < v else kr); g[i] = v
+    gs = np.interp(np.arange(x.shape[1]) / SR, np.arange(n) / ctrl, g)
+    return x * dbg(gs)[None, :], float(g.min())
+music = narrow(music, WIDTH); sfx = narrow(sfx, WIDTH)
 VM = V if FEAT["narration"] else np.zeros_like(V)
 if not FEAT["narration"]: log("narration: off (project features / workflow input): the voice only sets the reference level")
 mix0 = VM + music + sfx
+if COMP:
+    mix0, gr = glue(mix0, float(COMP.get("ratio", 3.0)), float(COMP.get("above_db", 2.0)), float(COMP.get("attack", 0.012)), float(COMP.get("release", 0.25)))
+    log(f"glue compressor: ratio {COMP.get('ratio', 3.0)}, max gain reduction {gr:.1f} dB; music/sfx width {WIDTH}")
 G0 = TARGET_LUFS - integrated(mix0)
 for it in range(6):
     y, g3 = limiter(mix0 * dbg(G0)); L = integrated(y)
@@ -613,6 +652,19 @@ stats = {"I": round(integrated(y), 2), "TP": round(true_peak(y), 2), "LRA": roun
          "music": round(lu(music * dbg(G0)), 2), "sfx": round(lu(sfx * dbg(G0)), 2),
          "sfx_peak_momentary": round(momentary_max(sfx * dbg(G0)), 2) if np.any(sfx) else None, "preset": PRESET, "samples": int(y.shape[1]), "seconds": round(y.shape[1] / SR, 3), "features": FEAT,
          "stems": [nm for nm, x in (("voice", VM), ("music", music), ("sfx", sfx)) if np.any(x)]}
+# loudness of the sfx stem around each action sound (3 s from the attack, K-weighted, as in the final mix) + a guard
+hits = []
+for t, n, lv, k in rows:
+    if k != "event" or not np.any(sfx): continue
+    seg = sfx[:, max(0, ns(t - 0.1)):ns(t + 2.9)] * dbg(G0)
+    v = integrated(seg) if np.any(seg) else float("nan")
+    if np.isfinite(v): hits.append(v)
+if hits:
+    hv = sorted(hits)
+    stats["sfx_hits_3s"] = dict(n=len(hv), median=round(hv[len(hv) // 2], 2), min=round(hv[0], 2), max=round(hv[-1], 2), sfx_db=SFX_DB)
+    log(f"sfx hits: {len(hv)} cues, 3 s loudness median {hv[len(hv) // 2]:.1f} LUFS (min {hv[0]:.1f}, max {hv[-1]:.1f}), sfx_db {SFX_DB:+.1f}")
+    if HOUSE and FEAT["sfx"] and hv[len(hv) // 2] < -32.0:
+        raise SystemExit(f"sfx far too quiet: median 3 s loudness at the hits {hv[len(hv) // 2]:.1f} LUFS (< -32); check sfx_db / levels")
 log(json.dumps(stats))
 L = [f"# {S['name']} soundtrack cue sheet", "", "All sound is synthesized with upstream's own generators (mromidev/claude-animated-shorts templates/audio:",
      "instruments.py, sfx_gen.py, dsp.py); the tune is generated per short from its seed. Voice: Kokoro TTS, gain only.", "",

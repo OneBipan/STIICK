@@ -15,4 +15,7 @@ if [ ! -f "$DEST/src/.sha" ] || [ "$(cat "$DEST/src/.sha")" != "$SHA" ]; then
   echo "$SHA" > "$DEST/src/.sha"
 fi
 [ -f "$DEST/src/engine/renderer/__init__.py" ] || { echo "engine missing"; exit 1; }
+# STIICK look patches (expressions / face layer, toon ramp, outline, gloves hook, no-sway switch, indoor box, scale):
+# exact, counted text edits re-applied from upstream-ae/pristine every run (engines/moderngl/tools/patch_engine.py)
+python3 "$HERE/engines/moderngl/tools/patch_engine.py" "$DEST/src"
 echo "moderngl engine $REPO@${SHA:0:12}: $(du -sh "$DEST/src" | cut -f1)"

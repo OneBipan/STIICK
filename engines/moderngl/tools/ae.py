@@ -124,7 +124,9 @@ def script_spelling(words, script):
 def voice_key(P):
     """what the narration depends on: the script lines, the voice block and the voice / word-time code"""
     import hashlib
-    h = hashlib.sha256(json.dumps(dict(script=P["script"], voice=P.get("voice", {})), sort_keys=True).encode())
+    v = P.get("voice", {})
+    el = v.get("provider") == "elevenlabs" and bool(os.environ.get("ELEVENLABS_API_KEY", "").strip())
+    h = hashlib.sha256(json.dumps(dict(script=P["script"], voice=v, eleven=el), sort_keys=True).encode())
     for f in ("pipeline/voice.py", "pipeline/words.py", "pipeline/requirements.txt"):
         h.update((ROOT / f).read_bytes())
     return h.hexdigest()[:20]
@@ -284,6 +286,17 @@ def prepare(a):
     shutil.copyfile(tools / "actions.py", STORY / "stiick_actions.py")
     shutil.copyfile(tools / "props.py", STORY / "stiick_props.py")
     shutil.copyfile(tools / "fx.py", STORY / "stiick_fx.py")
+    # acting kit (drawn cast, faces, gestures, props), one-take camera, storyboard (projects/<name>/storyboard.json)
+    shutil.copyfile(tools / "toon.py", STORY / "stiick_toon.py")
+    shutil.copyfile(tools / "sets.py", STORY / "stiick_sets.py")
+    if P.get("assets"):
+        # CC0 prop packs (locks/assets.json, sha256 pinned) -> one compact npz in the story (render machines get it
+        # with the plan artifact and never download anything)
+        subprocess.run([sys.executable, str(tools / "assets.py"), "build", str(proj_dir / "project.json"), str(STORY / "stiick_assets.npz")], check=True)
+    shutil.copyfile(tools / "onetake.py", STORY / "stiick_onetake.py")
+    shutil.copyfile(tools / "storyboard.py", STORY / "stiick_storyboard.py")
+    if (proj_dir / "storyboard.json").exists():
+        shutil.copyfile(proj_dir / "storyboard.json", STORY / "storyboard.json")
     (STORY / "actions.json").write_text(json.dumps(P.get("actions", []), indent=1), encoding="utf-8")
     V = P.get("voice", {})
     provider = V.get("provider", "kokoro")
@@ -298,14 +311,9 @@ def prepare(a):
         # the example's own recording + word times, as the engine ships them
         ex = UP / "examples" / M["example"]
         shutil.copyfile(ex / "voice.mp3", STORY / "voice.mp3"); shutil.copyfile(ex / "words.json", STORY / "words.json")
-    elif provider == "elevenlabs" and os.environ.get("ELEVENLABS_API_KEY"):
-        args = ["voice", str(STORY), "--text", str(STORY / "script.txt")]
-        if V.get("voice_id"): args += ["--voice", V["voice_id"]]
-        if V.get("speed"): args += ["--speed", str(V["speed"])]
-        engine_cli(args)
     else:
-        if provider == "elevenlabs":
-            print("::warning::voice.provider elevenlabs but no ELEVENLABS_API_KEY secret: using Kokoro + faster-whisper")
+        # Kokoro, or ElevenLabs when the project asks for it AND the secret exists (pipeline/voice.py decides; no key
+        # = Kokoro with a warning); word times always come from faster-whisper, line starts from fit.json
         vd = BUILD / "voice"
         key = voice_key(P)
         if (vd / "key.txt").exists() and (vd / "key.txt").read_text().strip() == key and (vd / "words.json").exists():
