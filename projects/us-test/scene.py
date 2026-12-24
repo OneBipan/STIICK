@@ -292,9 +292,9 @@ def house_shell(m):
         box(m, (s * (DOOR_W / 2 + 0.11), DOOR_H / 2, zf + 0.02), (0.22, DOOR_H + 0.1, 0.1), K("trim_white"), solid=False)
         box(m, (s * (DOOR_W / 2 + 0.11), DOOR_H / 2, zf - 0.33), (0.22, DOOR_H + 0.1, 0.06), K("trim_white"), solid=False)
     box(m, (0, DOOR_H + 0.11, zf + 0.02), (DOOR_W + 0.44, 0.22, 0.1), K("trim_white"), solid=False)
-    box(m, (0, DOOR_H + 0.9, zf + 0.9), (DOOR_W + 1.6, 0.16, 1.8), K("trim_white"))
+    box(m, (0, DOOR_H + 0.9, zf + 0.9), (DOOR_W + 2.8, 0.16, 1.8), K("trim_white"))     # look-5: wider porch, posts clear of the knob view
     for s in (-1, 1):
-        box(m, (s * (DOOR_W / 2 + 0.6), DOOR_H / 2 + 0.4, zf + 1.6), (0.18, DOOR_H + 0.8, 0.18), K("trim_white"))
+        box(m, (s * (DOOR_W / 2 + 1.2), DOOR_H / 2 + 0.4, zf + 1.6), (0.18, DOOR_H + 0.8, 0.18), K("trim_white"))
     # windows: front (outside + inside), kitchen (back wall, over the sink), living room (left wall)
     for x in (-5.2, 5.2):
         sets.window(m, P, (x, 3.4, zf), 2.6, 2.4, (0, 1), shutters="shutter")
@@ -616,7 +616,7 @@ def yard(m):
     box(m, (DOOR_W / 2 + 0.45, 3.7, zf + 0.1), (0.25, 0.45, 0.2), K("rod"), solid=False)          # porch light
     m.ball(V(DOOR_W / 2 + 0.45, 3.7, zf + 0.22), V(0.13, 0.17, 0.08), K("lamp_glow"))
     # US flag on the porch post, angled out
-    pb = V(-(DOOR_W / 2 + 0.6), 3.6, zf + 1.75)
+    pb = V(-(DOOR_W / 2 + 1.2), 3.6, zf + 1.75)
     pt = pb + V(-1.1, 1.3, 0.35)
     m.rod(pb, pt, 0.05, K("rod"))
     fc = pt + V(-0.75, -0.55, 0.15)
@@ -783,7 +783,7 @@ t2 = kt(LE(2) - 0.1)
 cam.K(t2, max_head(t2) - V(0, 0.4, 0), 5.6, -12, 5, 40)                              # slow orbit while he thinks
 cam.T(kt(T_W1S + 0.35), max_head, V(0, 0.5, 0), 6.8, 8, 13, 44)                      # behind him as he walks to the house
 cam.T(kt(T_W1A - 0.2), max_head, V(0, 0.9, 0), 6.6, 14, 19, 46)                      # crane up: the house + roof over him
-cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 6.0, 22, 26, 44)                    # wider: Max, his hand at the knob, the porch
+cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 6.5, 24, 24, 46)                    # wider: Max, his hand at the knob, the porch
 cam.E(kt(T_W2S + 0.25), (0.55, 3.6, 6.4), (0.9, 2.2, -0.5), 44)                      # door open: push through after him
 cam.E(kt(T_W2S + 1.05), (0.45, 4.05, 3.3), (1.4, 1.8, -2.8), 44)                     # through the doorway
 cam.E(kt(T_W2A - 0.15), (0.7, 3.75, 0.9), CAM_A1, 44)                                 # inside: Max arriving, the room opens up
