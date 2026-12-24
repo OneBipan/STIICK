@@ -19,7 +19,7 @@ import numpy as np
 
 from engine.core import V, rot, roll, tilt, unit
 
-PAT = {"plain": 0, "siding": 1, "shingles": 2, "grass": 3, "tile": 4, "concrete": 5, "asphalt": 6, "screen": 7, "trim": 8}
+PAT = {"plain": 0, "siding": 1, "shingles": 2, "grass": 3, "tile": 4, "concrete": 5, "asphalt": 6, "screen": 7, "trim": 8, "plaster": 9}
 BASE = 80
 
 
@@ -101,6 +101,8 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){{{ui}
             b*=(.93+.12*a)*(1.-.2*(1.-smoothstep(0.,.018,min(f.x,f.y))));
         }}else if(t==6){{
             b*=.9+.18*a+.1*grit;
+        }}else if(t==9){{
+            b*=.95+.08*a+.025*sin(p.y*14.+3.*a);
         }}
         if(t==7){{
             col=b;

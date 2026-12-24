@@ -14,6 +14,6 @@
  ],
  "patches": [
   "ae.py passes backend='egl' to moderngl.create_standalone_context when AE_GL_BACKEND is set (headless runners)",
-  "engines/moderngl/tools/patch_engine.py (dynamic-camera branch, PATCH_VERSION stiick-look-3): counted text edits applied after every fetch from a pristine copy: 5 more expressions + TOI-style face layer in costume.glsl beanFace, spec fields female / scale, SWAY / HAND_HOOK / OUTLINE switches, toon ramp + indoor-box uniforms in model.frag, palette kinds >= 80 take character shadows. Uniform defaults keep the engine as shipped."
+  "engines/moderngl/tools/patch_engine.py (dynamic-camera branch, PATCH_VERSION stiick-look-4): counted text edits applied after every fetch from a pristine copy: 5 more expressions + TOI-style face layer in costume.glsl beanFace, spec fields female / scale, SWAY / HAND_HOOK / OUTLINE switches, toon ramp + indoor-box uniforms in model.frag, palette kinds >= 80 take character shadows. Uniform defaults keep the engine as shipped."
  ]
 }

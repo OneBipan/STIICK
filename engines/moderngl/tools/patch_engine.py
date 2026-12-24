@@ -27,7 +27,7 @@ import shutil
 import sys
 from pathlib import Path
 
-PATCH_VERSION = "stiick-look-3"
+PATCH_VERSION = "stiick-look-4"
 
 FACE = r'''vec3 beanFace(vec2 p,vec3 c,float who){
     // STIICK face layer (TOI study): thick brows, half-lidded eyes with a lid line + highlight, lashes (female), mouths
@@ -159,7 +159,7 @@ PATCHES = [
          "bool indoor(vec3 p){return all(greaterThan(p,inA))&&all(lessThan(p,inB));}\n", 1),
         ("    mood=int(palette[slot].y);\n", "    mood=int(palette[slot].y);\n    fem=mood>=32;\n    mood=mood-(fem?32:0);\n", 1),
         ("                float key=smoothstep(-.49,.32,sweep+.05);\n",
-         "                float key=smoothstep(-.49,.32,sweep+.05);\n                key=mix(key,.2+.8*smoothstep(.36,.46,key),toon);\n", 1),
+         "                float key=smoothstep(-.49,.32,sweep+.05);\n                key=mix(key,.58+.42*smoothstep(.34,.46,key),toon);\n", 1),
         ("                col*=mix(vec3(.48,.462,.677),vec3(1.16,1.057,.981),smoothstep(-.63,.43,sweep));\n",
          "                float tk=smoothstep(-.63,.43,sweep);\n                tk=mix(tk,.1+.48*smoothstep(.28,.36,tk)+.42*smoothstep(.7,.78,tk),toon);\n"
          "                col*=mix(vec3(.48,.462,.677),vec3(1.16,1.057,.981),tk);\n", 1),

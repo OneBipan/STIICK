@@ -53,7 +53,7 @@ END = round((float(WORDS[-1]["e"]) + 1.4) * 30) / 30
 # ------------------------------------------------------------------------------------------------ cast (American family)
 MAX = toon.look(CharacterSpec("Max", "curl", skin="#ffe0c6", body="#2f6fe0", clothes="#ffffff", hair="#5a3420", hat="#2f6fe0",
                               cheek="#ff9a92", eyes="#3b2b72", mouth="#2a1426", ratio=1.08, band=(1.04, 1.12), expression="smile",
-                              scale=0.84), hood=True)
+                              scale=0.84), hood=True, hair=True)
 GRAN = toon.look(CharacterSpec("Grandma", "swept", skin="#f7dfcc", body="#8a4fb6", clothes="#f7ead0", hair="#dcd9e4", hat="#dcd9e4",
                                cheek="#f39cab", eyes="#3b2b72", mouth="#c8436c", ratio=1.06, band=(1.02, 1.10), expression="smile",
                                female=True, scale=0.93), bun=True, glasses=True, earrings=True, skirt=True, necklace=True)
@@ -74,7 +74,7 @@ for name, hexv, pat in [
         ("door_red", "#c33b33", "plain"), ("shutter", "#2d4a6e", "plain"), ("window_glass", "#8fbfe0", "plain"),
         ("window_in", "#e6f2fb", "screen"), ("grass", "#6cbc47", "grass"), ("concrete", "#d8d3ca", "concrete"),
         ("asphalt", "#5a5e65", "asphalt"), ("curb", "#cbc6bd", "plain"), ("ceiling", "#f6f3ec", "plain"),
-        ("wall_kitchen", "#f2e7cf", "plain"), ("backsplash", "#eef3f4", "tile"), ("counter", "#ece8e0", "plain"),
+        ("wall_kitchen", "#d9e8df", "plaster"), ("wall_living", "#ece5d6", "plaster"), ("backsplash", "#eef3f4", "tile"), ("counter", "#ece8e0", "plain"),
         ("mailbox", "#2b3f66", "plain"), ("flag", "#d8342c", "plain"), ("frame_dark", "#3b2c26", "plain"),
         ("art_blue", "#4f8fd6", "plain"), ("art_sun", "#f4b93d", "plain"), ("art_green", "#6db36a", "plain"),
         ("siding_y", "#f0d98c", "siding"), ("siding_g", "#b5cfa8", "siding"), ("roof_brown", "#6b5148", "shingles"),
@@ -172,9 +172,10 @@ def phone_frame(t):
     o = G_AT
     s = GRAN.scale
     one = ease(T_THUMB0 - 0.2, T_THUMB0 + 0.05, t)                 # the left hand alone once the thumb goes up
-    loc = lerp(V(0.0, 2.28, 0.66), V(-0.36, 2.12, 0.56), one)
+    ins = ease(LS(7) - 0.5, LS(7) + 0.1, t) * (1 - ease(LE(7) + 0.1, LE(7) + 0.5, t))   # she tips it to the camera
+    loc = lerp(V(0.0, 2.28, 0.66), V(-0.36, 2.12, 0.56), one) + V(0.16, -0.04, 0.1) * ins
     c = o + (rot(A) @ loc) * s
-    R = rot(A + pi + 0.35 * one) @ tilt(-0.62)                      # screen tipped towards her face
+    R = rot(A + pi + 0.35 * one + 0.95 * ins) @ tilt(-0.62 - 0.1 * ins)       # screen tipped towards her face
     return c, R
 
 
@@ -247,12 +248,12 @@ def house_shell(m):
     dl, dr = -DOOR_W / 2, DOOR_W / 2
     for x0, x1 in ((HX0, dl), (dr, HX1)):
         box(m, ((x0 + x1) / 2, WALL_H / 2, zf - 0.06), (x1 - x0, WALL_H, 0.12), K("siding"))
-        box(m, ((x0 + x1) / 2, WALL_H / 2, zf - 0.21), (x1 - x0, WALL_H, 0.18), 47, 0.9)
+        box(m, ((x0 + x1) / 2, WALL_H / 2, zf - 0.21), (x1 - x0, WALL_H, 0.18), K("wall_living"))
     box(m, (0, (DOOR_H + WALL_H) / 2, zf - 0.06), (DOOR_W, WALL_H - DOOR_H, 0.12), K("siding"))
-    box(m, (0, (DOOR_H + WALL_H) / 2, zf - 0.21), (DOOR_W, WALL_H - DOOR_H, 0.18), 47, 0.9)
+    box(m, (0, (DOOR_H + WALL_H) / 2, zf - 0.21), (DOOR_W, WALL_H - DOOR_H, 0.18), K("wall_living"))
     for x in (HX0 + 0.15, HX1 - 0.15):                               # side walls
         box(m, (x + (-0.09 if x < 0 else 0.09), WALL_H / 2, (zf + zb) / 2), (0.12, WALL_H, zf - zb), K("siding"))
-        box(m, (x + (0.06 if x < 0 else -0.06), WALL_H / 2, (zf + zb) / 2), (0.18, WALL_H, zf - zb), 47, 0.9)
+        box(m, (x + (0.06 if x < 0 else -0.06), WALL_H / 2, (zf + zb) / 2), (0.18, WALL_H, zf - zb), K("wall_living" if x < 0 else "wall_kitchen"))
     box(m, (0, WALL_H / 2, zb + 0.06), (HX1 - HX0, WALL_H, 0.12), K("siding"))
     box(m, (0, WALL_H / 2, zb + 0.21), (HX1 - HX0, WALL_H, 0.18), K("wall_kitchen"))
     # door frame trim (outside + inside) + a small porch canopy
@@ -481,10 +482,11 @@ _mg = unit(V(G_AT[0] - M3[0], 0, G_AT[2] - M3[2]))                 # from Max to
 _pp = V(-_mg[2], 0, _mg[0])                                         # perpendicular (towards the front door side)
 if _pp[2] < 0:
     _pp = -_pp
-JAW_EYE = V(M3[0], 0, M3[2]) + _mg * 5.0 + _pp * 0.95 + V(0, 4.05, 0)
+JAW_EYE = V(M3[0], 0, M3[2]) + _mg * 5.6 + _pp * 1.7 + V(0, 4.35, 0)
 TWO_AIM = (V(M3[0], 0, M3[2]) + V(G_AT[0], 0, G_AT[2])) / 2 + V(0, 2.35, 0)
-TWO_EYE = TWO_AIM + _pp * 7.3 + V(0, 1.4, 0)
-PHONE0 = phone_frame(LS(7))[0]
+TWO_EYE = TWO_AIM - _pp * 7.3 + V(0, 1.5, 0)            # from the kitchen side: Dad in the background between them
+PHONE0 = phone_frame(LS(7) + 0.4)[0]
+INS_D, INS_YAW, INS_PITCH = 1.5, -273.0, 32.0          # tuned: the line of sight clears her head + bun, the screen faces the lens
 _LAST = [-1e9]
 
 
@@ -508,9 +510,9 @@ cam.K(t2, max_head(t2) - V(0, 0.4, 0), 5.6, -12, 5, 40)                         
 cam.T(kt(T_W1S + 0.35), max_head, V(0, 0.5, 0), 6.8, 8, 13, 44)                      # behind him as he walks to the house
 cam.T(kt(T_W1A - 0.2), max_head, V(0, 0.9, 0), 6.6, 14, 19, 46)                      # crane up: the house + roof over him
 cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 4.0, 22, 16, 44)                    # on his hand at the knob
-cam.E(kt(T_W2S + 0.25), (0.55, 3.55, 5.8), (0.9, 2.3, -0.5), 44)                     # door open: push through after him
-cam.E(kt(T_W2S + 1.05), (0.5, 3.6, 2.4), (1.4, 2.2, -2.6), 44)                       # in the doorway
-cam.E(kt(T_W2A + 0.2), (0.7, 3.7, 0.5), (2.6, 2.3, -4.2), 44)                        # inside: the living room + kitchen open up
+cam.E(kt(T_W2S + 0.25), (0.55, 3.6, 6.4), (0.9, 2.2, -0.5), 44)                      # door open: push through after him
+cam.E(kt(T_W2S + 1.05), (0.5, 3.65, 3.1), (1.4, 2.1, -2.8), 44)                      # through the doorway
+cam.E(kt(T_W2A + 0.2), (0.7, 3.75, 0.9), (2.6, 2.2, -4.4), 44)                       # inside: the living room + kitchen open up
 cam.K(kt(T_DADCAM, 0.9), V(D_AT[0], 2.95, D_AT[2]), 4.7, -84, 8, 40)                 # pan right onto Dad
 cam.K(kt(max(LE(5) - 0.05, T_SHRUG1 - 0.1), 0.9), V(D_AT[0], 2.85, D_AT[2]), 4.2, -78, 6, 40)
 cam.K(kt(T_THERE + 0.25, 0.8), HEAD_G, 3.9, -62, 12, 42)                             # past Dad: Grandma from behind
@@ -519,10 +521,10 @@ cam.K(kt(LE(6) - 0.05, 0.9), HEAD_G, 2.8, -166, 9, 38)                          
 ti = kt(T_INSERT + 0.25, 0.6)
 cam.K(ti, lerp(HEAD_G, PHONE0, 0.6), 2.2, -255, 22, 36)                              # whip round her right side ...
 tp = kt(T_INSERT + 0.8, 0.5)
-cam.E(tp, orbit_eye(PHONE0, 1.45, -310, 38), PHONE0, 32)                              # ... over her shoulder, into the phone
+cam.E(tp, orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH), PHONE0, 32)                    # ... over her shoulder, into the phone
 cam.hold(tp, max(tp + 0.5, LE(7) - 0.1))
 tp2 = kt(LE(7) - 0.05, 0.5)
-cam.E(tp2, orbit_eye(PHONE0, 1.4, -312, 38), PHONE0, 32)
+cam.E(tp2, orbit_eye(PHONE0, INS_D - 0.05, INS_YAW - 2, INS_PITCH), PHONE0, 32)
 tj = kt(T_JAW + 0.35, 0.5)
 cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36)                                  # whip back onto Max's face (jaw drop)
 tj2 = kt(LE(8) + 0.2, 0.6)
