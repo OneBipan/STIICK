@@ -114,7 +114,9 @@ WALL_H, RIDGE = 6.4, 11.0
 WT = 0.3                                        # wall thickness (front wall z 1.7 .. 2.0)
 DOOR_W, DOOR_H = 2.9, 4.6
 HINGE = V(-DOOR_W / 2 + 0.05, 0, HZ1 - 0.15)
-INDOOR = ((HX0 + WT - 0.02, -1.0, HZ0 + WT - 0.02), (HX1 - WT + 0.02, WALL_H + 0.01, HZ1 - WT + 0.12))
+INDOOR = ((HX0 + WT - 0.02, -1.0, HZ0 + WT - 0.02), (HX1 - WT + 0.02, WALL_H + 0.01, HZ1 + 2.0))
+# look-5: the box with no static sun shadow also covers the porch / front bed band (z up to 4): the porch canopy and
+# eaves put the door and Max in deep shade at the knob (gate: luma 0.34); characters still cast their own shadows there
 M0 = V(0.0, 0, 10.5)          # Max on the lawn
 M1 = V(0.8, 0, 2.75)          # at the front door
 M3 = V(2.0, 0, -3.6)          # inside, facing Grandma
