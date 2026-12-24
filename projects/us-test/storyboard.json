@@ -29,6 +29,6 @@
    "gesture": [{"who": "Max", "g": "hands_up"}], "camera": "whip back over Grandma's shoulder onto Max's face", "sound": ["cloth"]},
   {"title": "Thumbs up", "lines": [9, 9], "narration": "And Grandma just gives him a thumbs up.", "emotion": {"Grandma": "smug"},
    "action": "Grandma, smug, thumbs up to Max, phone in the other hand",
-   "gesture": [{"who": "Grandma", "g": "thumbs_up"}], "camera": "crane round over the island to the two-shot", "sound": ["cloth"]}
+   "gesture": [{"who": "Grandma", "g": "thumbs_up"}], "camera": "arc round the pair on the hall side to over Max's shoulder: her thumbs up and smug face, slow push in", "sound": ["cloth"]}
  ]
 }

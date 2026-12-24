@@ -120,7 +120,7 @@ T_DADCAM = max(LS(5) + 0.15, T_W2A + 1.1)                     # the camera arriv
 T_SHRUG0 = snap(max(LW(5, "shrugs") - 0.1, T_DADCAM - 0.25))
 T_SHRUG1 = snap(max(LE(5) + 0.1, T_SHRUG0 + 1.3))
 T_THERE = LS(6)
-T_PHONE_CHK0, T_PHONE_CHK1 = snap(LW(6, "phone")), snap(LE(7))
+T_PHONE_CHK0, T_PHONE_CHK1 = snap(LS(7)), snap(LE(7))
 T_INSERT = LS(7)
 T_GTURN0 = snap(LS(8) - 0.15)
 T_GTURN1 = snap(T_GTURN0 + 0.6)
@@ -172,7 +172,7 @@ def phone_frame(t):
     o = G_AT
     s = GRAN.scale
     one = ease(T_THUMB0 - 0.2, T_THUMB0 + 0.05, t)                 # the left hand alone once the thumb goes up
-    ins = ease(LS(7) - 0.5, LS(7) + 0.1, t) * (1 - ease(LE(7) + 0.1, LE(7) + 0.5, t))   # she tips it to the camera
+    ins = ease(LS(7) - 0.5, LS(7) + 0.1, t) * (1 - ease(T_GTURN0 + 0.05, T_GTURN0 + 0.45, t))   # she tips it to the camera
     loc = lerp(V(0.0, 2.28, 0.66), V(-0.36, 2.12, 0.56), one) + V(0.16, -0.04, 0.1) * ins
     c = o + (rot(A) @ loc) * s
     R = rot(A + pi + 0.35 * one + 0.95 * ins) @ tilt(-0.62 - 0.1 * ins)       # screen tipped towards her face
@@ -182,7 +182,7 @@ def phone_frame(t):
 def phone_grip(side):
     def f(t):
         c, R = phone_frame(t)
-        return c + R @ V(-0.23 * side, -0.05, -0.02)                 # her hands on the phone's long edges
+        return c + R @ V(-0.235 * side, -0.25, -0.02)                # her hands low on the long edges (screen text stays clear)
     return f
 
 
@@ -484,7 +484,8 @@ if _pp[2] < 0:
     _pp = -_pp
 JAW_EYE = V(M3[0], 0, M3[2]) + _mg * 5.6 + _pp * 1.7 + V(0, 4.35, 0)
 TWO_AIM = (V(M3[0], 0, M3[2]) + V(G_AT[0], 0, G_AT[2])) / 2 + V(0, 2.35, 0)
-TWO_EYE = TWO_AIM - _pp * 7.3 + V(0, 1.5, 0)            # from the kitchen side: Dad in the background between them
+HEAD_GT = V(G_AT[0], 2.62, G_AT[2]) + _mg * -0.08                # Grandma's head once she has turned to Max
+REV_EYE = V(M3[0], 0, M3[2]) - _mg * 2.5 + _pp * 1.05 + V(0, 3.15, 0)   # over Max's shoulder, towards Grandma
 PHONE0 = phone_frame(LS(7) + 0.4)[0]
 INS_D, INS_YAW, INS_PITCH = 1.5, -273.0, 32.0          # tuned: the line of sight clears her head + bun, the screen faces the lens
 _LAST = [-1e9]
@@ -511,7 +512,7 @@ cam.T(kt(T_W1S + 0.35), max_head, V(0, 0.5, 0), 6.8, 8, 13, 44)                 
 cam.T(kt(T_W1A - 0.2), max_head, V(0, 0.9, 0), 6.6, 14, 19, 46)                      # crane up: the house + roof over him
 cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 4.0, 22, 16, 44)                    # on his hand at the knob
 cam.E(kt(T_W2S + 0.25), (0.55, 3.6, 6.4), (0.9, 2.2, -0.5), 44)                      # door open: push through after him
-cam.E(kt(T_W2S + 1.05), (0.5, 3.65, 3.1), (1.4, 2.1, -2.8), 44)                      # through the doorway
+cam.E(kt(T_W2S + 1.05), (0.45, 4.05, 3.3), (1.4, 1.8, -2.8), 44)                     # through the doorway
 cam.E(kt(T_W2A + 0.2), (0.7, 3.75, 0.9), (2.6, 2.2, -4.4), 44)                       # inside: the living room + kitchen open up
 cam.K(kt(T_DADCAM, 0.9), V(D_AT[0], 2.95, D_AT[2]), 4.7, -84, 8, 40)                 # pan right onto Dad
 cam.K(kt(max(LE(5) - 0.05, T_SHRUG1 - 0.1), 0.9), V(D_AT[0], 2.85, D_AT[2]), 4.2, -78, 6, 40)
@@ -526,11 +527,20 @@ cam.hold(tp, max(tp + 0.5, LE(7) - 0.1))
 tp2 = kt(LE(7) - 0.05, 0.5)
 cam.E(tp2, orbit_eye(PHONE0, INS_D - 0.05, INS_YAW - 2, INS_PITCH), PHONE0, 32)
 tj = kt(T_JAW + 0.35, 0.5)
-cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36)                                  # whip back onto Max's face (jaw drop)
+cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36, unwrap_near=INS_YAW)             # whip back onto Max's face (jaw drop)
 tj2 = kt(LE(8) + 0.2, 0.6)
-cam.E(tj2, JAW_EYE + V(0.05, 0.05, -0.1), max_head(tj2) - V(0, 0.2, 0), 35)
-cam.E(kt(LW(9, "thumbs") + 0.1, 0.9), TWO_EYE, TWO_AIM, 44)                           # crane round: the two-shot, thumbs up
-cam.E(kt(END, 0.5), TWO_EYE + V(0.2, 0.08, 0.15), TWO_AIM, 43)
+cam.E(tj2, JAW_EYE + V(0.05, 0.05, -0.1), max_head(tj2) - V(0, 0.2, 0), 35, unwrap_near=INS_YAW)
+_ja = JAW_EYE - TWO_AIM
+_yj = float(np.degrees(np.arctan2(_ja[0], _ja[2])))
+_yj += 360 * round((INS_YAW - _yj) / 360)                           # the yaw winding the camera really has here
+_ys = float(np.degrees(np.arctan2(_pp[0], _pp[2])))
+_ys += 360 * round((_yj - _ys) / 360)
+_yr = _ys + (_ys - _yj)                                              # mirror of the jaw-drop side: behind Max
+t_arc = kt(LS(9) + 0.1, 0.7)
+cam.K(t_arc, TWO_AIM, 3.7, _ys, 16, 42)                             # arc round the pair on the open (hall) side ...
+t_rev = kt(LW(9, "thumbs") + 0.05, 0.6)
+cam.E(t_rev, REV_EYE, HEAD_GT - V(0, 0.35, 0), 38, unwrap_near=_yr)  # ... to behind Max: Grandma's thumbs up + smug face
+cam.E(kt(END, 0.6), REV_EYE + (HEAD_GT - REV_EYE) * 0.22, HEAD_GT - V(0, 0.3, 0), 36, unwrap_near=_yr)   # slow push in
 
 
 def movers(t):
@@ -549,7 +559,7 @@ _m = __import__("engine.core", fromlist=["Mesh"]).Mesh()
 world(_m)
 del _m
 CAMERA_REPORT = cam.check(solids=list(SOLIDS), clear=0.25, out=str(HERE / "camera.json"), movers=movers)
-shots = cam.shots(Shot, light="noon", shadow=((0.0, 0.0, 6.0), 26.0))
+shots = cam.shots(Shot, light="noon", shadow=((0.0, 0.0, 6.0), 26.0), rim=0.5)   # softer cream rim (TOI has none)
 
 # ------------------------------------------------------------------------------------------------ sounds at action frames
 SFX = []

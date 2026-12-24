@@ -119,8 +119,8 @@ def glove(m, hand, sh, d, B, spec, id):
     if np.linalg.norm(pn) < 1e-3:
         pn = unit(np.cross(fd, B[:, 0]))
     pn = unit(pn)
-    w = unit(np.cross(pn, fd))
-    ts = w * d                                  # the thumb's side of the palm
+    w = unit(np.cross(fd, pn))                  # (w, fd, pn) right-handed: a mirrored frame turns the ink shell inside out
+    ts = -w * d                                 # the thumb's side of the palm
     c = np.asarray(hand, float) + fd * 0.03 * s
     # cuff, palm
     ink_tube(m, c - a * 0.11 * s, c - a * 0.055 * s, 0.062 * s, 0.07 * s, GLOVE_K, w=0.014)
