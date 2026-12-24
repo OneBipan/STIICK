@@ -72,7 +72,7 @@ MAIL = toon.look(CharacterSpec("Mailman", "plain", skin="#c98d66", body="#3a5f9e
 P = sets.Palette()
 for name, hexv, pat in [
         ("siding", "#a9cbe6", "siding"), ("trim_white", "#f8f6f0", "trim"), ("shingles", "#59606e", "shingles"),
-        ("door_red", "#c33b33", "plain"), ("shutter", "#2d4a6e", "plain"), ("window_glass", "#8fbfe0", "plain"),
+        ("door_red", "#d4473c", "plain"), ("shutter", "#2d4a6e", "plain"), ("window_glass", "#8fbfe0", "plain"),
         ("window_in", "#e6f2fb", "screen"), ("grass", "#6cbc47", "grass"), ("concrete", "#d8d3ca", "concrete"),
         ("asphalt", "#5a5e65", "asphalt"), ("curb", "#cbc6bd", "plain"), ("ceiling", "#f6f3ec", "plain"),
         ("wall_kitchen", "#d9e8df", "plaster"), ("wall_living", "#ece5d6", "plaster"), ("backsplash", "#eef3f4", "tile"), ("counter", "#ece8e0", "plain"),
@@ -100,7 +100,7 @@ for name, hexv, pat in [
         ("lamp_shade", "#f6ead2", "plain"), ("book_r", "#c8423b", "plain"), ("book_b", "#3c6fb8", "plain"), ("book_g", "#4c9a5a", "plain"),
         ("book_y", "#e8b43a", "plain"), ("street_lamp", "#3b414c", "plain"), ("chimney_cap", "#59606e", "plain"),
         ("hair_photo", "#5a3420", "plain"), ("hair_photo2", "#e8c35a", "plain"), ("throw", "#e0a23c", "fabric"),
-        ("tv_sky", "#5fb8f5", "screen"), ("tv_hill", "#58c25a", "screen")]:
+        ("tv_sky", "#5fb8f5", "screen"), ("tv_hill", "#58c25a", "screen"), ("brass", "#e0b44a", "plain")]:
     P.color(name, hexv, pat)
 P.game_ui(bg50="#6b3df2", tx50="#ffffff", bg51="#ffc21a", tx51="#2b1a4a")
 LIB = sets.Library(HERE / "stiick_assets.npz", P)
@@ -213,6 +213,15 @@ def draw_door(m, t):
     for j in (0, 1):                                                 # raised panels
         m.box(HINGE + R @ V(DOOR_W / 2 - 0.05, 1.2 + j * 2.15, 0.075), V(DOOR_W - 0.7, 1.5, 0.04), K("door_red"), 0, R)
         m.box(HINGE + R @ V(DOOR_W / 2 - 0.05, 1.2 + j * 2.15, -0.075), V(DOOR_W - 0.7, 1.5, 0.04), K("door_red"), 0, R)
+    # look-5 door dressing: a wreath with a red bow, a brass kick plate and mail slot (the door fills the knob shot)
+    m.box(HINGE + R @ V(DOOR_W / 2 - 0.05, 0.35, 0.09), V(DOOR_W - 0.5, 0.45, 0.02), K("brass"), 0, R)
+    m.box(HINGE + R @ V(DOOR_W / 2 - 0.05, 2.55, 0.09), V(0.8, 0.14, 0.02), K("brass"), 0, R)
+    wc = HINGE + R @ V(DOOR_W / 2 - 0.05, 3.55, 0.16)
+    toon.ring(m, wc, R @ V(0, 0, 1), 0.42, 0.13, K("leaves_dark"))
+    for j in range(10):
+        a_ = j * 2 * pi / 10
+        m.ball(wc + R @ V(0.42 * cos(a_), 0.42 * sin(a_), 0.08), 0.07, K(("apple", "leaves", "bloom_white")[j % 3]))
+    m.ball(wc + R @ V(0, -0.42, 0.14), V(0.17, 0.11, 0.06), K("hoop_red"))
     m.ball(knob(t), 0.075, 48)
     m.ball(HINGE + R @ V(DOOR_W - 0.42, 1.92, -0.15), 0.075, 48)
     act.event(m, "door_edge", HINGE + R @ V(DOOR_W - 0.2, 2.4, 0.0))
@@ -772,7 +781,7 @@ t2 = kt(LE(2) - 0.1)
 cam.K(t2, max_head(t2) - V(0, 0.4, 0), 5.6, -12, 5, 40)                              # slow orbit while he thinks
 cam.T(kt(T_W1S + 0.35), max_head, V(0, 0.5, 0), 6.8, 8, 13, 44)                      # behind him as he walks to the house
 cam.T(kt(T_W1A - 0.2), max_head, V(0, 0.9, 0), 6.6, 14, 19, 46)                      # crane up: the house + roof over him
-cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 5.5, 22, 18, 44)                    # wider: Max, his hand at the knob, the porch
+cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 6.0, 22, 26, 44)                    # wider: Max, his hand at the knob, the porch
 cam.E(kt(T_W2S + 0.25), (0.55, 3.6, 6.4), (0.9, 2.2, -0.5), 44)                      # door open: push through after him
 cam.E(kt(T_W2S + 1.05), (0.45, 4.05, 3.3), (1.4, 1.8, -2.8), 44)                     # through the doorway
 cam.E(kt(T_W2A - 0.15), (0.7, 3.75, 0.9), CAM_A1, 44)                                 # inside: Max arriving, the room opens up
@@ -814,7 +823,7 @@ t_rev = kt(max(tj2 + 3.05, LW(9, "thumbs") + 0.3), 0.5)
 MAX_AIM = V(M3[0], 2.45, M3[2])                                    # Max (hands up) stays framed while the arc starts
 cam.K(t_a1, MAX_AIM, 3.0, _yj + (_ys - _yj) * 0.7, 15, 40, ease="linear")
 REV_AIM = HEAD_GT - V(0, 0.35, 0)
-cam.K(t_a2, lerp(MAX_AIM, REV_AIM, 0.7), 3.2, _ys + (_yo - _ys) * 0.45, 14, 39, ease="linear")
+cam.K(t_a2, lerp(MAX_AIM, REV_AIM, 0.92), 3.2, _ys + (_yo - _ys) * 0.45, 14, 39, ease="linear")
 cam.K(t_rev, REV_AIM, 4.4, _yo, 16, 38)                              # Grandma's thumbs up past Max's shoulder
 cam.K(kt(END, 0.6), REV_AIM, 4.0, _yo - 1.5 * _sg, 15, 36)          # slow push in
 
