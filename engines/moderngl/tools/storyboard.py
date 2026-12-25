@@ -150,12 +150,18 @@ def _cli():
     rep = dict(camera=cam, beats=[{k: v for k, v in x.items() if k in ("i", "title", "t0", "t1", "emotion", "gesture", "sound", "camera")} for x in bt],
                windows=[dict(name=s.name, start=s.start) for s in scene.shots], joins=joins, errors=errs, warnings=warn, passed=not errs)
     cr = getattr(scene, "stiick_camera_report", None)
+    if cam == "one_take" and (not cr or "empty_frames_longest_s" not in cr or cr.get("max_empty_s") is None):
+        # house rule 2026-12-25: every one-take scene runs the per-frame subject check (onetake.check(subjects=,
+        # max_empty=0.25)); a scene that skips it fails here instead of shipping a pan over an empty wall
+        errs.append("one_take: the camera report has no per-frame subject check (call cam.check(..., subjects=..., max_empty=0.25))")
     if cr:
         rep["camera_check"] = cr
         if not cr.get("passed", True):
             errs.append("camera check failed: " + json.dumps({"solids_hit": cr["solids_hit"][:4], "movers_hit": cr.get("movers_hit", [])[:6],
                                                                "lens": [x for x in cr["lens_changes"] if not x["passed"]],
-                                                               "too_fast": cr.get("too_fast", []), "max_yaw": cr.get("max_yaw_rate_deg_s")})[:900])
+                                                               "too_fast": cr.get("too_fast", []), "max_yaw": cr.get("max_yaw_rate_deg_s"),
+                                                               "empty_stretches": cr.get("empty_stretches", [])[:4],
+                                                               "max_empty_s": cr.get("max_empty_s")})[:1200])
             rep["passed"] = False
     Path(out).write_text(json.dumps(rep, indent=1))
     for w in warn:

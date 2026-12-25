@@ -178,11 +178,85 @@ class OneTake:
             out.append(Shot(f"w{j + 1}", t0, keys, **kw))
         return out
 
+    # ---- subject check (house rule 2026-12-25) ----
+    @staticmethod
+    def _blocked(e, p, boxes, pad=0.05):
+        """True when the segment eye -> point passes through one of the axis-aligned boxes (slab test); a box that holds
+        the point itself (a head inside a furniture box) does not block it"""
+        d = p - e
+        for c, h in boxes:
+            if np.all(np.abs(p - c) <= h + pad) or np.all(np.abs(e - c) <= h):
+                continue
+            with np.errstate(divide="ignore", invalid="ignore"):
+                t0 = (c - h - e) / d
+                t1 = (c + h - e) / d
+            lo = np.where(np.abs(d) < 1e-9, np.where(np.abs(e - c) <= h, -np.inf, np.inf), np.minimum(t0, t1))
+            hi = np.where(np.abs(d) < 1e-9, np.where(np.abs(e - c) <= h, np.inf, -np.inf), np.maximum(t0, t1))
+            tn, tf = float(np.max(lo)), float(np.min(hi))
+            if tn <= tf and tf > 0.02 and tn < 0.98:
+                return True
+        return False
+
+    def framed(self, t, subjects, occluders=(), max_dist=None, edge=(0.9, 0.95)):
+        """names of the subjects the lens frames at time t (in front, inside the frame by `edge` ndc, not hidden)"""
+        e, a_, fv, _ = self.at(t)
+        fw = a_ - e
+        fw = fw / max(1e-9, np.linalg.norm(fw))
+        rt = np.cross(fw, [0.0, 1.0, 0.0])
+        rt = rt / max(1e-9, np.linalg.norm(rt))
+        up_ = np.cross(rt, fw)
+        ty = np.tan(np.radians(fv) / 2)
+        tx = ty * 9 / 16
+        boxes = [(np.asarray(c, float), np.asarray(s, float) / 2) for c, s in occluders]
+        out = []
+        for name, pt in subjects(t):
+            pt = np.asarray(pt, float)
+            d = pt - e
+            z = float(d @ fw)
+            if z <= 0.3 or (max_dist is not None and z > max_dist):
+                continue
+            if abs(float(d @ rt) / z / tx) > edge[0] or abs(float(d @ up_) / z / ty) > edge[1]:
+                continue
+            if boxes and self._blocked(e, pt, boxes):
+                continue
+            out.append(name)
+        return out
+
+    def subject_check(self, subjects, max_empty=None, exempt=(), occluders=(), max_dist=None):
+        N = int(round(self.length * FPS))
+        gaps, cur, start, per = [], 0, None, []
+        for f in range(N):
+            t = f / FPS
+            seen = ["(exempt)"] if any(x0 <= t <= x1 for x0, x1 in exempt) else self.framed(t, subjects, occluders, max_dist)
+            per.append(sorted(set(n.split(" ")[0] for n in seen)))
+            if not seen:
+                start = t if cur == 0 else start
+                cur += 1
+            elif cur:
+                gaps.append((start, cur / FPS))
+                cur = 0
+        if cur:
+            gaps.append((start, cur / FPS))
+        gaps.sort(key=lambda g: -g[1])
+        rep = dict(empty_frames_longest_s=round(gaps[0][1], 3) if gaps else 0.0,
+                   empty_stretches=[dict(t=round(a, 2), s=round(b, 2)) for a, b in gaps[:8]],
+                   subjects_every_frame=True, max_empty_s=None if max_empty is None else float(max_empty),
+                   framed=[dict(t=round(f / FPS, 2), who=per[f]) for f in range(0, N, 5)],
+                   subjects_passed=max_empty is None or not gaps or gaps[0][1] <= max_empty)
+        return rep
+
     # ---- checks ----
-    def check(self, solids=(), clear=0.25, out=None, movers=None, max_yaw_rate=None):
+    def check(self, solids=(), clear=0.25, out=None, movers=None, max_yaw_rate=None, subjects=None, max_empty=None,
+              exempt=(), occluders=None, max_dist=None):
         """solids: [(center xyz, size xyz)] axis-aligned boxes the eye must stay out of (by `clear`); movers(t) ->
         [(name, centre, radius)] moving bodies (actors' heads / bodies) the eye must also stay clear of; max_yaw_rate (deg/s):
-        the view may never turn faster (house rule 2026-12-24: 70; whips over empty walls read as a glitch)"""
+        the view may never turn faster (house rule 2026-12-24: 70; whips over empty walls read as a glitch);
+        subjects(t) -> [(name, point)] (characters' heads / chests, a story prop) and max_empty (s): no stretch of the film
+        longer than max_empty may frame none of them (|ndc| <= 0.9, in front of the lens, closer than max_dist, line of
+        sight not blocked by an `occluders` box (default: `solids`)), sampled EVERY frame; `exempt` = [(t0, t1)]
+        (house rule 2026-12-25: max_empty 0.25 s; the 1.5 s still grid missed 0.5-0.8 s pans over empty walls)"""
+        if occluders is None:
+            occluders = solids
         P = self.path()
         N = int(round(self.length * FPS))
         idx = np.arange(N) - P["f0"]
@@ -218,6 +292,9 @@ class OneTake:
                    samples=[dict(t=round(f / FPS, 2), eye=[round(float(x), 2) for x in eye[f]], aim=[round(float(x), 2) for x in P["aim"][idx][f]],
                                  fov=round(float(fov[f]), 1)) for f in range(0, N, 15)],
                    passed=not bad and not near and all(x["passed"] for x in lens))
+        if subjects is not None:
+            rep.update(self.subject_check(subjects, max_empty, exempt, occluders=occluders, max_dist=max_dist))
+            rep["passed"] = rep["passed"] and rep["subjects_passed"]
         ymax = float(np.degrees(yr.max())) if len(yr) else 0.0
         rep["max_yaw_rate_deg_s"] = round(ymax, 1)
         rep["max_yaw_rate_t"] = round(float(np.argmax(yr)) / FPS, 3) if len(yr) else 0.0

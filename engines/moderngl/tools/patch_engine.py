@@ -27,7 +27,7 @@ import shutil
 import sys
 from pathlib import Path
 
-PATCH_VERSION = "stiick-look-5"
+PATCH_VERSION = "stiick-look-6"
 # files patched by look-3 / look-4: a cached engine with an older marker has pristine copies of exactly these; a file
 # added to PATCHES later is still untouched in that cache, so its pristine copy is taken from it (guard, 2026-12-24)
 OLD_PATCHED = {"engine/characters/presets.py", "engine/characters/__init__.py", "engine/core.py",
@@ -163,9 +163,9 @@ PATCHES = [
          "vec3 beanClothes(float who){\n    vec3 base=palette[slot+2],trim=palette[slot+3];\n"
          "    if(who==16.&&fem&&k==5){\n"
          "        vec3 dress=palette[slot+5];\n"
-         "        if(Q.y<-.2)return dress*(.93+.07*step(.5,fract(atan(Q.x,Q.z)*4.)));\n"
-         "        vec3 c=base*(.96+.05*sin(Q.y*90.));\n"
-         "        if(Q.y<.11)c=base*(.82+.1*step(.5,fract(atan(Q.x,Q.z)*12.)));\n"
+         "        if(Q.y<-.2)return dress*(.95+.05*cos(atan(Q.x,Q.z)*7.));\n"
+         "        vec3 c=base;\n"   # v3: a plain knit cardigan (the rib stripes read as a striped top)
+         "        if(Q.y<.11)c=base*.88;\n"
          "        if(Q.z>0.){\n"
          "            float ow=.06+.13*smoothstep(.5,1.02,Q.y);\n"
          "            float ax=abs(Q.x);\n"
@@ -207,6 +207,11 @@ PATCHES = [
         # look-5: the cream side "strip" rim reads as a painted stripe on toon bodies / skirts (TOI has none): mostly off
         ("        col=mix(col,strip,rimGain*line*intensity*(k==4?.91:k==8?.63:.87));\n",
          "        col=mix(col,strip,rimGain*line*intensity*(k==4?.91:k==8?.63:.87)*(1.-.8*toon));\n", 1),
+        # v3: the engine's knit "stitch" texture on clothes / hair is off under toon (it made Grandma's white hair read
+        # as a knitted cap and her cardigan as stripes); a very soft low-frequency fabric variation instead
+        ("                col*=1.+.037*stitch*(1.-smoothstep(3.,10.,dist));\n",
+         "                col*=1.+.037*stitch*(1.-smoothstep(3.,10.,dist))*(1.-toon);\n"
+         "                col*=1.+toon*.05*(texture(field,Q.xy*.9+Q.zx*.6).r-.5);\n", 1),
         # look-5: much less aerial haze under toon (crisp lived-in sets, TOI)
         ("    float fog=1.-exp(-mix(.0068,.00153,wide)*max(0.,dist-6.));\n",
          "    float fog=1.-exp(-mix(.0068,.00153,wide)*(1.-.75*toon)*max(0.,dist-6.));\n", 1),
@@ -217,7 +222,7 @@ PATCHES = [
          "vec3 envLight(float nl,float sh){\n"
          "    float amb=mix(.22,.40,toon);\n"
          "    return mix(mix(vec3(.378,.339,.529),vec3(.50,.50,.62),toon),mix(vec3(1.17,1.059,.929),vec3(1.12,1.10,1.06),toon),\n"
-         "               (amb+(1.-amb)*smoothstep(-.15,.62,nl))*sh);\n"
+         "               amb*mix(sh,1.,toon)+(1.-amb)*smoothstep(-.15,.62,nl)*mix(sh,.38+.62*sh,toon));\n"
          "}\n#scene", 1),
     ]),
     # ---------------------------------------------------------------- look-5: crisp, bright, saturated finish under toon

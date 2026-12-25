@@ -31,6 +31,7 @@ GLOVE_K = 13          # patched model.frag: near-white glove with the toon ramp
 INK = 3               # the engine's ink outline shell kind (back faces only)
 HAND = 1.3            # glove size factor (TOI hands are about a third of the head)
 TOON = [0.8]
+BALL_RES = [1.0]      # tessellation factor for ink balls / tubes (glove() raises it: round fingers in close-ups)
 LOOKS = {}
 
 # --------------------------------------------------------------------------------------------- outline helpers
@@ -42,6 +43,7 @@ def _shell(m, p, n, w):
 
 
 def ink_ball(m, pos, size, k, R=None, c=0, w=0.016, nn=12, mm=9):
+    nn, mm = int(nn * BALL_RES[0]), int(mm * BALL_RES[0])
     q = roundmesh(nn, mm)
     R = np.eye(3) if R is None else R
     size = np.asarray(size, float) * np.ones(3)
@@ -52,6 +54,7 @@ def ink_ball(m, pos, size, k, R=None, c=0, w=0.016, nn=12, mm=9):
 
 
 def ink_tube(m, a, b, r0, r1, k, c=0, w=0.014, seg=10):
+    seg = int(seg * BALL_RES[0])
     a, b = np.asarray(a, float), np.asarray(b, float)
     ax = b - a
     L = float(np.linalg.norm(ax))
@@ -122,8 +125,11 @@ def glove(m, hand, sh, d, B, spec, id):
     w = unit(np.cross(fd, pn))                  # (w, fd, pn) right-handed: a mirrored frame turns the ink shell inside out
     ts = -w * d                                 # the thumb's side of the palm
     c = np.asarray(hand, float) + fd * 0.03 * s
+    BALL_RES[0] = 2.0                            # v3: smooth, round cartoon glove (the phone insert showed faceted fingers)
     # cuff, palm
     ink_tube(m, c - a * 0.11 * s, c - a * 0.055 * s, 0.062 * s, 0.07 * s, GLOVE_K, w=0.014)
+    cx = unit(np.cross(a, [0.0, 1.0, 0.0])) if abs(a[1]) < 0.95 else np.array([1.0, 0.0, 0.0])
+    ink_ball(m, c - a * 0.11 * s, (0.064 * s, 0.064 * s, 0.022 * s), GLOVE_K, np.column_stack((cx, np.cross(a, cx), a)), w=0.0)   # closed cuff end
     R = np.column_stack((w, fd, pn))
     ink_ball(m, c, (0.085 * s, 0.078 * s, 0.05 * s), GLOVE_K, R, w=0.016)
     # three fingers (index on the thumb side)
@@ -157,6 +163,7 @@ def glove(m, hand, sh, d, B, spec, id):
     tt = tb + td * L * s
     ink_tube(m, tb, tt, 0.034 * s, 0.03 * s, GLOVE_K)
     ink_ball(m, tt, 0.03 * s, GLOVE_K, w=0.012, nn=9, mm=7)
+    BALL_RES[0] = 1.0
 
 
 # --------------------------------------------------------------------------------------------- design extras
@@ -188,9 +195,11 @@ def extras(m, t, spec, o, yaw, head, H, lean=0.0, bank=0.0, bob=0.0, expression=
         return head + (H @ V(x, y, z)) * s
 
     hip = o + (A @ V(0, 1.36 + bob, 0)) * s
-    if f.get("bun"):
+    if f.get("bun") and not f.get("granny"):
         ink_ball(m, hp(0.0, 0.5, -0.12), V(0.2, 0.17, 0.19) * s, 17, H, c=slot, w=0.02)
         ink_tube(m, hp(0.0, 0.4, -0.1), hp(0.0, 0.47, -0.12), 0.11 * s, 0.13 * s, 17, c=slot, w=0.0)
+    if f.get("granny"):
+        granny_hair(m, hp, H, s, slot, int(f["granny"]))
     if f.get("glasses"):
         fz = H @ V(0, 0, 1)
         for d in (-1, 1):
@@ -230,6 +239,52 @@ def extras(m, t, spec, o, yaw, head, H, lean=0.0, bank=0.0, bob=0.0, expression=
         ink_ball(m, hp(0.0, 0.2, 0.0), V(0.53, 0.42, 0.53) * s, 35, H, w=0.02)
         m.v[-2][:, 1] = np.maximum(m.v[-2][:, 1], (hp(0, 0.2, 0))[1])   # flat bottom: only the dome shows
         ink_ball(m, hp(0.0, 0.25, 0.52), V(0.36, 0.035, 0.26) * s, 35, H, w=0.016)
+
+
+def granny_hair(m, hp, H, s, slot, strand_k):
+    """v3 (2026-12-25): unmistakable old-lady hair on top of the engine's swept hairline (which alone read as a white
+    cap): a soft wavy fringe, puffy set curls over the temples / ears and round the nape (they break the head's smooth
+    silhouette), a big bun with a wrapped coil and a hairpin, and darker strand lines combed back from the hairline to
+    the bun. strand_k = a scene palette kind (a darker grey) for the strand lines / coil."""
+    BALL_RES[0] = 1.6
+    # bun: a big round bun set a little back on the crown, a coil wrapped round its base, a hairpin through it
+    bun = hp(0.0, 0.6, -0.16)
+    ink_ball(m, bun, V(0.25, 0.21, 0.24) * s, 17, H, c=slot, w=0.02)
+    ink_ball(m, hp(0.0, 0.47, -0.13), V(0.2, 0.09, 0.2) * s, 17, H, c=slot, w=0.0)
+    for j in range(3):                                   # the coil: three tilted rings round the bun
+        a0 = j * 2.1
+        nrm = H @ unit(V(0.25 * cos(a0), 1.0, 0.25 * sin(a0)))
+        ring(m, hp(0.0, 0.56 + 0.05 * j, -0.16), nrm, (0.235 - 0.04 * j) * s, 0.012 * s, strand_k, seg=40)
+    ink_tube(m, hp(-0.3, 0.71, -0.06), hp(0.3, 0.6, -0.27), 0.012 * s, 0.012 * s, 45, w=0.0)       # hairpin
+    # set curls: temples / over the ears / round the back (radius ~0.12, centres just outside the head surface)
+    curls = []
+    for side in (-1, 1):
+        for (y, z) in ((0.3, 0.26), (0.16, 0.3), (0.02, 0.25), (0.2, 0.05), (0.04, 0.06)):
+            curls.append((side * 0.47, y, z, 0.13))
+    for (x, y, z) in ((-0.35, 0.12, -0.33), (0.35, 0.12, -0.33), (-0.15, 0.02, -0.46), (0.15, 0.02, -0.46), (0.0, 0.18, -0.44),
+                      (-0.28, 0.3, -0.36), (0.28, 0.3, -0.36), (0.0, 0.34, -0.42)):
+        curls.append((x, y, z, 0.135))
+    for (x, y, z, r) in curls:
+        ink_ball(m, hp(x, y, z), V(r, r * 0.92, r) * s, 17, H, c=slot, w=0.016)
+    # fringe: soft waves along the front hairline, above the brows (head-local y 0.31 = the engine hairline)
+    for j, x in enumerate((-0.27, -0.14, 0.0, 0.14, 0.27)):
+        y = 0.43 - 0.05 * abs(x) / 0.27                  # bottom edge >= 0.36: clear of the brows (face layer y ~0.30-0.35)
+        z = (0.53 ** 2 - x * x - y * y) ** 0.5 + 0.005
+        ink_ball(m, hp(x, y, z - 0.03), V(0.105, 0.068, 0.065) * s, 17, H, c=slot, w=0.012)
+    # strand lines combed back over the crown to the bun (thin darker grey arcs)
+    for x0 in (-0.26, -0.13, 0.0, 0.13, 0.26):
+        pts = []
+        for u in np.linspace(0.0, 1.0, 7):
+            th = 0.5 + 1.0 * u                          # from the front hairline up over the crown
+            x = x0 * (1 - 0.65 * u)
+            y = 0.555 * sin(th) * 0.98
+            z = 0.555 * cos(th) - 0.02 * u
+            r = (x * x + y * y + z * z) ** 0.5
+            k = 0.552 / max(r, 1e-6)
+            pts.append(hp(x * k, y * k, z * k))
+        for p0, p1 in zip(pts, pts[1:]):
+            ink_tube(m, p0, p1, 0.011 * s, 0.011 * s, strand_k, w=0.0, seg=6)
+    BALL_RES[0] = 1.0
 
 
 # --------------------------------------------------------------------------------------------- faces

@@ -25,8 +25,10 @@ enforces the verdict for projects with `"quality_gate": true` (house default for
 | contrast | luma standard deviation | < 0.16 |
 | haze | background dark channel > 0.55 AND background saturation < 0.22 | both |
 | camera | one-take view yaw rate (camera.json, every frame, not only stills) | > 70 deg/s, or any solid / mover / lens failure |
+| empty frames | per-frame subject check (camera.json `empty_stretches`): a story character's head / chest or a key prop (phone, the opening door) inside the frame (ndc 0.9 / 0.95), in front of the lens, line of sight not blocked by a wall / furniture box | any stretch > 0.25 s with none (added 2026-12-25: the 1.5 s still grid missed 0.3-0.4 s pans over empty walls) |
 
-The one-take camera check (`onetake.check(max_yaw_rate=70)`) also fails the plan job of a produce run (storyboard check).
+The one-take camera check (`onetake.check(max_yaw_rate=70, subjects=..., max_empty=0.25)`) also fails the plan job of a
+produce run (storyboard check); a one-take scene whose camera report has no subject check fails there too.
 
 ## 2. Manual, still by still (before reporting anything)
 

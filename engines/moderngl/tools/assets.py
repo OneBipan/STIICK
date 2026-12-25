@@ -102,6 +102,33 @@ def parse_obj(text):
     return T, N, names
 
 
+def smooth_normals(T, crease_deg=38.0):
+    """v3: per-corner normals averaged over the faces that share the corner's position and bend less than `crease_deg`
+    from it (area weighted): rounded cushions, lamp shades, bevelled edges shade smoothly while box corners stay crisp"""
+    F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]).astype(np.float64)
+    A = np.linalg.norm(F, axis=1)
+    Fn = F / np.maximum(A[:, None], 1e-12)
+    P = T.reshape(-1, 3).astype(np.float64)
+    key = np.round(P / 1e-4).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    tri_of = np.repeat(np.arange(len(T)), 3)
+    order = np.argsort(inv, kind="stable")
+    bounds = np.flatnonzero(np.diff(inv[order])) + 1
+    out = np.repeat(Fn[:, None, :], 3, axis=1).reshape(-1, 3)
+    cth = np.cos(np.radians(crease_deg))
+    for grp in np.split(order, bounds):
+        if len(grp) < 2:
+            continue
+        fn = Fn[tri_of[grp]]
+        w = (A[tri_of[grp]])[:, None] * fn
+        close = (fn @ fn.T) > cth
+        acc = close.astype(np.float64) @ w
+        nrm = np.linalg.norm(acc, axis=1, keepdims=True)
+        out[grp] = np.where(nrm > 1e-12, acc / np.maximum(nrm, 1e-12), fn)
+    return out.reshape(-1, 3, 3).astype(np.float32)
+
+
 def build(project_json, out):
     P = json.load(open(project_json, encoding="utf-8"))
     want = P.get("assets") or {}
@@ -118,6 +145,11 @@ def build(project_json, out):
             if objp not in zn:
                 raise SystemExit(f"assets: {pack} has no {objp}")
             tri, nrm, mn = parse_obj(z.read(objp).decode("utf-8", "replace"))
+            if packs[pack].get("smooth", True):
+                sm = smooth_normals(tri)
+                ok = np.linalg.norm(sm, axis=-1, keepdims=True) > 0.5          # degenerate triangles keep the file's
+                sm = np.where(np.sum(sm * nrm, axis=-1, keepdims=True) < 0, -sm, sm)   # a flipped winding follows the file
+                nrm = np.where(ok, sm, nrm).astype(np.float32)
             kd = parse_mtl(z.read(mtlp).decode("utf-8", "replace")) if mtlp in zn else {}
             for n in set(mn):
                 mats.setdefault(f"{pack}:{n}", kd.get(n, [0.8, 0.8, 0.8]))

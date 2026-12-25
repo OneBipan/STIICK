@@ -19,7 +19,7 @@ import numpy as np
 
 from engine.camera import Shot
 from engine.characters.presets import CharacterSpec
-from engine.core import V, ease, lerp, rot, tilt, unit, up
+from engine.core import V, ease, lerp, roll, rot, tilt, unit, up
 from engine.scene import Scene
 
 HERE = Path(__file__).resolve().parent
@@ -54,7 +54,7 @@ END = round((float(WORDS[-1]["e"]) + 1.4) * 30) / 30
 MAX = toon.look(CharacterSpec("Max", "curl", skin="#ffe0c6", body="#2f6fe0", clothes="#ffffff", hair="#5a3420", hat="#2f6fe0",
                               cheek="#ff9a92", eyes="#3b2b72", mouth="#2a1426", ratio=1.08, band=(1.04, 1.12), expression="smile",
                               scale=0.84), hood=True, hair=True)
-GRAN = toon.look(CharacterSpec("Grandma", "plain", skin="#f7dfcc", body="#c4587e", clothes="#fbf4e4", hair="#e4e2ea", hat="#5b7cc4",
+GRAN = toon.look(CharacterSpec("Grandma", "plain", skin="#f7dfcc", body="#c4587e", clothes="#fbf4e4", hair="#d3d2dc", hat="#5b7cc4",
                                cheek="#f39cab", eyes="#3b2b72", mouth="#c8436c", ratio=1.06, band=(1.02, 1.10), expression="smile",
                                female=True, scale=0.93), hair=True, bun=True, glasses=True, earrings=True, skirt=True, necklace=True,
                  cardigan=True)     # American grandma: rose cardigan over a cream blouse, periwinkle dress, pearls (no sash)
@@ -85,7 +85,9 @@ for name, hexv, pat in [
         # look-5 set dressing (lived-in, TOI): wallpaper, beadboard, curtains, brick, flag, art, clutter
         ("paper_living", "#cfe2f2", "wallpaper"), ("paper_kitchen", "#f6e7b4", "wallpaper"), ("beadboard", "#fbfaf4", "beadboard"),
         ("curtain_gold", "#e8a23a", "fabric"), ("curtain_red", "#d9524a", "fabric"), ("curtain_blue", "#4d86c9", "fabric"),
-        ("rod", "#4a3a33", "plain"), ("brick", "#b4533f", "brick"), ("flag_stripes", "#d22f35", "stripes"), ("flag_blue", "#22377a", "plain"),
+        ("rod", "#4a3a33", "plain"), ("vine", "#8a6446", "plain"), ("vine_light", "#a98060", "plain"), ("leaves_soft", "#8fcf6e", "plain"),
+        ("bloom_lav", "#b9a0e6", "plain"), ("hair_strand", "#9c9aab", "plain"), ("sofa_red", "#c9473d", "weave"), ("cabinet_teal", "#3f9c97", "painted"), ("rug_blue", "#4f8fd6", "weave"),
+        ("rug_navy", "#2d4a6e", "weave"), ("rug_red", "#d9524a", "weave"), ("pillow_gold", "#e8a23a", "weave"), ("brick", "#b4533f", "brick"), ("flag_stripes", "#d22f35", "stripes"), ("flag_blue", "#22377a", "plain"),
         ("sky_paint", "#7cc4f2", "plain"), ("hill_paint", "#5fb556", "plain"), ("hill_paint2", "#2f8a52", "plain"), ("sun_paint", "#ffd23e", "plain"),
         ("sea_paint", "#2f78c8", "plain"), ("photo_skin", "#f2c9a4", "plain"), ("photo_bg", "#f4d9a8", "plain"), ("photo_bg2", "#bfe0f0", "plain"),
         ("frame_gold", "#d6a542", "plain"), ("frame_white", "#f7f4ec", "plain"), ("paper", "#fffdf6", "plain"), ("cal_red", "#e04848", "plain"),
@@ -105,6 +107,7 @@ for name, hexv, pat in [
 P.game_ui(bg50="#6b3df2", tx50="#ffffff", bg51="#ffc21a", tx51="#2b1a4a")
 LIB = sets.Library(HERE / "stiick_assets.npz", P)
 K = P.K
+toon.LOOKS["Grandma"]["granny"] = K("hair_strand")     # v3: old-lady hair (curls, bun coil, strands)
 FUR = 0.4             # Kenney furniture: 1 unit = 0.2 m; the world: 1 unit = 0.5 m
 NAT = 7.0             # Kenney nature kit: 1 unit = 1 tile
 
@@ -114,16 +117,17 @@ WALL_H, RIDGE = 6.4, 11.0
 WT = 0.3                                        # wall thickness (front wall z 1.7 .. 2.0)
 DOOR_W, DOOR_H = 2.9, 4.6
 HINGE = V(-DOOR_W / 2 + 0.05, 0, HZ1 - 0.15)
-INDOOR = ((HX0 + WT - 0.02, -1.0, HZ0 + WT - 0.02), (HX1 - WT + 0.02, WALL_H + 0.01, HZ1 + 2.0))
+INDOOR = ((HX0 + WT - 0.02, -1.0, HZ0 + WT - 0.02), (HX1 - WT + 0.02, WALL_H + 0.01, HZ1 + 0.45))
 # look-5: the box with no static sun shadow also covers the porch / front bed band (z up to 4): the porch canopy and
 # eaves put the door and Max in deep shade at the knob (gate: luma 0.34); characters still cast their own shadows there
 M0 = V(0.0, 0, 10.5)          # Max on the lawn
 M1 = V(0.8, 0, 2.75)          # at the front door
-M3 = V(2.0, 0, -3.6)          # inside, facing Grandma
-D_AT = V(4.7, 0, -0.9)        # Dad (look-5: nearer Max's line, so the pan to him is short and he is in the jaw-drop background)
-G_AT = V(3.8, 0, -5.35)       # Grandma at the island (faces -z, her back to the hall)
+M3 = V(3.3, 0, -4.6)          # inside, across the island from Grandma
+D_AT = V(5.2, 0, -4.55)       # Dad (v3: at the kitchen entry right of Max's stop, Grandma just past him: Max, Dad and
+                              # Grandma share one frame, so no camera move ever leaves all three)
+G_AT = V(4.4, 0, -7.55)       # v3: Grandma BEHIND the island, facing the hall (Max) over her phone
 N_AT = V(-2.6, 0, 13.2)       # the neighbour chatting over the lawn
-MAIL_AT = V(4.4, 0, 18.2)     # the mail carrier on the lawn by the mailbox (fully in the opening frame)
+MAIL_AT = V(3.3, 0, 17.6)     # the mail carrier on the lawn by the path (v3: well inside the opening frame, v2 touched its edge)
 ISL = V(4.4, 0, -6.45)        # island centre (2 Kenney bars)
 
 # ------------------------------------------------------------------------------------------------ timeline (words)
@@ -136,7 +140,7 @@ T_W1A = snap(max(T_W1S + 2.1, LE(3) - 0.2))
 T_KNOB0 = snap(T_W1A + 0.12)
 T_KNOB1 = snap(T_KNOB0 + 0.27)
 T_W2S = snap(max(T_W1A + 1.5, LW(4, "sneaks") - 0.1))
-T_W2A = snap(T_W2S + 1.8)
+T_W2A = snap(T_W2S + 2.15)     # v3: a longer walk (to the island), same pace
 T_DOOR0, T_DOOR1 = T_KNOB0 + 0.1, T_KNOB0 + 1.0
 T_DADCAM = max(LS(5) + 0.15, T_W2A + 1.1)                     # the camera arrives on Dad
 T_SHRUG0 = snap(max(LW(5, "shrugs") - 0.1, T_DADCAM - 0.25))
@@ -151,8 +155,8 @@ T_THUMB0, T_THUMB1 = snap(LW(9, "thumbs") - 0.15), snap(END - 0.2)
 T_HANDS0, T_HANDS1 = snap(LS(8) + 0.05), snap(LE(8) + 0.5)
 
 # ------------------------------------------------------------------------------------------------ actors
-GRAN_YAW0 = pi
-GRAN_YAW1 = atan2(M3[0] - G_AT[0], M3[2] - G_AT[2]) + 2 * pi   # turned towards Max (via her right side)
+GRAN_YAW1 = atan2(M3[0] - G_AT[0], M3[2] - G_AT[2])              # v3: square on to Max once she looks up
+GRAN_YAW0 = GRAN_YAW1 + 0.3                                       # a little turned away over her phone
 MAX_YAW_END = atan2(G_AT[0] - M3[0], G_AT[2] - M3[2])
 
 MAX_STAND0 = act.Stand("max-stand0", MAX, M0, 0.0, who="Max")
@@ -188,6 +192,9 @@ def knob(t):
     return HINGE + door_R(t) @ V(DOOR_W - 0.42, 1.92, 0.15)
 
 
+INS_TIP = 0.45          # v3: the screen tips a little towards the over-the-shoulder lens
+
+
 def phone_frame(t):
     """phone centre + its axes (x across the screen, y up the screen, z = screen normal) held by Grandma"""
     A = GRANS.body_yaw(t)
@@ -195,9 +202,9 @@ def phone_frame(t):
     s = GRAN.scale
     one = ease(T_THUMB0 - 0.2, T_THUMB0 + 0.05, t)                 # the left hand alone once the thumb goes up
     ins = ease(LS(7) - 0.5, LS(7) + 0.1, t) * (1 - ease(T_GTURN0 + 0.05, T_GTURN0 + 0.45, t))   # she tips it to the camera
-    loc = lerp(V(0.0, 2.28, 0.66), V(-0.36, 2.12, 0.56), one) + V(0.16, -0.04, 0.1) * ins
+    loc = lerp(V(0.0, 2.28, 0.66), V(-0.36, 2.12, 0.56), one) + V(0.0, -0.02, 0.06) * ins
     c = o + (rot(A) @ loc) * s
-    R = rot(A + pi + 0.35 * one + 0.95 * ins) @ tilt(-0.62 - 0.1 * ins)       # screen tipped towards her face
+    R = rot(A + pi + 0.35 * one + INS_TIP * ins) @ tilt(-0.62 - 0.12 * ins)       # screen tipped towards her face
     return c, R
 
 
@@ -215,15 +222,20 @@ def draw_door(m, t):
     for j in (0, 1):                                                 # raised panels
         m.box(HINGE + R @ V(DOOR_W / 2 - 0.05, 1.2 + j * 2.15, 0.075), V(DOOR_W - 0.7, 1.5, 0.04), K("door_red"), 0, R)
         m.box(HINGE + R @ V(DOOR_W / 2 - 0.05, 1.2 + j * 2.15, -0.075), V(DOOR_W - 0.7, 1.5, 0.04), K("door_red"), 0, R)
-    # look-5 door dressing: a wreath with a red bow, a brass kick plate and mail slot (the door fills the knob shot)
+    # door dressing: a brass kick plate and mail slot, and (v3) a neutral SPRING wreath: a grapevine ring with soft
+    # leaves and pastel blooms, no red bow (v2's red / green / white wreath read as Christmas)
     m.box(HINGE + R @ V(DOOR_W / 2 - 0.05, 0.35, 0.09), V(DOOR_W - 0.5, 0.45, 0.02), K("brass"), 0, R)
     m.box(HINGE + R @ V(DOOR_W / 2 - 0.05, 2.55, 0.09), V(0.8, 0.14, 0.02), K("brass"), 0, R)
     wc = HINGE + R @ V(DOOR_W / 2 - 0.05, 3.55, 0.16)
-    toon.ring(m, wc, R @ V(0, 0, 1), 0.42, 0.13, K("leaves_dark"))
-    for j in range(10):
-        a_ = j * 2 * pi / 10
-        m.ball(wc + R @ V(0.42 * cos(a_), 0.42 * sin(a_), 0.08), 0.07, K(("apple", "leaves", "bloom_white")[j % 3]))
-    m.ball(wc + R @ V(0, -0.42, 0.14), V(0.17, 0.11, 0.06), K("hoop_red"))
+    toon.ring(m, wc, R @ V(0, 0, 1), 0.4, 0.085, K("vine"))
+    toon.ring(m, wc + R @ V(0, 0, 0.02), R @ V(0, 0, 1), 0.4, 0.06, K("vine_light"))
+    for j in range(14):
+        a_ = j * 2 * pi / 14 + 0.2
+        m.ball(wc + R @ V(0.42 * cos(a_), 0.42 * sin(a_), 0.07), V(0.085, 0.05, 0.03), K("leaves_soft"), 0, R @ roll(a_ + 0.9))
+    for j, (a_, k) in enumerate(((0.5, "bloom_white"), (0.95, "bloom_yellow"), (1.35, "bloom_lav"), (2.3, "bloom_pink"), (2.75, "bloom_white"),
+                                 (3.6, "bloom_yellow"), (4.2, "bloom_lav"), (4.7, "bloom_white"), (5.3, "bloom_pink"), (5.8, "bloom_yellow"))):
+        m.ball(wc + R @ V(0.41 * cos(a_), 0.41 * sin(a_), 0.11), V(0.075, 0.075, 0.035), K(k), 0, R)
+        m.ball(wc + R @ V(0.41 * cos(a_), 0.41 * sin(a_), 0.135), V(0.025, 0.025, 0.012), K("bloom_yellow" if k != "bloom_yellow" else "brass"), 0, R)
     m.ball(knob(t), 0.075, 48)
     m.ball(HINGE + R @ V(DOOR_W - 0.42, 1.92, -0.15), 0.075, 48)
     act.event(m, "door_edge", HINGE + R @ V(DOOR_W - 0.2, 2.4, 0.0))
@@ -319,10 +331,10 @@ def interior(m):
     place(m, "kenney-furniture/sideTable", (2.6, 0, 1.15), face=pi)
     place(m, "kenney-furniture/lampRoundTable", (2.9, 0.0 + 3.84 * FUR, 1.15), face=pi, solid=False)
     place(m, "kenney-furniture/rugRectangle", (-4.6, 0.0, -3.6), face=pi / 2, solid=False,
-          colors={"carpet": "art_blue", "carpetDarker": "shutter"})
+          colors={"carpet": "rug_blue", "carpetDarker": "rug_navy"})
     # living room (left): sofa against the left wall, coffee table, TV, bookcase, plant, floor lamp, pictures
     # look-5: sofa faces the TV on the left wall (its upholstered back + pillows face the kitchen, not a grey TV back)
-    place(m, "kenney-furniture/loungeSofa", (-2.4, 0, -3.6), face=-pi / 2, colors={"carpet": "door_red"})
+    place(m, "kenney-furniture/loungeSofa", (-2.4, 0, -3.6), face=-pi / 2, colors={"carpet": "sofa_red"})
     place(m, "kenney-furniture/tableCoffee", (-4.9, 0, -3.6), face=pi / 2)
     place(m, "kenney-furniture/cabinetTelevision", (-8.05, 0, -3.6), face=pi / 2)
     place(m, "kenney-furniture/televisionModern", (-8.0, 0.0 + 2.0 * FUR + 0.33, -3.6), face=pi / 2, front=1, solid=False)
@@ -335,7 +347,7 @@ def interior(m):
     # (look-5: the flat colour frames are replaced by painted pictures + a photo gallery in dressing())
     # kitchen (back right): base cabinets + sink + stove along the back wall, fridge, uppers, island, stools, lamps
     zc = HZ0 + WT + 0.9
-    cab = {"wood": ("engine", 58, 1.0), "woodDark": ("wood", 0.32), "metal": "counter"}
+    cab = {"wood": "cabinet_teal", "woodDark": ("wood", 0.32), "metal": "counter"}   # v3: painted-wood cabinets (was flat kind 58)
     for x, model in ((0.9, "kitchenCabinet"), (2.62, "kitchenSink"), (4.34, "kitchenCabinet"), (6.06, "kitchenStove")):
         place(m, f"kenney-furniture/{model}", (x, 0, zc), face=0.0, colors=dict(cab, carpetWhite="counter"))
     place(m, "kenney-furniture/kitchenFridge", (7.85, 0, HZ0 + WT + 0.6), face=0.0, colors={"metalDark": "trim_white", "metalLight": "trim_white"})
@@ -347,8 +359,8 @@ def interior(m):
     place(m, "kenney-furniture/kitchenBlender", (4.7, 1.8, zc - 0.2), face=0.0, solid=False)
     for x in (ISL[0] - 0.86, ISL[0] + 0.86):
         place(m, "kenney-furniture/kitchenBar", (x, 0, ISL[2]), face=pi, colors=dict(cab, metal="counter"))
-    for x in (ISL[0] - 0.9, ISL[0] + 0.9):
-        place(m, "kenney-furniture/stoolBar", (x, 0, ISL[2] - 1.1), face=0.0, colors={"carpet": "door_red"})
+    for x in (ISL[0] - 1.55, ISL[0] + 1.55):          # v3: stools at the ends (Grandma stands between them)
+        place(m, "kenney-furniture/stoolBar", (x, 0, ISL[2] - 1.1), face=0.0, colors={"carpet": "sofa_red"})
     for x in (ISL[0] - 0.9, ISL[0] + 0.9):
         place(m, "kenney-furniture/lampSquareCeiling", (x, WALL_H - 2.3 * FUR, ISL[2]), face=0.0)
     place(m, "kenney-furniture/plantSmall1", (7.2, 1.8, zc - 0.2), face=0.0, solid=False)
@@ -521,7 +533,7 @@ def dressing(m):
     place(m, "kenney-furniture/lampSquareFloor", (-2.2, 0, -6.2), face=pi / 2, solid=False)
     place(m, "kenney-furniture/ceilingFan", (-4.6, WALL_H - 1.34 * FUR, -4.6), face=0.0, solid=False)
     for z in (-2.7, -4.5):
-        place(m, "kenney-furniture/pillow", (-1.95, 0.8, z), face=-pi / 2, colors={"carpet": "curtain_gold", "carpetWhite": "curtain_gold"}, solid=False)
+        place(m, "kenney-furniture/pillow", (-1.95, 0.8, z), face=-pi / 2, colors={"carpet": "pillow_gold", "carpetWhite": "pillow_gold"}, solid=False)
     place(m, "kenney-furniture/pottedPlant", (-8.1, 0, -10.6), face=0.3, colors={"plant": "leaves"})
     place(m, "kenney-furniture/plantSmall2", (-5.3, 2.3 * FUR, -3.4), face=0.0, solid=False)
     box(m, (-1.72, 1.55, -4.3), (0.34, 0.95, 1.5), K("throw"), solid=False)                 # knit throw over the sofa back
@@ -556,7 +568,7 @@ def dressing(m):
     for r in range(3):
         for cc in range(4):
             wall_box(m, "R", -6.5 + 0.2 * cc, -6.38 + 0.2 * cc, 2.25 + 0.22 * r, 2.37 + 0.22 * r, 0.04, K("magnet_b" if (r + cc) % 5 else "cal_red"))
-    place(m, "kenney-furniture/rugRectangle", (3.0, 0.0, -9.6), face=0.0, solid=False, scale=0.22, colors={"carpet": "curtain_red", "carpetDarker": "rod"})
+    place(m, "kenney-furniture/rugRectangle", (3.0, 0.0, -9.6), face=0.0, solid=False, scale=0.22, colors={"carpet": "rug_red", "carpetDarker": "rod"})
     # counter clutter on the back counters (top at y 1.8): canisters, cutting board, knife block, kettle, towel, mugs
     zc = HZ0 + WT + 0.9
     for j, x in enumerate((0.35, 0.75, 1.15)):
@@ -579,7 +591,6 @@ def dressing(m):
     m.ball(V(ISL[0] + 1.05, isl_top + 0.1, ISL[2] - 0.15), V(0.38, 0.14, 0.38), K("bowl"))
     for j, (dx, dz, k) in enumerate(((-0.1, -0.1, "apple"), (0.12, -0.2, "orange"), (0.0, 0.12, "banana"), (0.15, 0.05, "apple"))):
         m.ball(V(ISL[0] + 1.05 + dx, isl_top + 0.27, ISL[2] - 0.15 + dz), V(0.13, 0.12, 0.13 if k != "banana" else 0.24), K(k))
-    m.ball(V(ISL[0] - 1.2, isl_top + 0.15, ISL[2] + 0.1), V(0.12, 0.15, 0.12), K("mug"))
     blob(ISL[0], ISL[2], 1.75, 0.5, 0.5); blob(3.5, zc, 3.4, 0.95, 0.45)
     # fridge door: magnets, notes, a child's crayon drawing
     fz = HZ0 + WT + 0.6 + 2.92 * FUR / 2 + 0.6 * 0 + 0.0
@@ -748,19 +759,19 @@ def max_head(t):
 
 
 cam = ot.OneTake(END, sd=0.16, max_bank=3.0)
-HEAD_G = V(G_AT[0], 2.62, G_AT[2] - 0.08)
-_mg = unit(V(G_AT[0] - M3[0], 0, G_AT[2] - M3[2]))                 # from Max towards Grandma
-_pp = V(-_mg[2], 0, _mg[0])                                         # perpendicular (towards the front door side)
-if _pp[2] < 0:
+_mg = unit(V(G_AT[0] - M3[0], 0, G_AT[2] - M3[2]))                 # from Max towards Grandma (across the island)
+_pp = V(-_mg[2], 0, _mg[0])                                         # perpendicular, towards the living room (-x) side:
+if _pp[0] > 0:                                                      # Grandma's right / Max's left, away from Dad
     _pp = -_pp
-JAW_EYE = V(M3[0], 0, M3[2]) + _mg * 5.6 + _pp * 2.3 + V(0, 4.5, 0)
-TWO_AIM = (V(M3[0], 0, M3[2]) + V(G_AT[0], 0, G_AT[2])) / 2 + V(0, 2.35, 0)
-HEAD_GT = V(G_AT[0], 2.62, G_AT[2]) + _mg * -0.08                # Grandma's head once she has turned to Max
-REV_EYE = V(M3[0], 0, M3[2]) - _mg * 2.5 + _pp * 1.05 + V(0, 3.15, 0)   # over Max's shoulder, towards Grandma
+HEAD_G = np.asarray(GRANS.head_at(T_THERE + 1.0), float)            # her head, bent over the phone
+HEAD_GT = np.asarray(GRANS.head_at(T_GTURN1 + 0.2), float)          # once she looks up at Max
 PHONE0 = phone_frame(LS(7) + 0.4)[0]
-INS_D, INS_YAW, INS_PITCH = 1.5, -273.0, 32.0
-CAM_A1 = V(2.6, 2.4, -3.0)          # look-5: the aim after the doorway sits between Max (arriving) and Dad, so the pan is short
-END_SWING = 30.0                     # degrees past the side view at the end (was a 150-degree whip to behind Max)          # tuned: the line of sight clears her head + bun, the screen faces the lens
+TWO_AIM = (V(M3[0], 0, M3[2]) + V(G_AT[0], 0, G_AT[2])) / 2 + V(0, 2.3, 0)
+INS_D, INS_PITCH = 1.75, 36.0
+CAM_A1 = V(3.2, 2.4, -3.9)          # the aim after the doorway: Max walking in, Dad and Grandma ahead of him
+THREE_EYE = V(-0.4, 3.55, -1.2)      # v3: from the hall behind Max: Max, Dad and Grandma (facing us across the island)
+THREE_AIM = V(4.5, 2.25, -5.75)
+OTS_EYE = V(M3[0], 0, M3[2]) - _mg * 2.3 + _pp * 0.95 + V(0, 3.3, 0)   # over Max's left shoulder, on Grandma
 _LAST = [-1e9]
 
 
@@ -775,6 +786,17 @@ def orbit_eye(aim, dist, yaw, pitch):
     return ot.OneTake.eye_of(np.asarray(aim, float), dist, yaw, pitch)
 
 
+def yaw_of(v, near=None):
+    y = float(np.degrees(np.arctan2(v[0], v[2])))
+    if near is not None:
+        y += 360 * round((near - y) / 360)
+    return y
+
+
+Y_FRONT = yaw_of(-_mg)                        # from Grandma towards Max (her front)
+Y_RIGHT = yaw_of(_pp, Y_FRONT)                # her right side
+INS_YAW = yaw_of(_pp * 0.62 + _mg * 0.78, Y_RIGHT)   # behind her right shoulder (the phone faces her: over the shoulder)
+
 cam.E(kt(0.0), (4.4, 4.6, 34.0), (0.0, 5.2, 9.0), 46)                                # street, wide: house, roof, lawn, Max
 cam.E(kt(LE(1) - 0.1), (3.2, 4.0, 26.0), (0.0, 3.8, 9.5), 44)                        # starts pushing in
 t1 = kt(LS(2) + 0.35)
@@ -786,48 +808,42 @@ cam.T(kt(T_W1A - 0.2), max_head, V(0, 0.9, 0), 6.6, 14, 19, 46)                 
 cam.T(kt(T_KNOB0 + 0.1), max_head, V(0, 0.1, 0), 6.5, 24, 24, 46)                    # wider: Max, his hand at the knob, the porch
 cam.E(kt(T_W2S + 0.25), (0.55, 3.6, 6.4), (0.9, 2.2, -0.5), 44)                      # door open: push through after him
 cam.E(kt(T_W2S + 1.05), (0.45, 4.05, 3.3), (1.4, 1.8, -2.8), 44)                     # through the doorway
-cam.E(kt(T_W2A - 0.15), (0.7, 3.75, 0.9), CAM_A1, 44)                                 # inside: Max arriving, the room opens up
-cam.K(kt(T_DADCAM, 0.9), V(D_AT[0], 2.95, D_AT[2]), 4.7, -84, 8, 40)                 # pan right onto Dad
-cam.K(kt(max(LE(5) - 0.05, T_SHRUG1 - 0.1), 0.9), V(D_AT[0], 2.85, D_AT[2]), 4.2, -78, 6, 40)
-# Grandma: ONE steady orbit (look-5: <= 70 deg/s, no whip) from behind her, past her side ("staring at her phone"),
-# across her front ("very smug") and on round to over her right shoulder into the phone screen
-t_g0 = kt(T_THERE + 0.25, 0.8)
-t_g3 = kt(max(T_INSERT + 1.0, t_g0 + 4.2), 0.5)                    # arrival on the screen
-_gs = [(0.0, -70.0), (0.27, -124.0), (0.55, -180.0), (0.8, -230.0)]
-cam.K(t_g0, HEAD_G, 3.9, -70, 12, 42)
-cam.K(t_g0 + (t_g3 - t_g0) * 0.27, HEAD_G, 3.3, -124, 10, 40, ease="linear")
-cam.K(t_g0 + (t_g3 - t_g0) * 0.55, HEAD_G - V(0, 0.25, 0), 3.4, -180, 9, 40, ease="linear")
-cam.K(t_g0 + (t_g3 - t_g0) * 0.8, lerp(HEAD_G, PHONE0, 0.5), 2.1, -232, 20, 35, ease="linear")
+cam.E(kt(T_W2A - 0.6), (0.6, 3.75, 0.9), CAM_A1, 44)                                  # inside: Max walking past Dad
+# v3: Max walks up to the island past Dad; the lens slides left to a three-shot (no pan away from Max ever)
+cam.E(kt(max(T_DADCAM, T_W2A + 0.3), 0.9), THREE_EYE, THREE_AIM, 50)
+cam.E(kt(max(LE(5) - 0.05, T_SHRUG1 - 0.1), 0.9), THREE_EYE + V(0.3, -0.05, -0.35), THREE_AIM + V(0.0, 0, -0.1), 49)
+# "And there she is": push in over Max's left shoulder onto Grandma (facing us across the island, on her phone),
+# then ONE steady orbit round her right side to behind her right shoulder, into the phone screen
+t_g0 = kt(T_THERE + 0.35, 0.8)
+t_g3 = kt(max(T_INSERT + 1.0, t_g0 + 4.2), 0.5)
+cam.E(t_g0, OTS_EYE, HEAD_G - V(0, 0.3, 0), 40)
+cam.K(t_g0 + (t_g3 - t_g0) * 0.4, HEAD_G - V(0, 0.2, 0), 3.4, Y_FRONT - 22, 9, 38)               # "staring at her phone"
+cam.K(t_g0 + (t_g3 - t_g0) * 0.62, HEAD_G - V(0, 0.2, 0), 3.1, Y_FRONT - 55, 9, 38, ease="linear")  # "very smug": 3/4
+cam.K(t_g0 + (t_g3 - t_g0) * 0.83, lerp(HEAD_G, PHONE0, 0.5), 2.4, (Y_RIGHT + INS_YAW) / 2 + 10, 20, 35, ease="linear")
 tp = t_g3
-cam.E(tp, orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH), PHONE0, 32)                    # over her shoulder, into the phone
+cam.E(tp, orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH), PHONE0, 32, unwrap_near=INS_YAW)   # over her shoulder, the screen
 _LAST[0] = tp
 tp2 = kt(max(tp + 0.6, LE(7) - 0.75), 0.5)
 cam.hold(tp, tp2)
-cam.E(tp2, orbit_eye(PHONE0, INS_D - 0.05, INS_YAW - 2, INS_PITCH), PHONE0, 32)
-tj = kt(max(T_JAW + 0.35, tp2 + 1.35), 0.5)
-cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36, unwrap_near=INS_YAW)             # back out onto Max's face (jaw drop)
+cam.E(tp2, orbit_eye(PHONE0, INS_D - 0.05, INS_YAW + 2, INS_PITCH), PHONE0, 32, unwrap_near=INS_YAW)
+# Max's jaw drop: the phone is between them, so the lens tilts up past the phone onto Max across the island (no
+# swing past the back of her head, v2's 19.9 s frame); it widens on the way so the phone and then Max are framed
+JAW_EYE = V(G_AT[0], 0, G_AT[2]) + _pp * 1.75 + _mg * 0.95 + V(0, 3.55, 0)
+tq = kt(tp2 + 0.55, 0.4)
+cam.E(tq, orbit_eye(PHONE0, INS_D + 0.75, INS_YAW + 6, INS_PITCH + 2), lerp(PHONE0, max_head(tq), 0.45), 41, unwrap_near=INS_YAW)
+tj = kt(max(T_JAW + 0.35, tq + 0.75), 0.5)
+cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36, unwrap_near=INS_YAW)
 tj2 = kt(tj + 0.35, 0.3)
-cam.E(tj2, JAW_EYE + V(0.05, 0.05, -0.1), max_head(tj2) - V(0, 0.2, 0), 35, unwrap_near=INS_YAW)
-_ja = JAW_EYE - TWO_AIM
-_yj = float(np.degrees(np.arctan2(_ja[0], _ja[2])))
-_yj += 360 * round((INS_YAW - _yj) / 360)                           # the yaw winding the camera really has here
-_ys = float(np.degrees(np.arctan2(_pp[0], _pp[2])))
-_ys += 360 * round((_yj - _ys) / 360)
-# the end: ONE steady arc (<= 70 deg/s) from the jaw-drop view round the hall side (clear of Dad) to over Max's
-# shoulder: Grandma's thumbs up + smug face with Max in the foreground (was a 150-degree whip in 1.6 s)
-_sg = 1 if _ys > _yj else -1
-_yo = float(np.degrees(np.arctan2(-_mg[0], -_mg[2])))              # behind Max, looking at Grandma
-_yo += 360 * round((_ys - _yo) / 360)
-_yo -= 17 * _sg                                                      # off his shoulder (his head no more than ~1/3 of the frame)
-t_a1 = kt(tj2 + 1.0, 0.5)
-t_a2 = kt(tj2 + 2.0, 0.5)
-t_rev = kt(max(tj2 + 3.05, LW(9, "thumbs") + 0.3), 0.5)
-MAX_AIM = V(M3[0], 2.45, M3[2])                                    # Max (hands up) stays framed while the arc starts
-cam.K(t_a1, MAX_AIM, 3.0, _yj + (_ys - _yj) * 0.7, 15, 40, ease="linear")
-REV_AIM = HEAD_GT - V(0, 0.35, 0)
-cam.K(t_a2, lerp(MAX_AIM, REV_AIM, 0.92), 3.2, _ys + (_yo - _ys) * 0.45, 14, 39, ease="linear")
-cam.K(t_rev, REV_AIM, 4.4, _yo, 16, 38)                              # Grandma's thumbs up past Max's shoulder
-cam.K(kt(END, 0.6), REV_AIM, 4.0, _yo - 1.5 * _sg, 15, 36)          # slow push in
+cam.E(tj2, JAW_EYE + _mg * 0.12 + V(0, 0.03, 0), max_head(tj2) - V(0, 0.2, 0), 35, unwrap_near=INS_YAW)
+# the end: the lens widens round her right side (her profile as she looks up at Max) to her 3/4 front for the
+# thumbs up, then a slow push in on her smug face
+REV_AIM = HEAD_GT - V(0, 0.3, 0)
+t_a1 = kt(tj2 + 1.2, 0.5)
+t_rev = kt(max(t_a1 + 1.3, LW(9, "thumbs") + 0.3), 0.5)
+cam.K(t_a1, lerp(max_head(t_a1) - V(0, 0.2, 0), REV_AIM, 0.7), 3.6, Y_RIGHT, 12, 40, ease="linear")
+cam.K(t_rev, REV_AIM, 3.4, Y_FRONT - 38, 10, 38)
+cam.K(kt(END, 0.6), REV_AIM, 3.0, Y_FRONT - 34, 9, 36)                                  # slow push in
+
 
 def movers(t):
     out = []
@@ -844,7 +860,22 @@ def movers(t):
 _m = __import__("engine.core", fromlist=["Mesh"]).Mesh()
 world(_m)
 del _m
-CAMERA_REPORT = cam.check(solids=list(SOLIDS), clear=0.25, out=str(HERE / "camera.json"), movers=movers, max_yaw_rate=70.0)
+def subjects(t):
+    """what the one-take must always frame (house rule 2026-12-25: never more than 0.25 s with none of them): the
+    three story characters' heads and chests, Grandma's phone, the front door while it opens"""
+    out = []
+    for who, A in (("Max", MAXS), ("Grandma", GRANS), ("Dad", DADS)):
+        out.append((who + " head", A.head_at(t)))
+        out.append((who + " chest", np.asarray(A.state(t)[0], float) + V(0, 1.75 * float(A.spec.scale), 0)))
+    out.append(("phone", phone_frame(t)[0]))
+    if T_KNOB0 - 0.3 < t < T_DOOR1 + 0.3:
+        out.append(("door", HINGE + door_R(t) @ V(DOOR_W / 2, 2.4, 0.0)))
+    return out
+
+
+# occluders for the subject check: walls / roof / furniture boxes, minus the thin set dressing nothing hides behind
+CAMERA_REPORT = cam.check(solids=list(SOLIDS), clear=0.25, out=str(HERE / "camera.json"), movers=movers, max_yaw_rate=70.0,
+                          subjects=subjects, max_empty=0.25, max_dist=30.0)
 shots = cam.shots(Shot, light="noon", shadow=((0.0, 0.0, 6.0), 26.0), rim=0.5)   # softer cream rim (TOI has none)
 
 # ------------------------------------------------------------------------------------------------ sounds at action frames

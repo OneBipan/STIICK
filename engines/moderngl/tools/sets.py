@@ -20,7 +20,8 @@ import numpy as np
 from engine.core import V, rot, roll, tilt, unit
 
 PAT = {"plain": 0, "siding": 1, "shingles": 2, "grass": 3, "tile": 4, "concrete": 5, "asphalt": 6, "screen": 7, "trim": 8, "plaster": 9,
-       "wallpaper": 10, "beadboard": 11, "fabric": 12, "brick": 13, "stripes": 14, "leaves": 15}
+       "wallpaper": 10, "beadboard": 11, "fabric": 12, "brick": 13, "stripes": 14, "leaves": 15, "weave": 16, "metal": 17,
+       "painted": 18}
 BASE = 80
 
 
@@ -152,6 +153,18 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){{{ui}
         }}else if(t==14){{
             b*=step(.5,fract(p.y*13.7))>.5?1.:.12;
             b+=step(.5,fract(p.y*13.7))>.5?vec3(0.):vec3(.86);
+        }}else if(t==16){{
+            // v3: upholstery / rugs: soft woven nap (low-frequency field noise, no fine stripes that alias)
+            b*=.86+.24*a+.07*grit;
+            b*=1.-.08*smoothstep(.55,.95,texture(field,p.xz*.9+p.yy*.6).g);
+        }}else if(t==17){{
+            // v3: brushed metal: streaks along the dominant horizontal axis + a soft sheen band
+            float u=abs(n.x)>abs(n.z)?p.z:p.x;
+            b*=.86+.16*texture(field,vec2(u*.15,p.y*3.)).r+.1*smoothstep(.3,.9,n.y);
+        }}else if(t==18){{
+            // v3: painted wood (cabinets): faint vertical grain under the paint + panel shading
+            float u=abs(n.x)>abs(n.z)?p.z:p.x;
+            b*=.93+.07*sin(u*11.+4.*texture(field,vec2(u*.4,p.y*.08)).r)+.05*a;
         }}else if(t==15){{
             float h=fract(sin(dot(floor(p.xz*3.+p.y*2.),vec2(12.9898,78.233)))*43758.5453);
             b*=.78+.3*h+.15*a;
@@ -189,7 +202,21 @@ class Library:
             if v is None:
                 v = "#%02x%02x%02x" % tuple(int(255 * min(1, x)) for x in kd)
             if isinstance(v, str):
-                self.P.color("mat:" + short, v)
+                self.P.color("mat:" + short, v, self.pattern(short))
+
+    @staticmethod
+    def pattern(short):
+        """v3: a surface pattern per Kenney material name (the pack's flat colours read as low-poly plastic)"""
+        s = short.lower()
+        if s.startswith("carpet") or "fabric" in s or "cloth" in s:
+            return "weave"
+        if s.startswith("metal"):
+            return "metal"
+        if s.startswith(("leaf", "plant", "grass")):
+            return "leaves"
+        if s.startswith("woodbark") or s.startswith("dirt") or s.startswith("stone"):
+            return "fabric"
+        return "plain"
 
     def kind(self, mat_index, colors):
         """material -> (engine kind, variation): ("wood", c) = the engine's textured wood 44; ("engine", k, c) = any

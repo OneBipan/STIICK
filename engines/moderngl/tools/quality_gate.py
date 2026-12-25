@@ -156,7 +156,11 @@ def check(a):
         ymax = c.get("max_yaw_rate_deg_s", (c.get("fastest") or {}).get("yaw_rate_deg_s"))
         cam = dict(max_yaw_rate_deg_s=ymax, at=c.get("max_yaw_rate_t"), camera_check=c.get("passed"),
                    problems=([f"camera turns {ymax} deg/s > {T['yaw']}"] if ymax is not None and ymax > T["yaw"] else [])
-                   + ([] if c.get("passed", True) else ["camera check failed (solids / movers / lens / yaw)"]))
+                   + ([f"no subject framed for {c.get('empty_frames_longest_s')} s (> {c.get('max_empty_s')} s): "
+                       + ", ".join(f"{x['t']} s ({x['s']} s)" for x in c.get("empty_stretches", []) if x["s"] > (c.get("max_empty_s") or 0))]
+                      if c.get("max_empty_s") is not None and (c.get("empty_frames_longest_s") or 0) > c["max_empty_s"] else [])
+                   + ([] if c.get("passed", True) else ["camera check failed (solids / movers / lens / yaw / empty frames)"])
+                   + ([] if "empty_frames_longest_s" in c else ["camera report has no per-frame subject check (onetake.check(subjects=, max_empty=))"]))
         fails += bool(cam["problems"])
     rep = dict(thresholds=T, stills=rows, camera=cam, failed_stills=sum(bool(r["problems"]) for r in rows),
                n_stills=len(rows), passed=fails == 0 and len(rows) > 0)
