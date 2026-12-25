@@ -41,7 +41,7 @@
   "xfade": 0,
   "dof": 0,
   "bg_blur": 0,
-  "close_blur": 0.15
+  "close_blur": 0.0
  },
  "script": [
   "This is Max.",

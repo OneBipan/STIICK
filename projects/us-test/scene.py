@@ -819,7 +819,7 @@ t_g3 = kt(max(T_INSERT + 1.0, t_g0 + 4.2), 0.5)
 cam.E(t_g0, OTS_EYE + _mg * 1.0, HEAD_G - V(0, 0.3, 0), 41)                  # past Max's shoulder (he leaves the frame in motion)
 cam.K(t_g0 + (t_g3 - t_g0) * 0.4, HEAD_G - V(0, 0.2, 0), 3.4, Y_FRONT - 28, 10, 38)              # "staring at her phone"
 cam.K(t_g0 + (t_g3 - t_g0) * 0.66, HEAD_G - V(0, 0.2, 0), 3.0, Y_FRONT - 58, 9, 38, ease="linear")   # "very smug": 3/4
-cam.K(t_g0 + (t_g3 - t_g0) * 0.86, lerp(HEAD_G, PHONE0, 0.6), 2.3, Y_RIGHT - 10, 22, 35, ease="linear")
+cam.K(t_g0 + (t_g3 - t_g0) * 0.86, lerp(HEAD_G, PHONE0, 0.75), 2.6, Y_RIGHT + 16, 24, 35, ease="linear")   # from her right-front (not past her back)
 tp = t_g3
 cam.E(tp, orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH), PHONE0, 32, unwrap_near=INS_YAW)   # over her shoulder, the screen
 _LAST[0] = tp
@@ -828,13 +828,13 @@ cam.hold(tp, tp2)
 cam.E(tp2, orbit_eye(PHONE0, INS_D - 0.05, INS_YAW + 2, INS_PITCH), PHONE0, 32, unwrap_near=INS_YAW)
 # Max's jaw drop: from her right side the lens turns ~30 deg AWAY from her (never across her head) onto Max's 3/4 face
 # across the island
-JAW_EYE = V(G_AT[0], 0, G_AT[2]) + _pp * 2.0 - _mg * 0.85 + V(0, 3.5, 0)
-_ie = orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH)
-tq0 = kt(tp2 + 0.4, 0.3)                      # pull back out of the screen first: her hands, the phone, her chin
-cam.E(tq0, _ie + (_ie - PHONE0) * 0.45 + V(0, 0.1, 0), PHONE0 + V(0, 0.28, 0) - _mg * 0.1, 38, unwrap_near=INS_YAW)
-tq = kt(tq0 + 0.55, 0.4)                      # on the way from the phone to Max the lens passes Dad, laughing (he knew)
-cam.E(tq, lerp(_ie, JAW_EYE, 0.6) + _pp * 0.6 + V(0, 0.15, 0), np.asarray(DADS.head_at(tq), float) - V(0, 0.4, 0), 38, unwrap_near=INS_YAW)
-tj = kt(max(T_JAW + 0.4, tq + 0.65), 0.5)
+JAW_EYE = V(M3[0], 0, M3[2]) + _mg * 1.9 + _pp * 2.4 + V(0, 3.45, 0)   # Max's 3/4 face, from across the island end
+# round 4: out of the screen the lens dollies straight back along its own axis (no turn across empty wall) to a wide
+# side three-shot (Grandma + phone, Dad laughing, Max) as Max's jaw drops, then pushes in on Max's 3/4 face
+WIDE_EYE = TWO_AIM + _pp * 7.4 - _mg * 0.35 + V(0, 1.35, 0)
+tq = kt(max(tp2 + 0.95, T_JAW - 0.2), 0.5)
+cam.E(tq, WIDE_EYE, TWO_AIM + V(0, 0.05, 0) - _mg * 0.05, 56, unwrap_near=INS_YAW)
+tj = kt(max(T_JAW + 0.75, tq + 1.05), 0.5)
 cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36, unwrap_near=INS_YAW)
 tj2 = kt(tj + 0.4, 0.3)
 cam.E(tj2, JAW_EYE - _mg * 0.12 + V(0, 0.03, 0), max_head(tj2) - V(0, 0.2, 0), 35, unwrap_near=INS_YAW)

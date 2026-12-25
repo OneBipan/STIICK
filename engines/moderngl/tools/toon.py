@@ -261,8 +261,15 @@ def granny_hair(m, hp, H, s, slot, strand_k):
     # Round 1's 0.13 balls read as cotton balls, round 2's separate 0.09 balls as bubbles.
     for side in (-1, 1):
         ink_ball(m, hp(side * 0.37, 0.1, -0.16), V(0.2, 0.25, 0.3) * s, 17, H @ roll(side * 0.25), c=slot, w=0.016)
-        for (y, z) in ((-0.1, -0.3), (0.05, -0.38), (-0.12, -0.08)):
-            ink_ball(m, hp(side * 0.5, y, z), V(0.075, 0.07, 0.075) * s, 17, H, c=slot, w=0.012)
+        for (y, z) in ((-0.1, -0.32), (0.06, -0.4)):
+            ink_ball(m, hp(side * 0.49, y, z), V(0.07, 0.065, 0.07) * s, 17, H, c=slot, w=0.012)
+        for z0 in (-0.3, -0.17, -0.04):                   # combed strand lines over the puff (hair texture)
+            pts = []
+            for y in np.linspace(-0.08, 0.3, 6):
+                q = 1.0 - ((y - 0.1) / 0.25) ** 2 - ((z0 + 0.16) / 0.3) ** 2
+                pts.append(hp(side * (0.37 + 0.2 * max(q, 0.0) ** 0.5 + 0.008), y, z0 - 0.04 * (y - 0.1)))
+            for p0, p1 in zip(pts, pts[1:]):
+                ink_tube(m, p0, p1, 0.009 * s, 0.009 * s, strand_k, w=0.0, seg=6)
     ink_ball(m, hp(0.0, 0.12, -0.33), V(0.36, 0.3, 0.2) * s, 17, H, c=slot, w=0.016)
     for x in (-0.22, 0.0, 0.22):
         ink_ball(m, hp(x, -0.12, -0.42), V(0.085, 0.075, 0.08) * s, 17, H, c=slot, w=0.012)
