@@ -21,7 +21,7 @@ from engine.core import V, rot, roll, tilt, unit
 
 PAT = {"plain": 0, "siding": 1, "shingles": 2, "grass": 3, "tile": 4, "concrete": 5, "asphalt": 6, "screen": 7, "trim": 8, "plaster": 9,
        "wallpaper": 10, "beadboard": 11, "fabric": 12, "brick": 13, "stripes": 14, "leaves": 15, "weave": 16, "metal": 17,
-       "painted": 18}
+       "painted": 18, "granite": 19}
 BASE = 80
 
 
@@ -165,6 +165,11 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){{{ui}
             // v3: painted wood (cabinets): faint vertical grain under the paint + panel shading
             float u=abs(n.x)>abs(n.z)?p.z:p.x;
             b*=.93+.07*sin(u*11.+4.*texture(field,vec2(u*.4,p.y*.08)).r)+.05*a;
+        }}else if(t==19){{
+            // v3: speckled stone counter tops (a flat white top read as an empty plane)
+            vec2 g=(abs(n.y)>.7?p.xz:vec2(p.x+p.z,p.y))*7.;
+            float h=fract(sin(dot(floor(g),vec2(12.9898,78.233)))*43758.5453);
+            b*=.93+.07*a-.1*step(.86,h)+.05*step(h,.08);
         }}else if(t==15){{
             float h=fract(sin(dot(floor(p.xz*3.+p.y*2.),vec2(12.9898,78.233)))*43758.5453);
             b*=.78+.3*h+.15*a;

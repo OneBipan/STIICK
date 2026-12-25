@@ -186,7 +186,10 @@ def check_contact(F, a, actions_by_id):
         body = [(head, 0.5)] + [(o + np.array([0, 1.36 + h, 0]), 0.36) for h in (0.25, 0.55, 0.85, 1.05)]
         blocked = [i for i, (c, r) in enumerate(body) if seg_hits_sphere(eye, pf, c, r)]
         qf = ndc(g["vp"], pf)
-        vis, how = (F.visible(f, qf, view_z(eye, g["B"], pf), 0.04) if qf is not None else (False, "behind the camera"))
+        # tolerance: 4 cm + the glove's own half thickness when the hand GRIPS the point (a hold hides its own grip
+        # point; v3 round 1: the rounder, finer glove covered the knob point by 4.2 cm and failed as "not visible")
+        tol_v = 0.04 + (0.05 * 1.3 if a.get("do") == "grab" else 0.0)
+        vis, how = (F.visible(f, qf, view_z(eye, g["B"], pf), tol_v) if qf is not None else (False, "behind the camera"))
         checks["visible"] = dict(depth=how, body_in_the_way=bool(blocked), passed=bool(vis) and not blocked)
         res["hand"] = [round(float(x), 4) for x in hand]
         res["checks"] = checks

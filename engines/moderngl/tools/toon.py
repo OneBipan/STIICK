@@ -249,28 +249,27 @@ def granny_hair(m, hp, H, s, slot, strand_k):
     BALL_RES[0] = 1.6
     # bun: a big round bun set a little back on the crown, a coil wrapped round its base, a hairpin through it
     bun = hp(0.0, 0.6, -0.16)
-    ink_ball(m, bun, V(0.25, 0.21, 0.24) * s, 17, H, c=slot, w=0.02)
+    ink_ball(m, bun, V(0.23, 0.2, 0.22) * s, 17, H, c=slot, w=0.02)
     ink_ball(m, hp(0.0, 0.47, -0.13), V(0.2, 0.09, 0.2) * s, 17, H, c=slot, w=0.0)
     for j in range(3):                                   # the coil: three tilted rings round the bun
         a0 = j * 2.1
         nrm = H @ unit(V(0.25 * cos(a0), 1.0, 0.25 * sin(a0)))
-        ring(m, hp(0.0, 0.56 + 0.05 * j, -0.16), nrm, (0.235 - 0.04 * j) * s, 0.012 * s, strand_k, seg=40)
+        ring(m, hp(0.0, 0.56 + 0.05 * j, -0.16), nrm, (0.215 - 0.04 * j) * s, 0.012 * s, strand_k, seg=40)
     ink_tube(m, hp(-0.3, 0.71, -0.06), hp(0.3, 0.6, -0.27), 0.012 * s, 0.012 * s, 45, w=0.0)       # hairpin
-    # set curls: temples / over the ears / round the back (radius ~0.12, centres just outside the head surface)
-    curls = []
+    # set curls (round 2: small and hugging the head; round 1's 0.13 balls read as cotton balls and hid her eyes /
+    # the phone): a ring of soft waves behind the ear line and round the nape, none in front of the temples
     for side in (-1, 1):
-        for (y, z) in ((0.3, 0.26), (0.16, 0.3), (0.02, 0.25), (0.2, 0.05), (0.04, 0.06)):
-            curls.append((side * 0.47, y, z, 0.13))
-    for (x, y, z) in ((-0.35, 0.12, -0.33), (0.35, 0.12, -0.33), (-0.15, 0.02, -0.46), (0.15, 0.02, -0.46), (0.0, 0.18, -0.44),
-                      (-0.28, 0.3, -0.36), (0.28, 0.3, -0.36), (0.0, 0.34, -0.42)):
-        curls.append((x, y, z, 0.135))
-    for (x, y, z, r) in curls:
-        ink_ball(m, hp(x, y, z), V(r, r * 0.92, r) * s, 17, H, c=slot, w=0.016)
+        for (x, y, z) in ((0.92, 0.32, -0.05), (0.86, 0.1, -0.22), (0.95, 0.12, 0.08), (0.7, 0.42, -0.45), (0.7, -0.05, -0.55)):
+            d = unit(V(side * x, y, z))
+            ink_ball(m, hp(*(d * 0.5)), V(0.092, 0.085, 0.092) * s, 17, H, c=slot, w=0.014)
+    for (x, y, z) in ((0.0, 0.05, -1.0), (0.38, 0.22, -0.9), (-0.38, 0.22, -0.9), (0.0, 0.42, -0.9), (0.32, -0.1, -0.92), (-0.32, -0.1, -0.92)):
+        d = unit(V(x, y, z))
+        ink_ball(m, hp(*(d * 0.5)), V(0.095, 0.088, 0.095) * s, 17, H, c=slot, w=0.014)
     # fringe: soft waves along the front hairline, above the brows (head-local y 0.31 = the engine hairline)
     for j, x in enumerate((-0.27, -0.14, 0.0, 0.14, 0.27)):
         y = 0.43 - 0.05 * abs(x) / 0.27                  # bottom edge >= 0.36: clear of the brows (face layer y ~0.30-0.35)
         z = (0.53 ** 2 - x * x - y * y) ** 0.5 + 0.005
-        ink_ball(m, hp(x, y, z - 0.03), V(0.105, 0.068, 0.065) * s, 17, H, c=slot, w=0.012)
+        ink_ball(m, hp(x, y, z - 0.035), V(0.09, 0.06, 0.055) * s, 17, H, c=slot, w=0.012)
     # strand lines combed back over the crown to the bun (thin darker grey arcs)
     for x0 in (-0.26, -0.13, 0.0, 0.13, 0.26):
         pts = []
