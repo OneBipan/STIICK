@@ -818,7 +818,7 @@ t_g0 = kt(T_THERE + 0.35, 0.8)
 t_g3 = kt(max(T_INSERT + 1.0, t_g0 + 4.2), 0.5)
 cam.E(t_g0, OTS_EYE + _mg * 1.0, HEAD_G - V(0, 0.3, 0), 41)                  # past Max's shoulder (he leaves the frame in motion)
 cam.K(t_g0 + (t_g3 - t_g0) * 0.4, HEAD_G - V(0, 0.2, 0), 3.4, Y_FRONT - 28, 10, 38)              # "staring at her phone"
-cam.K(t_g0 + (t_g3 - t_g0) * 0.66, HEAD_G - V(0, 0.2, 0), 3.0, Y_FRONT - 58, 9, 38, ease="linear")   # "very smug": 3/4
+cam.K(t_g0 + (t_g3 - t_g0) * 0.66, HEAD_G - V(0, 0.25, 0), 3.5, Y_FRONT - 58, 11, 40, ease="linear")   # "very smug": 3/4 (round 5: wider, the shelf / calendar behind her keep the background detailed)
 cam.K(t_g0 + (t_g3 - t_g0) * 0.86, lerp(HEAD_G, PHONE0, 0.75), 2.6, Y_RIGHT + 16, 24, 35, ease="linear")   # from her right-front (not past her back)
 tp = t_g3
 cam.E(tp, orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH), PHONE0, 32, unwrap_near=INS_YAW)   # over her shoulder, the screen

@@ -134,8 +134,10 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){{{ui}
             vec2 f=fract(g)-.5;
             b*=.955+.045*step(.5,fract(u*.8));
             float dm=abs(f.x)+abs(f.y);
-            if(dm<.11)b*=.86;
-            if(abs(dm-.3)<.018)b*=.93;
+            if(dm<.11)b*=.8;                    // v3: a little more contrast in the motif (crisp walls behind close-ups)
+            if(dm<.05)b*=1.12;
+            if(abs(dm-.3)<.018)b*=.9;
+            if(abs(fract(u*3.2)-.5)<.03)b*=.95; // fine pinstripe
         }}else if(t==11){{
             float u=abs(n.x)>abs(n.z)?p.z:p.x;
             float f=fract(u*2.6);
