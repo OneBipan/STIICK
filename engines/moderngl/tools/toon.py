@@ -125,7 +125,7 @@ def glove(m, hand, sh, d, B, spec, id):
     w = unit(np.cross(fd, pn))                  # (w, fd, pn) right-handed: a mirrored frame turns the ink shell inside out
     ts = -w * d                                 # the thumb's side of the palm
     c = np.asarray(hand, float) + fd * 0.03 * s
-    BALL_RES[0] = 2.0                            # v3: smooth, round cartoon glove (the phone insert showed faceted fingers)
+    BALL_RES[0] = 2.5                            # v3: smooth, round cartoon glove (the phone insert showed faceted fingers)
     # cuff, palm
     ink_tube(m, c - a * 0.11 * s, c - a * 0.055 * s, 0.062 * s, 0.07 * s, GLOVE_K, w=0.014)
     cx = unit(np.cross(a, [0.0, 1.0, 0.0])) if abs(a[1]) < 0.95 else np.array([1.0, 0.0, 0.0])
@@ -256,15 +256,16 @@ def granny_hair(m, hp, H, s, slot, strand_k):
         nrm = H @ unit(V(0.25 * cos(a0), 1.0, 0.25 * sin(a0)))
         ring(m, hp(0.0, 0.56 + 0.05 * j, -0.16), nrm, (0.215 - 0.04 * j) * s, 0.012 * s, strand_k, seg=40)
     ink_tube(m, hp(-0.3, 0.71, -0.06), hp(0.3, 0.6, -0.27), 0.012 * s, 0.012 * s, 45, w=0.0)       # hairpin
-    # set curls (round 2: small and hugging the head; round 1's 0.13 balls read as cotton balls and hid her eyes /
-    # the phone): a ring of soft waves behind the ear line and round the nape, none in front of the temples
+    # volume (round 3): soft puffs that widen her silhouette behind the ears and at the back (a permed old-lady
+    # shape, TOI's grandma), each a smooth ellipsoid hugging the head with a few small curls breaking its edge.
+    # Round 1's 0.13 balls read as cotton balls, round 2's separate 0.09 balls as bubbles.
     for side in (-1, 1):
-        for (x, y, z) in ((0.92, 0.32, -0.05), (0.86, 0.1, -0.22), (0.95, 0.12, 0.08), (0.7, 0.42, -0.45), (0.7, -0.05, -0.55)):
-            d = unit(V(side * x, y, z))
-            ink_ball(m, hp(*(d * 0.5)), V(0.092, 0.085, 0.092) * s, 17, H, c=slot, w=0.014)
-    for (x, y, z) in ((0.0, 0.05, -1.0), (0.38, 0.22, -0.9), (-0.38, 0.22, -0.9), (0.0, 0.42, -0.9), (0.32, -0.1, -0.92), (-0.32, -0.1, -0.92)):
-        d = unit(V(x, y, z))
-        ink_ball(m, hp(*(d * 0.5)), V(0.095, 0.088, 0.095) * s, 17, H, c=slot, w=0.014)
+        ink_ball(m, hp(side * 0.37, 0.1, -0.16), V(0.2, 0.25, 0.3) * s, 17, H @ roll(side * 0.25), c=slot, w=0.016)
+        for (y, z) in ((-0.1, -0.3), (0.05, -0.38), (-0.12, -0.08)):
+            ink_ball(m, hp(side * 0.5, y, z), V(0.075, 0.07, 0.075) * s, 17, H, c=slot, w=0.012)
+    ink_ball(m, hp(0.0, 0.12, -0.33), V(0.36, 0.3, 0.2) * s, 17, H, c=slot, w=0.016)
+    for x in (-0.22, 0.0, 0.22):
+        ink_ball(m, hp(x, -0.12, -0.42), V(0.085, 0.075, 0.08) * s, 17, H, c=slot, w=0.012)
     # fringe: soft waves along the front hairline, above the brows (head-local y 0.31 = the engine hairline)
     for j, x in enumerate((-0.27, -0.14, 0.0, 0.14, 0.27)):
         y = 0.43 - 0.05 * abs(x) / 0.27                  # bottom edge >= 0.36: clear of the brows (face layer y ~0.30-0.35)

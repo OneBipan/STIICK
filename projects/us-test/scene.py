@@ -54,7 +54,7 @@ END = round((float(WORDS[-1]["e"]) + 1.4) * 30) / 30
 MAX = toon.look(CharacterSpec("Max", "curl", skin="#ffe0c6", body="#2f6fe0", clothes="#ffffff", hair="#5a3420", hat="#2f6fe0",
                               cheek="#ff9a92", eyes="#3b2b72", mouth="#2a1426", ratio=1.08, band=(1.04, 1.12), expression="smile",
                               scale=0.84), hood=True, hair=True)
-GRAN = toon.look(CharacterSpec("Grandma", "plain", skin="#f7dfcc", body="#c4587e", clothes="#fbf4e4", hair="#d3d2dc", hat="#5b7cc4",
+GRAN = toon.look(CharacterSpec("Grandma", "plain", skin="#f7dfcc", body="#c4587e", clothes="#fbf4e4", hair="#c4c3cf", hat="#5b7cc4",
                                cheek="#f39cab", eyes="#3b2b72", mouth="#c8436c", ratio=1.06, band=(1.02, 1.10), expression="smile",
                                female=True, scale=0.93), hair=True, bun=True, glasses=True, earrings=True, skirt=True, necklace=True,
                  cardigan=True)     # American grandma: rose cardigan over a cream blouse, periwinkle dress, pearls (no sash)
@@ -359,7 +359,7 @@ def interior(m):
     place(m, "kenney-furniture/kitchenBlender", (4.7, 1.8, zc - 0.2), face=0.0, solid=False)
     for x in (ISL[0] - 0.86, ISL[0] + 0.86):
         place(m, "kenney-furniture/kitchenBar", (x, 0, ISL[2]), face=pi, colors=dict(cab, metal="counter"))
-    for x in (ISL[0] - 1.55, ISL[0] + 1.55):          # v3: stools at the ends (Grandma stands between them)
+    for x in (ISL[0] + 1.55,):                       # v3: one stool, at the far end (the near one filled the end shots)
         place(m, "kenney-furniture/stoolBar", (x, 0, ISL[2] - 1.1), face=0.0, colors={"carpet": "sofa_red"})
     for x in (ISL[0] - 0.9, ISL[0] + 0.9):
         place(m, "kenney-furniture/lampSquareCeiling", (x, WALL_H - 2.3 * FUR, ISL[2]), face=0.0)
@@ -770,7 +770,7 @@ TWO_AIM = (V(M3[0], 0, M3[2]) + V(G_AT[0], 0, G_AT[2])) / 2 + V(0, 2.3, 0)
 INS_D, INS_PITCH = 1.75, 36.0
 CAM_A1 = V(3.2, 2.4, -3.9)          # the aim after the doorway: Max walking in, Dad and Grandma ahead of him
 THREE_EYE = V(-0.4, 3.55, -1.2)      # v3: from the hall behind Max: Max, Dad and Grandma (facing us across the island)
-THREE_AIM = V(4.5, 2.25, -5.75)
+THREE_AIM = V(4.68, 2.25, -5.7)
 OTS_EYE = V(M3[0], 0, M3[2]) - _mg * 2.3 + _pp * 1.35 + V(0, 3.75, 0)  # over Max's left shoulder (high: his head small in the corner)
 _LAST = [-1e9]
 
@@ -816,7 +816,7 @@ cam.E(kt(max(LE(5) - 0.05, T_SHRUG1 - 0.1), 0.9), THREE_EYE + V(0.3, -0.05, -0.3
 # then ONE steady orbit round her right side to behind her right shoulder, into the phone screen
 t_g0 = kt(T_THERE + 0.35, 0.8)
 t_g3 = kt(max(T_INSERT + 1.0, t_g0 + 4.2), 0.5)
-cam.E(t_g0, OTS_EYE, lerp(HEAD_G, max_head(t_g0), 0.2) - V(0, 0.3, 0), 42)     # Max's head fully in frame (not cut at the edge)
+cam.E(t_g0, OTS_EYE + _mg * 1.0, HEAD_G - V(0, 0.3, 0), 41)                  # past Max's shoulder (he leaves the frame in motion)
 cam.K(t_g0 + (t_g3 - t_g0) * 0.4, HEAD_G - V(0, 0.2, 0), 3.4, Y_FRONT - 28, 10, 38)              # "staring at her phone"
 cam.K(t_g0 + (t_g3 - t_g0) * 0.66, HEAD_G - V(0, 0.2, 0), 3.0, Y_FRONT - 58, 9, 38, ease="linear")   # "very smug": 3/4
 cam.K(t_g0 + (t_g3 - t_g0) * 0.86, lerp(HEAD_G, PHONE0, 0.6), 2.3, Y_RIGHT - 10, 22, 35, ease="linear")
@@ -830,19 +830,21 @@ cam.E(tp2, orbit_eye(PHONE0, INS_D - 0.05, INS_YAW + 2, INS_PITCH), PHONE0, 32, 
 # across the island
 JAW_EYE = V(G_AT[0], 0, G_AT[2]) + _pp * 2.0 - _mg * 0.85 + V(0, 3.5, 0)
 _ie = orbit_eye(PHONE0, INS_D, INS_YAW, INS_PITCH)
-tq = kt(tp2 + 0.5, 0.4)                       # on the way from the phone to Max the lens passes Dad, laughing (he knew)
-cam.E(tq, lerp(_ie, JAW_EYE, 0.5) + _pp * 0.5 + V(0, 0.15, 0), np.asarray(DADS.head_at(tq), float) - V(0, 0.55, 0), 38, unwrap_near=INS_YAW)   # Dad, laughing: he knew
-tj = kt(max(T_JAW + 0.35, tq + 0.85), 0.5)
+tq0 = kt(tp2 + 0.4, 0.3)                      # pull back out of the screen first: her hands, the phone, her chin
+cam.E(tq0, _ie + (_ie - PHONE0) * 0.45 + V(0, 0.1, 0), PHONE0 + V(0, 0.28, 0) - _mg * 0.1, 38, unwrap_near=INS_YAW)
+tq = kt(tq0 + 0.55, 0.4)                      # on the way from the phone to Max the lens passes Dad, laughing (he knew)
+cam.E(tq, lerp(_ie, JAW_EYE, 0.6) + _pp * 0.6 + V(0, 0.15, 0), np.asarray(DADS.head_at(tq), float) - V(0, 0.4, 0), 38, unwrap_near=INS_YAW)
+tj = kt(max(T_JAW + 0.4, tq + 0.65), 0.5)
 cam.E(tj, JAW_EYE, max_head(tj) - V(0, 0.15, 0), 36, unwrap_near=INS_YAW)
 tj2 = kt(tj + 0.4, 0.3)
 cam.E(tj2, JAW_EYE - _mg * 0.12 + V(0, 0.03, 0), max_head(tj2) - V(0, 0.2, 0), 35, unwrap_near=INS_YAW)
 # the end: pull back to a wide side two-shot from her right (Max and Grandma both in frame; ~50 deg of turn), then push
 # in on her 3/4 front for the thumbs up (her right hand is on the lens side)
 REV_AIM = HEAD_GT - V(0, 0.45, 0) + _pp * 0.18
-SIDE_EYE = TWO_AIM + _pp * 6.6 - _mg * 0.7 + V(0, 1.25, 0)
+SIDE_EYE = TWO_AIM + _pp * 7.8 - _mg * 0.7 + V(0, 1.4, 0)
 t_a1 = kt(max(tj2 + 1.5, LW(9, "Grandma")), 0.5)
 t_rev = kt(max(t_a1 + 1.1, LW(9, "thumbs") + 0.3), 0.5)
-cam.E(t_a1, SIDE_EYE, TWO_AIM + V(0, 0.1, 0), 46, unwrap_near=INS_YAW)
+cam.E(t_a1, SIDE_EYE, TWO_AIM + V(0, 0.1, 0) - _mg * 0.05, 56, unwrap_near=INS_YAW)
 cam.K(t_rev, REV_AIM, 4.3, yaw_of(_pp - _mg * 0.45, INS_YAW), 9, 42)
 cam.K(kt(END, 0.6), REV_AIM, 3.9, yaw_of(_pp - _mg * 0.5, INS_YAW), 8, 40)                # slow push in
 
