@@ -244,7 +244,7 @@ export async function buildPorch(scene, manifest, opt = {}) {
     g.add(K.tag(hs, 'neighbour house'));
   }
   // distant hills, sky clouds
-  g.add(K.hills(5, { layers: [{ z: -60, h: 14, col: '#63b043', trees: 110 }, { z: -110, h: 46, col: '#5aa35c', trees: 90 }, { z: -170, h: 66, col: '#5b95c4', trees: 0, ridges: true }, { z: -230, h: 95, col: '#7fb0d6', trees: 0, ridges: true }] }));
+  g.add(K.hills(5, { layers: [{ z: -60, h: 14, col: '#63b043', trees: 110 }, { z: -110, h: 62, col: '#5aa35c', trees: 110 }, { z: -170, h: 105, col: '#5b95c4', trees: 0, ridges: true }, { z: -240, h: 150, col: '#86b5da', trees: 0, ridges: true }] }));
   const cl = opt.clouds || [[-30, 80, -150, 16], [12, 96, -170, 20], [38, 70, -140, 14], [-10, 62, -120, 11], [28, 110, -190, 22], [-42, 100, -175, 18]];
   cl.forEach(([x, y, z, s], i) => { const c = K.cloud(400 + i, s); c.position.set(x, y, z); g.add(c); });
   return { group: g, ground: 0 };
@@ -325,7 +325,7 @@ export async function buildKitchen(scene, manifest, opt = {}) {
     shed.add(bb(M.trim, -0.5, 0.5, 0, 1.9, 0, 0.04)); shed.add(bb(K.mat('#fbf8f0'), -0.48, 0.48, 0.9, 0.98, 0.04, 0.06));
     g.add(K.tag(shed, 'shed'));
     g.add(K.grassClumps(620, -10, 10, -20, -3.3, 1500, { y: -0.5, size: 0.2, avoid: [[-6, 6, -9.2, -8.7]] }));
-    g.add(K.hills(6, { x: 0, layers: [{ z: -55, h: 9, col: '#63b043', trees: 80 }, { z: -95, h: 18, col: '#5aa35c', trees: 60 }, { z: -150, h: 40, col: '#80a9c6', trees: 0, peaks: true }] }));
+    g.add(K.hills(6, { x: 0, layers: [{ z: -55, h: 4, col: '#7cc24a', trees: 60 }, { z: -95, h: 9, col: '#6db556', trees: 50 }, { z: -160, h: 16, col: '#7fb0d6', trees: 0, ridges: true }] }));
     [[-14, 22, -110, 12], [12, 30, -130, 14], [-2, 40, -150, 16], [26, 18, -100, 9]].forEach(([x, y, z, s], i) => { const c = K.cloud(800 + i, s); c.position.set(x, y, z); g.add(c); });
   }
 
@@ -443,8 +443,8 @@ export async function buildKitchen(scene, manifest, opt = {}) {
   { const pie = new THREE.Group(); pie.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.05, 28), K.mat('#e7a650', { rough: 0.6 })).translateY(0.025)); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.012, 0.02), K.mat('#f0bd6c')); s.position.y = 0.052; s.rotation.y = i * 0.63; pie.add(s); } const p = K.plate(0.18, '#d8402f'); p.userData.prop = null; pie.add(p); pie.children.forEach(c => c !== p && (c.position.y += 0.02)); pie.position.set(-0.62, top, -0.9); g.add(K.tag(pie, 'pie')); }
   { const mb = K.bowl(0.12, '#f2f0ea'); mb.position.set(-0.28, top, -1.18); g.add(mb); const sp = K.utensil('spoon'); sp.rotation.set(0, 0.4, Math.PI / 2); sp.position.set(-0.4, top + 0.012, -1.02); g.add(sp); }
   // stools (CC0 glTF, saturated) and a rug
-  await place(g, manifest, 'stool', { pos: [0.1, 0, iz1 + 0.5], rotY: 0.3, tag: 'stool', sat: 1.6, tint: '#ffd9b0' });
-  await place(g, manifest, 'stool', { pos: [0.7, 0, iz1 + 0.45], rotY: -0.4, tag: 'stool', sat: 1.6, tint: '#ffd9b0' });
+  await place(g, manifest, 'stool', { pos: [0.1, 0, iz1 + 0.5], rotY: 0.3, tag: 'stool', sat: 1.9, tint: '#ffc27a' });
+  await place(g, manifest, 'stool', { pos: [0.7, 0, iz1 + 0.45], rotY: -0.4, tag: 'stool', sat: 1.9, tint: '#ffc27a' });
   { const r = K.rug(2.2, 1.1, { cols: ['#c7402f', '#f3e3c3', '#2f78c8', '#f5c242'] }); r.position.set(-0.3, 0, 0.35); g.add(r); }
   if (opt.potRack !== false) { const pr = K.potRack(1.0, 0.36, 0.22); pr.position.set(0, HH - 0.2, (iz0 + iz1) / 2); g.add(pr); }
   { const tw = K.teaTowel(0.22, 0.3, '#d8402f'); tw.position.set(-0.32, ih - 0.32, iz1 + 0.05); g.add(tw); }

@@ -240,7 +240,11 @@ export function blobGeo(r, rad, detail = 2, lump = 0.18, sq = [1, 1, 1]) {
     v.fromBufferAttribute(p, i); const n = v.clone().normalize();
     const k = 1 + lump * (Math.sin(n.x * 4.1 + ph[0]) * Math.sin(n.y * 3.7 + ph[1]) * Math.sin(n.z * 4.3 + ph[2]) + 0.35 * Math.sin(n.x * 9 + n.z * 7 + ph[1]));
     v.multiplyScalar(k); v.set(v.x * sq[0], v.y * sq[1], v.z * sq[2]); p.setXYZ(i, v.x, v.y, v.z);
-    uv[i * 2] = Math.atan2(n.x, n.z) / (2 * Math.PI) * 2 + 0.5; uv[i * 2 + 1] = n.y * 0.8 + 0.5;
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);           // box projection in metres (no pole smear)
+    const tile = 0.9 * Math.max(0.35, rad);
+    if (ay >= ax && ay >= az) { uv[i * 2] = v.x / tile; uv[i * 2 + 1] = v.z / tile; }
+    else if (ax >= az) { uv[i * 2] = v.z / tile; uv[i * 2 + 1] = v.y / tile; }
+    else { uv[i * 2] = v.x / tile; uv[i * 2 + 1] = v.y / tile; }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.computeVertexNormals();

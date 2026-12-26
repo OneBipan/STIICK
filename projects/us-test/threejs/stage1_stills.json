@@ -54,7 +54,7 @@
     "ink_px": 8.0,
     "vignette": 0.1,
     "msaa": 4,
-    "head_emissive": 0.3,
+    "head_emissive": 0.12,
     "sun": {
      "intensity": 2.6,
      "color": "#ffffff",
@@ -105,9 +105,9 @@
      "far": 520
     },
     "bloom": {
-     "strength": 0.22,
-     "radius": 0.45,
-     "threshold": 0.92
+     "strength": 0.3,
+     "radius": 0.4,
+     "threshold": 2.0
     },
     "grade": {
      "sat": 1.04,
@@ -373,12 +373,12 @@
    "camera": {
     "pos": [
      -0.35,
-     1.6,
+     1.85,
      2.6
     ],
     "target": [
      -0.25,
-     1.0,
+     0.9,
      -2.0
     ],
     "fov": 48,
@@ -387,12 +387,12 @@
      "t1": 2,
      "pos": [
       -0.35,
-      1.6,
+      1.85,
       2.4
      ],
      "target": [
       -0.24,
-      1.0,
+      0.9,
       -2.0
      ],
      "fov": 47
@@ -411,7 +411,7 @@
     "ink_px": 7.5,
     "vignette": 0.1,
     "msaa": 4,
-    "head_emissive": 0.3,
+    "head_emissive": 0.12,
     "sun": {
      "intensity": 3.2,
      "color": "#ffffff",
@@ -466,9 +466,9 @@
      "color": "#fff6ec"
     },
     "bloom": {
-     "strength": 0.25,
-     "radius": 0.45,
-     "threshold": 0.9
+     "strength": 0.3,
+     "radius": 0.4,
+     "threshold": 2.0
     },
     "grade": {
      "sat": 1.2,

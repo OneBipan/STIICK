@@ -29,8 +29,8 @@ function roundBar(g, x0, y0, x1, y1, w) {
 function eye(g, side, st, style, gaze) {
   // side +1 = the character's left (+X), -1 = right
   const cx = X(side * 19.5), cy = Y(4);
-  const ew = 31 * PX, eh = 24 * PX * (st.pupil ?? 1);
-  const pw = 18 * PX * (st.pupil ?? 1), ph = 22 * PX * (st.pupil ?? 1);
+  const ew = 34 * PX, eh = 26 * PX * (st.pupil ?? 1);
+  const pw = 20 * PX * (st.pupil ?? 1), ph = 24.5 * PX * (st.pupil ?? 1);
   const lid = st.blink ? 1 : st.lid;
   const px = cx + (gaze?.[0] ?? 0) * 3.5 * PX, py = cy - (gaze?.[1] ?? 0) * 2.5 * PX;
   const lidY = cy - ph / 2 + lid * ph * 0.95;               // lid line
