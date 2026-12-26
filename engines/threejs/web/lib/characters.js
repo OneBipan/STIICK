@@ -141,7 +141,7 @@ function hairMeshes(kind, R, colorHex) {
   const out = [];
   const shell = (r, phiS, phiL, thS, thL) => new THREE.Mesh(new THREE.SphereGeometry(r, 40, 24, phiS, phiL, thS, thL), mat);
   if (kind === 'short') {
-    out.push(shell(R * 1.045, 0, Math.PI * 2, 0, 0.98));
+    const top = shell(R * 1.045, 0, Math.PI * 2, 0, 1.0); top.rotation.x = -0.32; out.push(top);
     const back = shell(R * 1.04, Math.PI * 0.92, Math.PI * 1.16, 0.5, 1.15);  // sides + back down to the ears
     out.push(back);
     const rnd = [[0.1, 0.93, 0.42, 0.38], [-0.28, 0.9, 0.34, 0.33], [0.36, 0.86, 0.26, 0.3], [-0.02, 0.99, 0.02, 0.4]];
@@ -150,7 +150,7 @@ function hairMeshes(kind, R, colorHex) {
       t.scale.set(1.2, 0.55, 1); t.position.set(x * R, y * R, z * R); t.rotation.z = x * 0.6; out.push(t);
     }
   } else if (kind === 'bun') {
-    out.push(shell(R * 1.05, 0, Math.PI * 2, 0, 1.02));
+    const top = shell(R * 1.05, 0, Math.PI * 2, 0, 1.05); top.rotation.x = -0.3; out.push(top);
     out.push(shell(R * 1.045, Math.PI * 0.92, Math.PI * 1.16, 0.4, 1.25));
     const bun = new THREE.Mesh(new THREE.SphereGeometry(R * 0.43, 26, 18), mat);
     bun.position.set(0, R * 0.92, -R * 0.42); bun.scale.set(1, 0.9, 1); out.push(bun);
@@ -159,7 +159,7 @@ function hairMeshes(kind, R, colorHex) {
       w.position.set(sx * R * 0.86, R * 0.18, -R * 0.12); w.scale.set(0.55, 1, 1); out.push(w);
     }
   } else if (kind === 'bob') {
-    out.push(shell(R * 1.06, 0, Math.PI * 2, 0, 1.05));
+    const top = shell(R * 1.06, 0, Math.PI * 2, 0, 1.08); top.rotation.x = -0.22; out.push(top);
     const sides = shell(R * 1.13, Math.PI * 0.78, Math.PI * 1.44, 0.35, 1.75);  // jaw-length bob
     out.push(sides);
     const fringe = new THREE.Mesh(new THREE.SphereGeometry(R * 1.075, 32, 10, Math.PI * 0.2, Math.PI * 0.6, 0.45, 0.5), mat);
@@ -261,8 +261,6 @@ export class Character {
       this.ink(this.U(bag));
       const flap = new THREE.Mesh(new RoundedBoxGeometry(0.31, 0.12, 0.02, 2, 0.008), cloth('#5e3e25', 0.7));
       flap.position.set(0.212, rig.hipY + 0.09, 0.075); flap.rotation.y = 0.25; flap.castShadow = true; this.U(flap);
-      const strap = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.13, rig.shY + 0.01, 0.0), V(-0.05, rig.shY - 0.08, 0.125), V(0.08, rig.hipY + 0.2, 0.12), V(0.18, rig.hipY + 0.12, 0.06)]), 20, 0.013, 6), bm);
-      strap.castShadow = true; this.U(strap);
     }
     // neck
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.08, 14), mats.head);

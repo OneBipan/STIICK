@@ -41,8 +41,8 @@ export async function buildPorch(scene, manifest) {
   const g = new THREE.Group(); scene.add(g);
   const M = {
     siding: await pbr('siding', { tint: 0xb9cad8, scale: 2.0 }),
-    roof: await pbr('roof', { tint: 0x8a8d94, scale: 1.6, rot: Math.PI / 2 }),
-    lawn: await pbr('lawn', { tint: 0x9fc07a, scale: 2.5 }),
+    roof: await pbr('roof', { tint: 0x8a8d94, scale: 1.6, rot: 0 }),
+    lawn: await pbr('lawn', { tint: 0xc4e08e, scale: 2.5 }),
     deck: await pbr('deck', { tint: 0x9a9a9a, scale: 1.4 }),
     pave: await pbr('pavement', { tint: 0xe2ddd5, scale: 1.5 }),
     asphalt: await pbr('asphalt', { tint: 0x8a8a8a, scale: 3.0 }),
@@ -205,8 +205,8 @@ export async function buildKitchen(scene, manifest) {
   const g = new THREE.Group(); scene.add(g);
   const M = {
     floor: await pbr('floor', { scale: 2.2, rot: Math.PI / 2 }),
-    wall: await pbr('plaster', { tint: 0xf2ead8, scale: 2.5, normalScale: 0.5 }),
-    ceil: await pbr('ceiling', { tint: 0xf6f4ef, scale: 2.5, normalScale: 0.4 }),
+    wall: await pbr('plaster', { tint: 0xfff2dc, scale: 2.5, normalScale: 0.5 }),
+    ceil: paint(0xf4f2ed, 0.92),
     tile: await pbr('subway', { scale: 0.9, rot: Math.PI / 2, rough: 0.6 }),
     butcher: await pbr('butcher', { tint: 0xe0b98c, scale: 1.2 }),
     lawn: await pbr('lawn', { tint: 0x9fc07a, scale: 2.5 }),
@@ -260,8 +260,8 @@ export async function buildKitchen(scene, manifest) {
   // outside: lawn, a fence and the neighbour's house (seen through the windows)
   g.add(bb(M.lawn, -20, 20, -0.4, -0.3, -25, -3.2, { cast: false }));
   g.add(bb(M.lawn, 3.0, 25, -0.4, -0.3, -25, 15, { cast: false }));
-  g.add(bb(M.fence, -20, 20, -0.3, 1.5, -9.0, -8.9));
-  g.add(bb(M.fence, 9.0, 9.1, -0.3, 1.5, -9, 10));
+  g.add(bb(M.fence, -20, 20, -0.3, 0.9, -9.0, -8.9));
+  g.add(bb(M.fence, 9.0, 9.1, -0.3, 0.9, -9, 10));
   g.add(bb(M.siding, -6, 6, -0.3, 6, -16, -15.8));
   g.add(bb(M.siding, 14, 14.2, -0.3, 6, -8, 8));
 
@@ -332,7 +332,7 @@ export async function buildKitchen(scene, manifest) {
   await place(g, manifest, 'stool', { pos: [0.0, 0, iz1 + 0.42], rotY: 0.3 });
   await place(g, manifest, 'stool', { pos: [0.62, 0, iz1 + 0.4], rotY: -0.4 });
   // pendants over the island
-  for (const x of [-0.5, 0.5]) await place(g, manifest, 'pendant', { pos: [x, HH - 1.17, (iz0 + iz1) / 2] });
+  for (const x of [-0.6, 0.6]) await place(g, manifest, 'pendant', { pos: [x, HH - 1.17 + 0.32, (iz0 + iz1) / 2] });
   // props
   const top = ih + 0.028, ct = ch + 0.04;
   await place(g, manifest, 'bowl', { pos: [-0.45, top, -0.8], scale: 0.85 });
@@ -346,6 +346,10 @@ export async function buildKitchen(scene, manifest) {
   await place(g, manifest, 'succulent', { pos: [X1 - 0.08, rw[2] + 0.02, -1.2], scale: 1.0 });
   await place(g, manifest, 'vase', { pos: [0.2, 2.035, Z0 + 0.13], height: 0.3 });
   await place(g, manifest, 'bowl', { pos: [0.2, 1.655, Z0 + 0.13], scale: 0.6 });
-  await place(g, manifest, 'clock', { pos: [sx, 2.28, Z0 + 0.03], rotX: Math.PI / 2, height: 0.3 });
-  return { group: g, ground: 0, lights: [[-0.5, HH - 0.95, (iz0 + iz1) / 2], [0.5, HH - 0.95, (iz0 + iz1) / 2]] };
+  const clock = await place(g, manifest, 'clock', { pos: [sx, 2.27, Z0 + 0.005], height: 0.3 });
+  clock?.traverse(o => {                       // four o'clock (the story's 'every afternoon at four')
+    if (o.name === 'wall_clock_hours_hand') o.rotation.z += 150 * Math.PI / 180;
+    if (o.name === 'wall_clock_minute_hand') o.rotation.z += 90 * Math.PI / 180;
+  });
+  return { group: g, ground: 0, lights: [[-0.6, HH - 0.63, (iz0 + iz1) / 2], [0.6, HH - 0.63, (iz0 + iz1) / 2]] };
 }
