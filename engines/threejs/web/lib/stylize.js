@@ -135,12 +135,12 @@ export const tex = {
     g.strokeStyle = cols[3]; g.lineWidth = 6; g.strokeRect(40, 40, w - 80, h - 80);
   })),
   leaves: (base = '#4fa33a', seed = 23, blossom = null) => memo('lv' + base + seed + blossom, () => canvasTex(512, 512, (g, w) => {
-    const r = rng(seed); g.fillStyle = css(C(base).offsetHSL(0, 0, -0.08)); g.fillRect(0, 0, w, w);
-    for (let i = 0; i < 900; i++) {
-      const x = r() * w, y = r() * w, s = 7 + r() * 12, a = r() * 6.28;
-      const c = blossom && r() < 0.62 ? jitter(r() < 0.6 ? blossom : '#ffffff', r, 0.02, 0.1, 0.08) : jitter(base, r, 0.05, 0.16, 0.22);
+    const r = rng(seed); g.fillStyle = css(C(base).offsetHSL(0, 0, -0.03)); g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 1400; i++) {
+      const x = r() * w, y = r() * w, s = 6 + r() * 9, a = r() * 6.28;
+      const c = blossom && r() < 0.45 ? jitter(r() < 0.65 ? blossom : '#ffffff', r, 0.02, 0.08, 0.06) : jitter(base, r, 0.03, 0.08, 0.1);
       g.fillStyle = css(c); g.beginPath(); g.ellipse(x, y, s, s * 0.55, a, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(20,50,10,0.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - Math.cos(a) * s * 0.8, y - Math.sin(a) * s * 0.8); g.lineTo(x + Math.cos(a) * s * 0.8, y + Math.sin(a) * s * 0.8); g.stroke();
+      if (i % 3 === 0) { g.strokeStyle = 'rgba(20,50,10,0.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - Math.cos(a) * s * 0.7, y - Math.sin(a) * s * 0.7); g.lineTo(x + Math.cos(a) * s * 0.7, y + Math.sin(a) * s * 0.7); g.stroke(); }
     }
   })),
   bark: () => memo('bark', () => canvasTex(128, 256, (g, w, h) => {
@@ -270,7 +270,7 @@ function leafCards(r, clumps, per, size, cols) {
   let i = 0;
   for (const [c, rad] of clumps) for (let j = 0; j < per; j++) {
     d.set(r() * 2 - 1, r() * 2 - 0.7, r() * 2 - 1).normalize();
-    p.copy(c).addScaledVector(d, rad * (0.92 + r() * 0.2));
+    p.copy(c).addScaledVector(d, rad * (0.88 + r() * 0.2));
     q.setFromUnitVectors(up, d); q2.setFromAxisAngle(d, r() * 6.28); q.premultiply(q2);
     const sc = size * (0.7 + r() * 0.6); M.compose(p, q, s.set(sc * 0.7, sc, sc)); m.setMatrixAt(i, M);
     const top = (d.y + 1) / 2; const col = jitter(cols[(r() * cols.length) | 0], r, 0.03, 0.1, 0.12); col.multiplyScalar(0.8 + top * 0.35); m.setColorAt(i, col); i++;
@@ -319,8 +319,8 @@ export function tree(seed, o = {}) {
       colorize(bg, new THREE.Color(1, 1, 1).multiplyScalar(Math.min(1.1, shade)).multiply(jitter('#ffffff', r, 0, 0, 0.12)));
       geos.push(bg); clumpList.push([c, rad]);
     }
-    const per = o.cards ?? 42;
-    if (per > 0) grp.add(leafCards(r, clumpList, per, H * 0.06, kind === 'blossom' ? [o.blossom || '#f4a6c6', '#ffffff', o.blossom || '#f4a6c6', '#79b84a'] : [base, '#6cbf3c', '#3f8f2a']));
+    const per = o.cards ?? 85;
+    if (per > 0) grp.add(leafCards(r, clumpList, per, Math.min(0.42, H * 0.045), kind === 'blossom' ? [o.blossom || '#f4a6c6', '#ffffff', o.blossom || '#f4a6c6', '#79b84a'] : [base, '#6cbf3c', '#3f8f2a']));
     const f = new THREE.Mesh(merge(geos), leafMat(base, kind === 'blossom' ? (o.blossom || '#f4a6c6') : null, seed % 5));
     grp.add(f);
   }
@@ -621,11 +621,11 @@ export function potRack(w = 1.0, d = 0.4, drop = 0.45) {
     const L = Math.hypot(x1 - x0, z1 - z0); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, L, 8), br); b.rotation.z = Math.PI / 2; b.rotation.y = Math.atan2(-(z1 - z0), x1 - x0); b.position.set((x0 + x1) / 2, -drop, (z0 + z1) / 2); g.add(b);
   }
   for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, drop, 5), br); c.position.set(x * 0.9, -drop / 2, z * 0.9); g.add(c); }
-  const items = [pan('#2e2e34', 0.12), pot('#d8402f', 0.1, 0.12), pan('#c86a3a', 0.1), utensil('ladle'), pot('#2f78c8', 0.09, 0.1), pan('#2e2e34', 0.09), utensil('spoon', '#c98a4e')];
+  const items = [pan('#c86a3a', 0.11), utensil('ladle'), pot('#d8402f', 0.09, 0.11), utensil('whisk'), pan('#2e2e34', 0.1)];
   items.forEach((it, i) => {
     const x = -w / 2 + 0.08 + i * (w - 0.16) / (items.length - 1); const z = i % 2 ? d / 2 : -d / 2;
-    if (it.userData.prop === 'pot') { it.rotation.x = Math.PI / 2 - 0.3; it.position.set(x, -drop - 0.16, z); }
-    else if (it.userData.prop === 'pan') { it.rotation.y = i % 2 ? 0.2 : -0.2; it.position.set(x, -drop - 0.12 - 0.12 * 2.45, z); }
+    if (it.userData.prop === 'pot') { it.rotation.z = Math.PI / 2; it.position.set(x, -drop - 0.1, z); }
+    else if (it.userData.prop === 'pan') { it.rotation.y = Math.PI / 2 + (i % 2 ? 0.45 : -0.45); it.position.set(x, -drop - 0.03 - 0.11 * 2.45, z); }
     else it.position.set(x, -drop - 0.02, z);
     g.add(it);
   });

@@ -231,7 +231,7 @@ export async function buildPorch(scene, manifest, opt = {}) {
   for (const t of trees) { const tr = K.tree(100 + t.seed, t); tr.position.set(t.x, 0, t.z); tr.rotation.y = t.seed; g.add(tr); }
   for (let i = 0; i < 26; i++) {
     const r = rng(300 + i); const x = -40 + i * 3.2 + (r() - 0.5) * 2; const z = -28 - r() * 10;
-    const tr = K.tree(300 + i, { kind: r() < 0.5 ? 'pine' : 'round', h: 9 + r() * 6, color: r() < 0.5 ? '#4f9e34' : '#5fae3e' }); tr.position.set(x, 0, z); g.add(tr);
+    const tr = K.tree(300 + i, { kind: r() < 0.5 ? 'pine' : 'round', h: 9 + r() * 6, color: r() < 0.5 ? '#4f9e34' : '#5fae3e', cards: 25 }); tr.position.set(x, 0, z); g.add(tr);
   }
   // neighbour houses (mint and coral), partly seen past the side fences
   for (const [x, mat, roof, door] of [[-17, M.siding2, M.roof2, '#f5c242'], [17.5, M.siding3, M.roof, '#2f78c8']]) {
@@ -244,7 +244,7 @@ export async function buildPorch(scene, manifest, opt = {}) {
     g.add(K.tag(hs, 'neighbour house'));
   }
   // distant hills, sky clouds
-  g.add(K.hills(5, { layers: [{ z: -60, h: 14, col: '#63b043', trees: 110 }, { z: -100, h: 30, col: '#5aa35c', trees: 80 }, { z: -175, h: 78, col: '#86b0cc', trees: 0, peaks: true }] }));
+  g.add(K.hills(5, { layers: [{ z: -60, h: 14, col: '#63b043', trees: 110 }, { z: -110, h: 48, col: '#5aa35c', trees: 90 }, { z: -210, h: 125, col: '#6f9cc0', trees: 0, peaks: true }] }));
   const cl = opt.clouds || [[-30, 80, -150, 16], [12, 96, -170, 20], [38, 70, -140, 14], [-10, 62, -120, 11], [28, 110, -190, 22], [-42, 100, -175, 18]];
   cl.forEach(([x, y, z, s], i) => { const c = K.cloud(400 + i, s); c.position.set(x, y, z); g.add(c); });
   return { group: g, ground: 0 };
@@ -446,7 +446,7 @@ export async function buildKitchen(scene, manifest, opt = {}) {
   await place(g, manifest, 'stool', { pos: [0.1, 0, iz1 + 0.5], rotY: 0.3, tag: 'stool', sat: 1.6, tint: '#ffd9b0' });
   await place(g, manifest, 'stool', { pos: [0.7, 0, iz1 + 0.45], rotY: -0.4, tag: 'stool', sat: 1.6, tint: '#ffd9b0' });
   { const r = K.rug(2.2, 1.1, { cols: ['#c7402f', '#f3e3c3', '#2f78c8', '#f5c242'] }); r.position.set(-0.3, 0, 0.35); g.add(r); }
-  if (opt.potRack !== false) { const pr = K.potRack(1.0, 0.36, 0.3); pr.position.set(0, HH - 0.2, (iz0 + iz1) / 2); g.add(pr); }
+  if (opt.potRack !== false) { const pr = K.potRack(1.0, 0.36, 0.22); pr.position.set(0, HH - 0.2, (iz0 + iz1) / 2); g.add(pr); }
   { const tw = K.teaTowel(0.22, 0.3, '#d8402f'); tw.position.set(-0.32, ih - 0.32, iz1 + 0.05); g.add(tw); }
   { const bk = new THREE.Group(); bk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.22, 20, 1, true), K.mat('#ffffff', { map: K.tex.planks('#c9965a', 33, 6), side: THREE.DoubleSide })).translateY(0.11)); for (let i = 0; i < 6; i++) { const f = K.fruit(i % 2 ? 'orange' : 'apple', 40 + i); f.userData.prop = null; f.position.set(Math.cos(i) * 0.09, 0.17 + (i % 3) * 0.02, Math.sin(i) * 0.09); bk.add(f); } bk.position.set(-1.2, 0, -1.0); g.add(K.tag(bk, 'basket')); }
   // pendants: enamel domes over the island
