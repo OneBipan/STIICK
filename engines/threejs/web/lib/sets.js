@@ -207,6 +207,13 @@ export async function buildPorch(scene, manifest, opt = {}) {
     for (const x of [-0.6, 0.6]) for (const z of [-0.2, 0.15]) bench.add(rbox(K.mat('#2b2b30'), 0.05, 0.45, 0.05, x, 0.225, z, 0.01));
     bench.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); g.add(K.tag(bench, 'bench'));
   }
+  // path lights along the walk, pots on the steps, birdhouse, bicycle, porch table with lemonade
+  for (let z = 4.4; z < 11.6; z += 1.35) for (const x of [-0.98, 0.98]) { const pl = K.pathLight(); pl.position.set(x, 0, z + (x > 0 ? 0.6 : 0)); g.add(pl); }
+  [[-0.88, PZ + 0.18, '#c8643a', '#e8413c'], [0.88, PZ + 0.18, '#c8643a', '#f5c242'], [-0.88, PZ + 0.5, '#2f78c8', '#f07fb2'], [0.88, PZ + 0.5, '#d8402f', '#ffffff']].forEach(([x, z, pc, fl], i) => { const p = K.pottedPlant(820 + i, { r: 0.12, h: 0.16, pot: pc, flowers: fl, leaves: 6 }); p.position.set(x, PY - (z > PZ + 0.3 ? PY / 3 : 0) , z); g.add(p); });
+  { const b = K.birdhouse(); b.position.set(2.3, 0, 6.5); g.add(b); }
+  { const b = K.bicycle(); b.position.set(-2.75, 0, 3.35); b.rotation.y = 0.15; b.rotation.z = 0.12; g.add(b); }
+  { const t = new THREE.Group(); t.position.set(-1.9, PY, 1.35); t.add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 20), M.trim).translateY(0.5)); t.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.5, 8), M.trim).translateY(0.25)); const jug = K.jar(0.2, 0.05, '#f6e27a', '#f6e27a', false); jug.userData.prop = null; jug.position.y = 0.515; t.add(jug); for (const a of [0, 2]) { const gl = K.jar(0.1, 0.025, '#f6e27a', '#ffffff', false); gl.userData.prop = null; gl.position.set(Math.cos(a) * 0.14, 0.515, Math.sin(a) * 0.14); t.add(gl); } t.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(K.tag(t, 'lemonade table')); }
+  { const fl = new THREE.Group(); fl.position.set(PX - 0.13, PY + 1.6, PZ + 0.02); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6), M.brass); pole.rotation.z = -0.9; pole.position.set(0.38, 0.27, 0.05); fl.add(pole); const ft = K.tex.stripes(['#c8342b', '#ffffff'], 13, false); const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.4, 8, 2), K.mat('#ffffff', { map: ft, side: THREE.DoubleSide })); flag.position.set(0.62, 0.18, 0.06); flag.rotation.z = -0.9 + Math.PI / 2 - 0.65; fl.add(flag); const cn = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.2), K.mat('#2a4a8c', { side: THREE.DoubleSide })); cn.position.set(0.52, 0.33, 0.065); cn.rotation.z = flag.rotation.z; fl.add(cn); g.add(K.tag(fl, 'flag')); }
   // vegetable / flower garden on the left side yard with a low border
   {
     const fb1 = K.flowerBed(95, 2.8, 1.4, { n: 200, h: 0.35, palette: ['#e8413c', '#f5c242', '#ffffff', '#ff8a3d'] }); fb1.position.set(-6.4, 0, 8.4); g.add(fb1);
@@ -264,7 +271,7 @@ export async function buildKitchen(scene, manifest, opt = {}) {
     butcher: K.mat('#ffffff', { map: K.tex.planks('#e0a462', 23, 8), scale: 1.2, rough: 0.45 }),
     lower: K.mat('#7fb08e', { rough: 0.5 }), lowerDark: K.mat('#6a9c7a', { rough: 0.5 }),
     upper: K.mat('#fbf6ea', { rough: 0.45 }),
-    island: K.mat('#3f7fc4', { rough: 0.45 }), islandDark: K.mat('#356fae', { rough: 0.45 }),
+    island: K.mat('#ffffff', { map: K.tex.stripes(['#6fa8de', '#5f98d0'], 12, true), scale: 0.5, rough: 0.45 }), islandDark: K.mat('#5a92cc', { rough: 0.45 }),
     trim: K.mat('#fbf8f0', { rough: 0.45 }),
     steel: K.mat('#d4d8de', { rough: 0.3, metal: 0.85 }),
     dark: K.mat('#3a3b42', { rough: 0.4, metal: 0.4 }),
@@ -415,6 +422,11 @@ export async function buildKitchen(scene, manifest, opt = {}) {
     const fb = K.fruitBowl(900, 0.13, '#f5c242'); fb.position.set(1.62, top, Z0 + 0.32); g.add(fb);
     const ckb = K.cookbook('#2f78c8'); ckb.position.set(0.05, top, Z0 + 0.12); ckb.rotation.x = -0.25; g.add(ckb);
   }
+  // more counter / wall / island dressing
+  { const kb = K.knifeBlock(); kb.position.set(-2.25, ch + 0.025, Z0 + 0.22); g.add(kb); const bt = K.bottle('#3f9a35'); bt.position.set(-1.38, ch + 0.025, Z0 + 0.18); g.add(bt); const bt2 = K.bottle('#c8643a', 0.22); bt2.position.set(-1.46, ch + 0.025, Z0 + 0.26); g.add(bt2); const rd = K.radio(); rd.position.set(0.05, ch + 0.025, Z0 + 0.42); rd.rotation.y = -0.3; g.add(rd); }
+  { const cal = K.calendar(); cal.position.set(1.95, 1.55, Z0 + 0.005); g.add(cal); const ph = K.wallPhone(); ph.position.set(-1.6, 1.95, Z0 + 0.0); g.add(ph); }
+  { const top = ih + 0.03; const sp = K.shaker('#ffffff'); sp.position.set(0.12, top, -0.7); g.add(sp); const pp = K.shaker('#2b2b30'); pp.position.set(0.18, top, -0.68); g.add(pp); const cj = K.cookieJar(); cj.position.set(-0.8, top, -1.2); g.add(cj); const ck = K.cookiesPlate(); ck.position.set(0.05, top, -1.12); g.add(ck); for (const [x, z, c] of [[-0.05, -0.62, '#f5c242'], [0.65, -1.25, '#4fa597']]) { const mg = K.mug(c); mg.position.set(x, top, z); mg.rotation.y = 0.8; g.add(mg); } }
+  { const db = K.dogBowl(); db.position.set(-1.6, 0, 0.6); g.add(db); }
   // fridge: retro mint with chrome handles and kid drawings on magnets (right corner)
   {
     const fx0 = 1.86, fx1 = 2.74, fz1 = Z0 + 0.74, fh = 1.85;

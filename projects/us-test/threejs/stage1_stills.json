@@ -408,7 +408,7 @@
    "look": {
     "tone": "neutral",
     "exposure": 1.0,
-    "ink_px": 7.5,
+    "ink_px": 8.5,
     "vignette": 0.1,
     "msaa": 4,
     "head_emissive": 0.12,
@@ -441,7 +441,7 @@
     "hemi": {
      "sky": "#fff4e6",
      "ground": "#f0d2a8",
-     "intensity": 0.9
+     "intensity": 1.15
     },
     "rim": {
      "intensity": 0.6,
@@ -471,9 +471,9 @@
      "threshold": 2.0
     },
     "grade": {
-     "sat": 1.2,
-     "contrast": 1.04,
-     "lift": 0.01
+     "sat": 1.05,
+     "contrast": 1.0,
+     "lift": 0.03
     },
     "ao": {
      "intensity": 0.8,

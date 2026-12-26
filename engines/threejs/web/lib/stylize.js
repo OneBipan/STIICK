@@ -461,7 +461,7 @@ export function hills(seed, o = {}) {
       const yy = (y / (L.h * 2) + 0.5) * ridge; p.setXYZ(i, x, yy, -Math.pow(y / L.h, 2) * 3);
     }
     geo.computeVertexNormals();
-    const hm = new THREE.Mesh(geo, mat(L.col, { rough: 0.95, map: L.trees ? tex.grass(51) : null })); hm.position.set(o.x ?? 0, -0.5, L.z); hm.receiveShadow = false; g.add(hm);
+    const hm = new THREE.Mesh(geo, mat(L.col, { rough: 0.95, map: L.trees ? tex.grass(51) : null, emissive: L.col, ei: o.glow ?? 0.25 })); hm.position.set(o.x ?? 0, -0.5, L.z); hm.receiveShadow = false; g.add(hm);
     if (L.snow) { /* snowcaps unused (US hills) */ }
     if (L.trees) {
       const t = [];
@@ -483,7 +483,7 @@ export function cloud(seed, s = 6) {
   const r = rng(seed); const geos = [];
   for (let i = 0; i < 7; i++) { const sg = new THREE.SphereGeometry(s * (0.32 + r() * 0.25), 14, 10); sg.translate((i - 3) * s * 0.28 + (r() - 0.5) * s * 0.2, (r() * 0.25 + (3 - Math.abs(i - 3)) * 0.07) * s, (r() - 0.5) * s * 0.2); geos.push(sg); }
   const flat = merge(geos); flat.scale(1, 0.75, 0.5);
-  const m = new THREE.Mesh(flat, mat('#ffffff', { rough: 1, emissive: '#e8f2ff', ei: 0.55, fog: false }));
+  const m = new THREE.Mesh(flat, mat('#ffffff', { rough: 1, emissive: '#f2f7ff', ei: 0.8, fog: false }));
   return tag(m, 'cloud');
 }
 
@@ -636,3 +636,76 @@ export function potRack(w = 1.0, d = 0.4, drop = 0.45) {
   });
   return tag(shadow(g), 'pot rack');
 }
+
+// ---------------------------------------------------------------- more yard / kitchen props
+export function pathLight(col = '#2b2b30') {
+  const g = new THREE.Group(); const m = mat(col, { rough: 0.4, metal: 0.5 });
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 6), m).translateY(0.16));
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), mat('#fff3cf', { emissive: '#ffe7a8', ei: 0.9 })).translateY(0.36));
+  g.add(new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.05, 8), m).translateY(0.425));
+  return tag(shadow(g), 'path light');
+}
+export function birdhouse() {
+  const g = new THREE.Group(); const w = mat('#ffffff', { map: tex.planks('#e8b04a', 41, 3) });
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 8), mat('#7a4a28')).translateY(0.75));
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.2), w).translateY(1.62));
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.14, 4), mat('#c8342b')); roof.rotation.y = Math.PI / 4; roof.position.y = 1.81; g.add(roof);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.03, 12), mat('#2b1a10')); hole.position.set(0, 1.65, 0.101); g.add(hole);
+  return tag(shadow(g), 'birdhouse');
+}
+export function bicycle(col = '#2fa0c8') {
+  const g = new THREE.Group(); const fm = mat(col, { rough: 0.35, metal: 0.3 }), tm = mat('#25252b', { rough: 0.6 });
+  for (const x of [-0.42, 0.42]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 8, 28), tm); w.position.set(x, 0.33, 0); g.add(w); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8), mat('#d0d0d0', { metal: 0.8 })); hub.rotation.x = Math.PI / 2; hub.position.set(x, 0.33, 0); g.add(hub); }
+  const bar = (a, b) => { const d = new THREE.Vector3().subVectors(b, a); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, d.length(), 6), fm); c.position.copy(a).add(b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(c); };
+  const P = (x, y) => new THREE.Vector3(x, y, 0);
+  bar(P(-0.42, 0.33), P(-0.05, 0.33)); bar(P(-0.05, 0.33), P(-0.12, 0.72)); bar(P(-0.12, 0.72), P(0.32, 0.72)); bar(P(-0.05, 0.33), P(0.32, 0.72)); bar(P(0.32, 0.72), P(0.42, 0.33)); bar(P(0.32, 0.72), P(0.3, 0.9)); bar(P(-0.42, 0.33), P(-0.12, 0.72));
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.1), tm); seat.position.set(-0.14, 0.78, 0); g.add(seat);
+  const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.42, 6), tm); hb.rotation.x = Math.PI / 2; hb.position.set(0.3, 0.92, 0); g.add(hb);
+  const bsk = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.26), mat('#c9965a')); bsk.position.set(0.44, 0.84, 0); g.add(bsk);
+  return tag(shadow(g), 'bicycle');
+}
+export function shaker(col = '#ffffff') {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.08, 12), mat(col, { rough: 0.3 })).translateY(0.04));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 6, 0, 6.3, 0, Math.PI / 2), mat('#d0d4da', { metal: 0.8, rough: 0.25 })).translateY(0.08));
+  return tag(shadow(g), 'shaker');
+}
+export function cookieJar() {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(lathe([[0.001, 0], [0.08, 0], [0.095, 0.06], [0.09, 0.15], [0.06, 0.17], [0.001, 0.17]], 24), mat('#f3e9d6', { rough: 0.3 })));
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 20), mat('#2f78c8', { rough: 0.3 })).translateY(0.18));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), mat('#2f78c8')).translateY(0.21));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.096, 0.03, 24, 1, true), mat('#d8402f')); band.position.y = 0.09; g.add(band);
+  return tag(shadow(g), 'cookie jar');
+}
+export function cookiesPlate() {
+  const g = new THREE.Group(); const p = plate(0.11, '#f5c242'); p.userData.prop = null; g.add(p);
+  for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.012, 14), mat('#c98a3e', { rough: 0.7 })); c.position.set(Math.cos(i) * 0.05, 0.03 + (i % 2) * 0.012, Math.sin(i) * 0.05); c.rotation.x = (i % 3 - 1) * 0.2; g.add(c); }
+  return tag(shadow(g), 'cookies');
+}
+export function bottle(col = '#3f9a35', h = 0.26) {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(lathe([[0.001, 0], [0.035, 0], [0.035, h * 0.62], [0.012, h * 0.8], [0.012, h], [0.001, h]], 16), mat(col, { rough: 0.15 })));
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, h * 0.22, 16, 1, true), mat('#fbf6e8')).translateY(h * 0.32));
+  return tag(shadow(g), 'bottle');
+}
+export function knifeBlock() {
+  const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.14), mat('#ffffff', { map: tex.planks('#a8642f', 51, 3) })); b.rotation.x = -0.3; b.position.y = 0.1; g.add(b);
+  for (let i = 0; i < 4; i++) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.08, 0.025), mat('#2b2b30')); h.position.set(-0.035 + i * 0.023, 0.23, -0.03 + (i % 2) * 0.03); h.rotation.x = -0.3; g.add(h); }
+  return tag(shadow(g), 'knife block');
+}
+export function radio() {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.15, 0.1), mat('#4fa597', { rough: 0.35 })).translateY(0.075));
+  const sp = new THREE.Mesh(new THREE.CircleGeometry(0.05, 18), mat('#f3e9d6')); sp.position.set(-0.06, 0.075, 0.051); g.add(sp);
+  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 12), mat('#d9ac4a', { metal: 0.8, rough: 0.3 })); dial.rotation.x = Math.PI / 2; dial.position.set(0.07, 0.075, 0.055); g.add(dial);
+  return tag(shadow(g), 'radio');
+}
+export function calendar() {
+  const g = new THREE.Group(); const t = canvasTex(128, 192, (c, w, h) => { c.fillStyle = '#fbf6e8'; c.fillRect(0, 0, w, h); c.fillStyle = '#6fbf4a'; c.fillRect(6, 6, w - 12, 70); c.fillStyle = '#f7c948'; c.beginPath(); c.arc(90, 30, 14, 0, 7); c.fill(); c.fillStyle = '#c8342b'; c.fillRect(0, 80, w, 14); c.fillStyle = '#9a8f7a'; for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) c.fillRect(8 + j * 16, 104 + i * 16, 10, 8); c.fillStyle = '#c8342b'; c.fillRect(8 + 3 * 16, 104 + 2 * 16, 10, 8); });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.36), mat('#ffffff', { map: t })); p.position.z = 0.004; g.add(p);
+  return tag(g, 'calendar');
+}
+export function wallPhone() {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.2, 0.06), mat('#f2c84b', { rough: 0.35 })).translateZ(0.03));
+  const hs = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.16, 6, 10), mat('#f2c84b', { rough: 0.35 })); hs.position.set(-0.07, 0, 0.07); g.add(hs);
+  const cord = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 30, Math.PI * 6), mat('#f2c84b')); cord.scale.set(0.6, 3, 0.6); cord.position.set(-0.07, -0.25, 0.07); g.add(cord);
+  return tag(shadow(g), 'wall phone');
+}
+export function dogBowl() { const g = new THREE.Group(); const b = bowl(0.09, '#d8402f'); b.userData.prop = null; g.add(b); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.01, 16), mat('#8a5a32')).translateY(0.035)); return tag(g, 'dog bowl'); }
