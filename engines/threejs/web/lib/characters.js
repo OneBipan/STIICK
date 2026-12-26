@@ -386,11 +386,11 @@ export class Character {
       const tube = new THREE.Mesh(limbGeo(H, E, W, dressed ? rig.legR * 0.9 : rig.legR), legMat);
       tube.castShadow = tube.receiveShadow = true; this.limbs.add(tube); this.ink(tube);
       const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.1 * rig.hand, 0.075, 0.19 * rig.hand, 3, 0.035), mats.shoes);
-      shoe.position.set(W.x, 0.0375, W.z + 0.04 * rig.hand); shoe.rotation.y = l.yaw ?? side * -0.08;
+      shoe.position.set(W.x, W.y - 0.0375, W.z + 0.04 * rig.hand); shoe.rotation.y = l.yaw ?? side * -0.08;
       shoe.castShadow = shoe.receiveShadow = true; this.limbs.add(shoe); this.ink(shoe);
       if (spec.sole) {
         const so = new THREE.Mesh(new RoundedBoxGeometry(0.104 * rig.hand, 0.02, 0.194 * rig.hand, 2, 0.008), cloth(spec.sole, 0.6));
-        so.position.set(W.x, 0.01, W.z + 0.04 * rig.hand); so.rotation.y = shoe.rotation.y; this.limbs.add(so);
+        so.position.set(W.x, W.y - 0.065, W.z + 0.04 * rig.hand); so.rotation.y = shoe.rotation.y; this.limbs.add(so);
       }
     }
     if (p.prop === 'phone') this.addPhone(p.phoneOffset);

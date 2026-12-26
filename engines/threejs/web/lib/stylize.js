@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './look.js';
+import { fluffyTree, fluffyBush, treeLine as _treeLine } from './foliage.js';
 
 // ---------------------------------------------------------------- colour helpers
 const C = h => new THREE.Color(h);
@@ -289,6 +290,7 @@ export function tree(seed, o = {}) {
   const r = rng(seed); const kind = o.kind || 'round'; const H = o.h ?? 5;
   const grp = new THREE.Group();
   barkMat = barkMat || mat('#ffffff', { map: tex.bark(), rough: 0.9 });
+  if (kind !== 'pine') return fluffyTree(seed, o);
   if (kind === 'pine') {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.025, H * 0.04, H * 0.3, 8), barkMat); trunk.position.y = H * 0.15; grp.add(trunk);
     const geos = []; const tiers = 4 + (r() * 2 | 0);
@@ -344,6 +346,7 @@ function taperTube(curve, r0, r1, rad = 8) {
 
 // bush: a few blobs (optionally flowering: coloured dots texture)
 export function bush(seed, o = {}) {
+  if (!o.legacy) return fluffyBush(seed, o);
   const r = rng(seed); const R = o.r ?? 0.5; const geos = []; const n = o.n ?? 4;
   for (let i = 0; i < n; i++) {
     const a = r() * 6.28, d = R * 0.45 * r();
@@ -709,3 +712,20 @@ export function wallPhone() {
   return tag(shadow(g), 'wall phone');
 }
 export function dogBowl() { const g = new THREE.Group(); const b = bowl(0.09, '#d8402f'); b.userData.prop = null; g.add(b); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.01, 16), mat('#8a5a32')).translateY(0.035)); return tag(g, 'dog bowl'); }
+
+// layered tree line (fluffy broadleaf + pines) behind a set
+export function treeLine(seed, rows) { return _treeLine(seed, rows, (sd, o) => tree(sd, { kind: 'pine', castShadow: false, ...o })); }
+
+// self-lit copy of a material: adds albedo x k (after lighting) so a set seen through a window reads as bright daylight
+// (keeps the source material's shader patches; maps, vertex and instance colours all carry through diffuseColor)
+const SELF = new Map();
+export function selfLit(src, k = 0.5) {
+  if (Array.isArray(src)) return src.map(m => selfLit(m, k));
+  if (!src || src.userData?.selfLit || !src.isMeshStandardMaterial) return src;
+  const key = src.uuid + k; if (SELF.has(key)) return SELF.get(key);
+  const m = src.clone(); m.userData = { ...src.userData, selfLit: k };
+  const prev = src.onBeforeCompile; const prevKey = src.customProgramCacheKey?.bind(src);
+  m.onBeforeCompile = (sh, r) => { prev?.call(src, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * ' + k.toFixed(3) + ';\n#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => (prevKey ? prevKey() : '') + 'self' + k;
+  SELF.set(key, m); return m;
+}

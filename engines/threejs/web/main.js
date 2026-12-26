@@ -131,6 +131,11 @@ S.setup = async function (shot) {
     const rim = new THREE.DirectionalLight(new THREE.Color(look.rim.color ?? 0xeaf2ff), look.rim.intensity ?? 1.0);
     rim.position.copy(st).add(v3(look.rim.dir || [0.4, 0.6, -1]).normalize().multiplyScalar(40)); rim.target.position.copy(st); scene.add(rim, rim.target);
   }
+  if (look.fill) {                                                   // soft key-side fill / bounce from behind the camera (no shadows)
+    const fl = new THREE.DirectionalLight(new THREE.Color(look.fill.color ?? 0xfff3e6), look.fill.intensity ?? 0.8);
+    const cp = v3(shot.camera.pos), ct = v3(shot.camera.target);
+    fl.position.copy(cp).add(cp.clone().sub(ct).normalize().multiplyScalar(10)).add(v3(look.fill.offset || [1.5, 3, 0])); fl.target.position.copy(ct); scene.add(fl, fl.target);
+  }
   if (look.hemi) scene.add(new THREE.HemisphereLight(new THREE.Color(look.hemi.sky ?? '#dfeeff'), new THREE.Color(look.hemi.ground ?? '#e8c9a0'), look.hemi.intensity ?? 0.4));
 
   // set
@@ -161,9 +166,11 @@ S.setup = async function (shot) {
     scene.add(ch.root);
     ch.root.updateMatrixWorld(true);
     const pose = JSON.parse(JSON.stringify(c.pose || {}));
+    ch.upper.rotation.set(pose.lean ?? 0, pose.twist ?? 0, pose.tilt ?? 0); ch.root.updateMatrixWorld(true);
     for (const k of ['armR', 'armL', 'legR', 'legL']) {            // world-space targets (handW / poleW / footW) -> character frame
-      const a = pose[k]; if (!a) continue;
-      for (const [w, l] of [['handW', 'hand'], ['poleW', 'pole'], ['footW', 'foot']]) if (a[w]) { a[l] = ch.root.worldToLocal(v3(a[w])).toArray(); }
+      const a = pose[k]; if (!a) continue;                          // arm targets live in the (leaning) upper-body frame
+      const toLocal = k.startsWith('arm') ? (w => ch.upper.worldToLocal(v3(w)).add(new THREE.Vector3(0, ch.rig.hipY, 0))) : (w => ch.root.worldToLocal(v3(w)));
+      for (const [w, l] of [['handW', 'hand'], ['poleW', 'pole'], ['footW', 'foot']]) if (a[w]) { a[l] = toLocal(a[w]).toArray(); }
     }
     ch.pose(pose);
     ch.applyInk(inkMat);

@@ -1,127 +1,18 @@
 {
- "_doc": "Every external asset the three.js renderer loads. All from Poly Haven (https://polyhaven.com/license: CC0 1.0, public domain, no attribution required; we credit anyway). fetch_assets.py downloads them into assets_cache/ (git-ignored, cached on Actions) and writes assets_cache/CREDITS.json from the Poly Haven API (name, authors, page). Nothing from the TOI reference is used.",
+ "_doc": "Every external asset the three.js renderer loads (r3: trimmed to what the sets use). All from Poly Haven (https://polyhaven.com/license: CC0 1.0, public domain, no attribution required; we credit anyway). fetch_assets.py downloads them into assets_cache/ (git-ignored, cached on Actions) and writes assets_cache/CREDITS.json from the Poly Haven API (name, authors, page). Everything else (all textures, trees, props, the bar stool) is procedural code. Nothing from the TOI reference is used.",
  "hdri": {
   "sky": {
    "id": "kloofendal_48d_partly_cloudy_puresky",
    "res": "4k"
   }
  },
- "textures": {
-  "siding": {
-   "id": "exterior_wall_cladding_03",
-   "res": "2k"
-  },
-  "roof": {
-   "id": "grey_roof_01",
-   "res": "2k"
-  },
-  "lawn": {
-   "id": "sparse_grass",
-   "res": "2k"
-  },
-  "deck": {
-   "id": "wood_floor_deck",
-   "res": "1k"
-  },
-  "pavement": {
-   "id": "concrete_pavement",
-   "res": "1k"
-  },
-  "asphalt": {
-   "id": "asphalt_02",
-   "res": "1k"
-  },
-  "concrete": {
-   "id": "brushed_concrete",
-   "res": "1k"
-  },
-  "brick": {
-   "id": "red_brick_03",
-   "res": "1k"
-  },
-  "plaster": {
-   "id": "painted_plaster_wall",
-   "res": "1k"
-  },
-  "ceiling": {
-   "id": "white_plaster_02",
-   "res": "1k"
-  },
-  "floor": {
-   "id": "wood_floor",
-   "res": "2k"
-  },
-  "butcher": {
-   "id": "oak_wood_planks",
-   "res": "1k"
-  },
-  "subway": {
-   "id": "long_white_tiles",
-   "res": "1k"
-  }
- },
+ "textures": {},
  "models": {
   "rocking_chair": {
    "id": "Rockingchair_01"
   },
-  "planter_big": {
-   "id": "potted_plant_01"
-  },
-  "planter_leafy": {
-   "id": "potted_plant_02"
-  },
-  "succulent": {
-   "id": "potted_plant_04"
-  },
-  "shrubs": {
-   "id": "shrub_04"
-  },
-  "hydrant": {
-   "id": "fire_hydrant",
-   "exclude": "aged"
-  },
   "watering_can": {
    "id": "watering_can_metal_01"
-  },
-  "hose": {
-   "id": "garden_hose_wall_mounted_01"
-  },
-  "stool": {
-   "id": "bar_chair_round_01"
-  },
-  "kettle": {
-   "id": "vintage_electric_kettle"
-  },
-  "cutting_board": {
-   "id": "wooden_cutting_board"
-  },
-  "bananas": {
-   "id": "bananas",
-   "include": "^bananas_bunch$"
-  },
-  "bowl": {
-   "id": "wooden_bowl_01"
-  },
-  "apple": {
-   "id": "food_apple_01"
-  },
-  "lemon": {
-   "id": "lemon"
-  },
-  "clock": {
-   "id": "wall_clock"
-  },
-  "pendant": {
-   "id": "modern_ceiling_lamp_01"
-  },
-  "stove": {
-   "id": "electric_stove"
-  },
-  "vase": {
-   "id": "ceramic_vase_01"
-  },
-  "jug": {
-   "id": "jug_01"
   }
  }
 }
