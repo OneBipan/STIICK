@@ -28,9 +28,9 @@ function roundBar(g, x0, y0, x1, y1, w) {
 
 function eye(g, side, st, style, gaze) {
   // side +1 = the character's left (+X), -1 = right
-  const cx = X(side * 18.5), cy = Y(5);
-  const ew = 26 * PX, eh = 20 * PX * (st.pupil ?? 1);
-  const pw = 14.5 * PX * (st.pupil ?? 1), ph = 17.5 * PX * (st.pupil ?? 1);
+  const cx = X(side * 19.5), cy = Y(4);
+  const ew = 31 * PX, eh = 24 * PX * (st.pupil ?? 1);
+  const pw = 18 * PX * (st.pupil ?? 1), ph = 22 * PX * (st.pupil ?? 1);
   const lid = st.blink ? 1 : st.lid;
   const px = cx + (gaze?.[0] ?? 0) * 3.5 * PX, py = cy - (gaze?.[1] ?? 0) * 2.5 * PX;
   const lidY = cy - ph / 2 + lid * ph * 0.95;               // lid line
@@ -51,14 +51,14 @@ function eye(g, side, st, style, gaze) {
   }
   g.strokeStyle = INK;
   if (lid >= 0.97) {                                          // closed: a curved lid line
-    g.lineWidth = 3.2 * PX * 0.9; g.lineCap = 'round';
+    g.lineWidth = 4.0 * PX; g.lineCap = 'round';
     g.beginPath(); g.moveTo(cx - ew * 0.38, cy + 1 * PX); g.quadraticCurveTo(cx, cy + 4.5 * PX, cx + ew * 0.38, cy + 1 * PX); g.stroke();
   } else {
-    roundBar(g, cx - ew * 0.40, lidY, cx + ew * 0.40, lidY, 3.4 * PX);
+    roundBar(g, cx - ew * 0.40, lidY, cx + ew * 0.40, lidY, 4.2 * PX);
   }
   if (style.lashes) {                                         // 2-3 flicks at the outer corner
     const ox = cx + side * ew * 0.40, oy = lid >= 0.97 ? cy + 1 * PX : lidY;
-    g.lineWidth = 1.6 * PX; g.lineCap = 'round';
+    g.lineWidth = 2.0 * PX; g.lineCap = 'round';
     for (let i = 0; i < 3; i++) {
       const a = (-0.35 - i * 0.42);
       g.beginPath(); g.moveTo(ox - side * i * 1.6 * PX, oy);
@@ -74,15 +74,15 @@ function eye(g, side, st, style, gaze) {
 
 function brow(g, side, st, style) {
   const b = st.brow[side > 0 ? 0 : 1];
-  const inner = X(side * 9), outer = X(side * 29);
-  const base = 21 + (style.browY ?? 0);
+  const inner = X(side * 8.5), outer = X(side * 31);
+  const base = 23 + (style.browY ?? 0);
   g.strokeStyle = style.browColor || INK;
-  roundBar(g, inner, Y(base + b[0]), outer, Y(base + b[1] - 1), (style.browW ?? 4.6) * PX);
+  roundBar(g, inner, Y(base + b[0] * 1.3), outer, Y(base + b[1] * 1.3 - 1), (style.browW ?? 4.6) * 1.2 * PX);
 }
 
 function mouth(g, shape, style) {
   const cx = X(0), cy = Y(-25);
-  const w = 21 * PX;
+  const w = 27 * PX;
   g.fillStyle = INK; g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
   const tongue = '#d98fb8';
   const lip = style.lips;
@@ -98,13 +98,13 @@ function mouth(g, shape, style) {
   };
   switch (shape) {
     case 'rest': case 'X':
-      g.lineWidth = 3.0 * PX; g.beginPath(); g.moveTo(cx - w * 0.32, cy); g.quadraticCurveTo(cx, cy + 2.2 * PX, cx + w * 0.32, cy); g.stroke(); break;
+      g.lineWidth = 3.8 * PX; g.beginPath(); g.moveTo(cx - w * 0.32, cy); g.quadraticCurveTo(cx, cy + 2.6 * PX, cx + w * 0.32, cy); g.stroke(); break;
     case 'A': case 'flat':
-      g.lineWidth = 3.0 * PX; g.beginPath(); g.moveTo(cx - w * 0.30, cy); g.lineTo(cx + w * 0.30, cy); g.stroke(); break;
+      g.lineWidth = 3.8 * PX; g.beginPath(); g.moveTo(cx - w * 0.30, cy); g.lineTo(cx + w * 0.30, cy); g.stroke(); break;
     case 'smile':
-      g.lineWidth = 3.2 * PX; g.beginPath(); g.moveTo(cx - w * 0.45, cy - 2 * PX); g.quadraticCurveTo(cx, cy + 6 * PX, cx + w * 0.45, cy - 2 * PX); g.stroke(); break;
+      g.lineWidth = 4.0 * PX; g.beginPath(); g.moveTo(cx - w * 0.45, cy - 2.5 * PX); g.quadraticCurveTo(cx, cy + 8 * PX, cx + w * 0.45, cy - 2.5 * PX); g.stroke(); if (lip) { g.strokeStyle = lip; g.lineWidth = 2.2 * PX; g.beginPath(); g.moveTo(cx - w * 0.36, cy + 1.2 * PX); g.quadraticCurveTo(cx, cy + 8.5 * PX, cx + w * 0.36, cy + 1.2 * PX); g.stroke(); } break;
     case 'smirk':
-      g.lineWidth = 3.2 * PX; g.beginPath(); g.moveTo(cx - w * 0.38, cy + 0.5 * PX); g.quadraticCurveTo(cx + w * 0.05, cy + 2.5 * PX, cx + w * 0.42, cy - 3.5 * PX); g.stroke(); break;
+      g.lineWidth = 4.0 * PX; g.beginPath(); g.moveTo(cx - w * 0.38, cy + 0.5 * PX); g.quadraticCurveTo(cx + w * 0.05, cy + 3 * PX, cx + w * 0.42, cy - 4 * PX); g.stroke(); if (lip) { g.strokeStyle = lip; g.lineWidth = 2 * PX; g.beginPath(); g.moveTo(cx - w * 0.3, cy + 2.6 * PX); g.quadraticCurveTo(cx + w * 0.05, cy + 4.8 * PX, cx + w * 0.3, cy + 0.6 * PX); g.stroke(); } break;
     case 'B': oval(w * 0.26, 2.6 * PX, false); break;
     case 'C': oval(w * 0.30, 4.6 * PX, true); break;
     case 'D': dShape(w * 0.42, 7.5 * PX, true); break;

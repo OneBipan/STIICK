@@ -25,12 +25,21 @@ export function aces(c, exposure = 1) {
   return mul(OUT, f).map(x => Math.min(1, Math.max(0, x)));
 }
 const s2l = x => (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
-// linear scene colour that comes out of ACES + sRGB as exactly `hex`
-export function preToneColor(hex, exposure = 1) {
+// three.js NeutralToneMapping (Khronos PBR Neutral) on the CPU
+export function neutral(c, exposure = 1) {
+  c = c.map(x => x * exposure);
+  const SC = 0.8 - 0.04, DS = 0.15;
+  const x = Math.min(...c); const off = x < 0.08 ? x - 6.25 * x * x : 0.04; c = c.map(v => v - off);
+  const peak = Math.max(...c); if (peak < SC) return c.map(v => Math.min(1, Math.max(0, v)));
+  const d = 1 - SC; const np = 1 - d * d / (peak + d - SC); c = c.map(v => v * np / peak);
+  const g = 1 - 1 / (DS * (peak - np) + 1); return c.map(v => Math.min(1, Math.max(0, v * (1 - g) + np * g)));
+}
+// linear scene colour that comes out of the tone map + sRGB as exactly `hex`
+export function preToneColor(hex, exposure = 1, tone = 'aces') {
   const t = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map(v => s2l(v / 255));
   let x = t.slice();
   for (let i = 0; i < 400; i++) {
-    const y = aces(x, exposure);
+    const y = tone === 'neutral' ? neutral(x, exposure) : aces(x, exposure);
     x = x.map((v, k) => Math.max(0, v + (t[k] - y[k]) * 0.8));
   }
   return new THREE.Color().setRGB(x[0], x[1], x[2], THREE.LinearSRGBColorSpace);

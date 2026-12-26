@@ -1,6 +1,7 @@
 // glTF props (CC0 Poly Haven, real-world metre scale) from /assets/models/<key>/<id>.gltf
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { satBoost } from './stylize.js';
 
 const loader = new GLTFLoader();
 const cache = new Map();
@@ -58,6 +59,10 @@ export async function place(parent, manifest, key, o = {}) {
   if (o.scaleXYZ) m.scale.set(...o.scaleXYZ.map(v => v * s));
   m.position.set(...(o.pos || [0, 0, 0]));
   m.rotation.set(o.rotX ?? 0, o.rotY ?? 0, o.rotZ ?? 0);
+  if (o.sat) {                                   // stylise the photo-scanned albedo: saturate (+ optional tint), per copy
+    m.traverse(x => { if (x.isMesh) { x.material = Array.isArray(x.material) ? x.material.map(mm => satBoost(mm.clone(), o.sat, o.tint)) : satBoost(x.material.clone(), o.sat, o.tint); } });
+  }
+  if (o.tag) m.userData.prop = o.tag;
   parent.add(m);
   return m;
 }

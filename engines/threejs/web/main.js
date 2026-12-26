@@ -10,9 +10,12 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { setAniso, inkMaterial, preToneColor, INK_SRGB } from './lib/look.js';
+import { tex as KT } from './lib/stylize.js';
+import { LOOK as CHAR_LOOK } from './lib/characters.js';
 import { buildPorch, buildKitchen } from './lib/sets.js';
 import { Character, CAST, TALK } from './lib/characters.js';
 import { loadedModels } from './lib/models.js';
@@ -29,6 +32,47 @@ const VignetteShader = {
       float v = 1.0 - strength * smoothstep(0.25, 0.95, dot(d, d) * 2.0); gl_FragColor = vec4(c.rgb * v, c.a); }`,
 };
 
+// colour grade in display space (after tone mapping + sRGB): saturation around Rec.709 luma, then contrast about mid grey
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, sat: { value: 1.0 }, contrast: { value: 1.0 }, lift: { value: 0.0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, contrast, lift; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      vec3 x = mix(vec3(l), c.rgb, sat); x = (x - 0.5) * contrast + 0.5 + lift; gl_FragColor = vec4(clamp(x, 0.0, 1.0), c.a); }`,
+};
+// inverse of the grade on one sRGB colour (so the ink lands on #2A0F66 after the grade)
+function ungrade(hex, g) {
+  let c = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map(v => v / 255);
+  c = c.map(v => (v - 0.5 - (g.lift ?? 0)) / (g.contrast ?? 1) + 0.5);
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  c = c.map(v => Math.min(1, Math.max(0, l + (v - l) / (g.sat ?? 1))));
+  return (Math.round(c[0] * 255) << 16) | (Math.round(c[1] * 255) << 8) | Math.round(c[2] * 255);
+}
+
+// visible-prop census: every object tagged userData.prop whose sample points project into the frame and are not hidden
+function countProps(scene, camera) {
+  scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  const occ = []; scene.traverse(o => { if (o.isMesh && !o.userData.isHull && !o.userData.noOcclude && o.visible) occ.push(o); });
+  const tagged = []; scene.traverse(o => { if (o.userData?.prop) tagged.push(o); });
+  const rc = new THREE.Raycaster(); const box = new THREE.Box3(); const ctr = new THREE.Vector3(); const p = new THREE.Vector3(); const ndc = new THREE.Vector3();
+  const seen = {}; let n = 0;
+  const owns = (hit, o) => { for (let x = hit; x; x = x.parent) if (x === o) return true; return false; };
+  for (const o of tagged) {
+    box.setFromObject(o); if (box.isEmpty()) continue; box.getCenter(ctr);
+    const pts = [ctr.clone()];
+    for (let i = 0; i < 8; i++) pts.push(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).lerp(ctr, 0.35));
+    let vis = false;
+    for (const q of pts) {
+      ndc.copy(q).project(camera); if (Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1 || ndc.z > 1 || ndc.z < -1) continue;
+      const d = q.distanceTo(camera.position); rc.set(camera.position, p.copy(q).sub(camera.position).normalize()); rc.far = d + 0.05;
+      const hits = rc.intersectObjects(occ, false);
+      if (!hits.length || owns(hits[0].object, o) || hits[0].distance > d - 0.03) { vis = true; break; }
+    }
+    if (vis) { n++; seen[o.userData.prop] = (seen[o.userData.prop] || 0) + 1; }
+  }
+  return { visible: n, byKind: seen, tagged: tagged.length };
+}
+
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 const v3 = a => new THREE.Vector3(...a);
@@ -42,7 +86,7 @@ S.setup = async function (shot) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance', stencil: false });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = look.exposure ?? 1.0;
+  renderer.toneMapping = look.tone === 'aces' ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping; renderer.toneMappingExposure = look.exposure ?? 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const gl = renderer.getContext();
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -63,7 +107,8 @@ S.setup = async function (shot) {
   hdr.mapping = THREE.EquirectangularReflectionMapping;
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromEquirectangular(hdr).texture;
-  scene.environment = envTex; scene.background = hdr;
+  scene.environment = envTex; scene.background = look.sky ? KT.sky(...look.sky) : hdr;
+  if (look.fog) scene.fog = new THREE.Fog(new THREE.Color(look.fog.color ?? '#bcdcf2'), look.fog.near ?? 30, look.fog.far ?? 260);
   scene.environmentIntensity = look.env?.intensity ?? 0.6;
   scene.backgroundIntensity = look.env?.background ?? 1.0;
   const er = (look.env?.rotation ?? 0) * Math.PI / 180;
@@ -82,11 +127,16 @@ S.setup = async function (shot) {
   sun.shadow.mapSize.set(sunC.map ?? 2048, sunC.map ?? 2048);
   sun.shadow.bias = sunC.bias ?? -0.0003; sun.shadow.normalBias = sunC.normalBias ?? 0.025;
   scene.add(sun, sun.target);
+  if (look.rim) {                                                    // cool back light (no shadows) for rim / separation
+    const rim = new THREE.DirectionalLight(new THREE.Color(look.rim.color ?? 0xeaf2ff), look.rim.intensity ?? 1.0);
+    rim.position.copy(st).add(v3(look.rim.dir || [0.4, 0.6, -1]).normalize().multiplyScalar(40)); rim.target.position.copy(st); scene.add(rim, rim.target);
+  }
+  if (look.hemi) scene.add(new THREE.HemisphereLight(new THREE.Color(look.hemi.sky ?? '#dfeeff'), new THREE.Color(look.hemi.ground ?? '#e8c9a0'), look.hemi.intensity ?? 0.4));
 
   // set
   let set;
-  if (shot.set === 'porch') set = await buildPorch(scene, manifest);
-  else if (shot.set === 'kitchen') set = await buildKitchen(scene, manifest);
+  if (shot.set === 'porch') set = await buildPorch(scene, manifest, shot.setOpts || {});
+  else if (shot.set === 'kitchen') set = await buildKitchen(scene, manifest, shot.setOpts || {});
   else throw new Error('unknown set ' + shot.set);
   for (const p of (set.lights || [])) {
     const L = new THREE.PointLight(new THREE.Color(look.practical?.color ?? 0xfff6ec), look.practical?.intensity ?? 4, 0, 2);
@@ -98,7 +148,9 @@ S.setup = async function (shot) {
   const tSet = performance.now();
 
   // cast
-  const inkCol = preToneColor(INK_SRGB, renderer.toneMappingExposure);
+  if (look.head_emissive != null) CHAR_LOOK.headEmissive = CHAR_LOOK.gloveEmissive = look.head_emissive;
+  if (look.char_rim != null) CHAR_LOOK.rim = look.char_rim;
+  const inkCol = preToneColor(ungrade(INK_SRGB, look.grade || {}), renderer.toneMappingExposure, renderer.toneMapping === THREE.NeutralToneMapping ? 'neutral' : 'aces');
   const inkMat = inkMaterial(inkCol, look.ink_px ?? 3.0, new THREE.Vector2(W, H));
   const cast = {};
   for (const c of shot.cast || []) {
@@ -108,7 +160,12 @@ S.setup = async function (shot) {
     ch.root.rotation.y = (c.rotY ?? 0) * Math.PI / 180;
     scene.add(ch.root);
     ch.root.updateMatrixWorld(true);
-    ch.pose(c.pose || {});
+    const pose = JSON.parse(JSON.stringify(c.pose || {}));
+    for (const k of ['armR', 'armL', 'legR', 'legL']) {            // world-space targets (handW / poleW / footW) -> character frame
+      const a = pose[k]; if (!a) continue;
+      for (const [w, l] of [['handW', 'hand'], ['poleW', 'pole'], ['footW', 'foot']]) if (a[w]) { a[l] = ch.root.worldToLocal(v3(a[w])).toArray(); }
+    }
+    ch.pose(pose);
     ch.applyInk(inkMat);
     ch.base = c;
     ch.setFace({ expr: c.expr, mouth: c.mouth, gaze: c.gaze });
@@ -134,7 +191,9 @@ S.setup = async function (shot) {
     bokeh = new BokehPass(scene, camera, { focus: shot.dof.focus ?? 4, aperture: shot.dof.aperture ?? 0.002, maxblur: shot.dof.maxblur ?? 0.006 });
     composer.addPass(bokeh);
   }
+  if (look.bloom) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), look.bloom.strength ?? 0.25, look.bloom.radius ?? 0.5, look.bloom.threshold ?? 0.95));
   composer.addPass(new OutputPass());
+  if (look.grade) { const gp = new ShaderPass(GradeShader); gp.uniforms.sat.value = look.grade.sat ?? 1; gp.uniforms.contrast.value = look.grade.contrast ?? 1; gp.uniforms.lift.value = look.grade.lift ?? 0; composer.addPass(gp); }
   const vig = new ShaderPass(VignetteShader); vig.uniforms.strength.value = look.vignette ?? 0.12; composer.addPass(vig);
 
   Object.assign(S, { renderer, composer, scene, camera, cast, shot, bokeh, gl, W, H });
@@ -144,6 +203,7 @@ S.setup = async function (shot) {
   info.ms = { env: Math.round(tEnv - t0), set: Math.round(tSet - tEnv), cast: Math.round(tCast - tSet), warm: Math.round(tWarm - tCast), total: Math.round(tWarm - t0) };
   let tris = 0; scene.traverse(o => { if (o.isMesh && o.geometry?.index) tris += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1); else if (o.isMesh) tris += (o.geometry.attributes.position.count / 3); });
   info.triangles = Math.round(tris);
+  if (shot.countProps !== false) { const tc = performance.now(); info.props = countProps(scene, camera); info.props.ms = Math.round(performance.now() - tc); log('props', JSON.stringify(info.props)); }
   S.ready = true;
   log('setup', JSON.stringify(info.ms), 'tris', info.triangles);
   return info;
