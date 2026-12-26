@@ -262,7 +262,8 @@ export async function buildKitchen(scene, manifest) {
   g.add(bb(M.lawn, 3.0, 25, -0.4, -0.3, -25, 15, { cast: false }));
   g.add(bb(M.fence, -20, 20, -0.3, 0.9, -9.0, -8.9));
   g.add(bb(M.fence, 9.0, 9.1, -0.3, 0.9, -9, 10));
-  g.add(bb(M.siding, -6, 6, -0.3, 6, -16, -15.8));
+  g.add(bb(M.siding, -6, 6, -0.3, 3.6, -30, -29.8));
+  for (const wx of [-3, 3]) windowZ(g, { glass: glass(), trim: M.trim }, wx, 0.9, 1.0, 1.4, -29.8);
   g.add(bb(M.siding, 14, 14.2, -0.3, 6, -8, 8));
 
   // base cabinets along the back wall, a gap for the range, fridge in the corner
@@ -332,7 +333,7 @@ export async function buildKitchen(scene, manifest) {
   await place(g, manifest, 'stool', { pos: [0.0, 0, iz1 + 0.42], rotY: 0.3 });
   await place(g, manifest, 'stool', { pos: [0.62, 0, iz1 + 0.4], rotY: -0.4 });
   // pendants over the island
-  for (const x of [-0.6, 0.6]) await place(g, manifest, 'pendant', { pos: [x, HH - 1.17 + 0.32, (iz0 + iz1) / 2] });
+  for (const x of [0.05, 0.85]) await place(g, manifest, 'pendant', { pos: [x, HH - 1.17 * 0.75 + 0.2, (iz0 + iz1) / 2], scale: 0.75 });
   // props
   const top = ih + 0.028, ct = ch + 0.04;
   await place(g, manifest, 'bowl', { pos: [-0.45, top, -0.8], scale: 0.85 });
@@ -351,5 +352,5 @@ export async function buildKitchen(scene, manifest) {
     if (o.name === 'wall_clock_hours_hand') o.rotation.z += 150 * Math.PI / 180;
     if (o.name === 'wall_clock_minute_hand') o.rotation.z += 90 * Math.PI / 180;
   });
-  return { group: g, ground: 0, lights: [[-0.6, HH - 0.63, (iz0 + iz1) / 2], [0.6, HH - 0.63, (iz0 + iz1) / 2]] };
+  return { group: g, ground: 0, lights: [[0.05, HH - 0.52, (iz0 + iz1) / 2], [0.85, HH - 0.52, (iz0 + iz1) / 2]] };
 }

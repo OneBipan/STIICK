@@ -44,7 +44,7 @@
    "dof": null,
    "look": {
     "exposure": 1.0,
-    "ink_px": 2.6,
+    "ink_px": 3.4,
     "vignette": 0.12,
     "msaa": 4,
     "sun": {
@@ -283,7 +283,7 @@
    },
    "look": {
     "exposure": 1.1,
-    "ink_px": 3.0,
+    "ink_px": 4.2,
     "vignette": 0.12,
     "msaa": 4,
     "sun": {
