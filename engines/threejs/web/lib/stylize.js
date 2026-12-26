@@ -256,6 +256,29 @@ function leafMat(base, blossom, seed) {
 }
 let barkMat = null;
 
+// leaf cards: small alpha-tested leaf quads (cut-outs, no blending) scattered over clump surfaces to break the silhouette
+const leafCardTex = () => memo('leafcard', () => canvasTex(64, 64, (g, w) => {
+  g.clearRect(0, 0, w, w); g.fillStyle = '#ffffff';
+  g.beginPath(); g.moveTo(w * 0.5, w * 0.04); g.bezierCurveTo(w * 0.95, w * 0.35, w * 0.85, w * 0.8, w * 0.5, w * 0.97); g.bezierCurveTo(w * 0.15, w * 0.8, w * 0.05, w * 0.35, w * 0.5, w * 0.04); g.fill();
+  g.strokeStyle = 'rgba(120,120,120,0.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.5, w * 0.1); g.lineTo(w * 0.5, w * 0.92); g.stroke();
+}));
+const cardMat = {};
+function leafCards(r, clumps, per, size, cols) {
+  const k = 'c'; if (!cardMat[k]) { cardMat[k] = new THREE.MeshStandardMaterial({ color: 0xffffff, map: leafCardTex(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 }); }
+  const n = clumps.length * per; const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), cardMat[k], n);
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 0, 1), d = new THREE.Vector3(), q2 = new THREE.Quaternion();
+  let i = 0;
+  for (const [c, rad] of clumps) for (let j = 0; j < per; j++) {
+    d.set(r() * 2 - 1, r() * 2 - 0.7, r() * 2 - 1).normalize();
+    p.copy(c).addScaledVector(d, rad * (0.92 + r() * 0.2));
+    q.setFromUnitVectors(up, d); q2.setFromAxisAngle(d, r() * 6.28); q.premultiply(q2);
+    const sc = size * (0.7 + r() * 0.6); M.compose(p, q, s.set(sc * 0.7, sc, sc)); m.setMatrixAt(i, M);
+    const top = (d.y + 1) / 2; const col = jitter(cols[(r() * cols.length) | 0], r, 0.03, 0.1, 0.12); col.multiplyScalar(0.8 + top * 0.35); m.setColorAt(i, col); i++;
+  }
+  m.count = i; m.castShadow = true; m.receiveShadow = true; m.userData.noOcclude = true;
+  return m;
+}
+
 // tree: kind 'round' (maple/oak), 'blossom' (dogwood / cherry), 'pine'. Returns a Group (2-3 meshes).
 export function tree(seed, o = {}) {
   const r = rng(seed); const kind = o.kind || 'round'; const H = o.h ?? 5;
@@ -285,7 +308,7 @@ export function tree(seed, o = {}) {
     }
     grp.add(new THREE.Mesh(merge(tg), barkMat));
     const base = o.color || (kind === 'blossom' ? '#6fae45' : '#4f9e34');
-    const geos = []; const nc = o.clumps ?? (kind === 'blossom' ? 11 : 9);
+    const geos = [], clumpList = []; const nc = o.clumps ?? (kind === 'blossom' ? 11 : 9);
     const crownR = H * (o.crown ?? (kind === 'blossom' ? 0.36 : 0.34)), cy = H * (kind === 'blossom' ? 0.72 : 0.7);
     for (let i = 0; i < nc; i++) {
       const u = r() * 6.28, v = (r() - 0.35) * 1.6; const d = crownR * (0.45 + r() * 0.45);
@@ -294,8 +317,10 @@ export function tree(seed, o = {}) {
       const bg = blobGeo(r, rad, 2, 0.22, [1, 0.82, 1]); bg.translate(c.x, c.y, c.z);
       const shade = 0.82 + 0.25 * ((c.y - cy) / crownR + 0.5);
       colorize(bg, new THREE.Color(1, 1, 1).multiplyScalar(Math.min(1.1, shade)).multiply(jitter('#ffffff', r, 0, 0, 0.12)));
-      geos.push(bg);
+      geos.push(bg); clumpList.push([c, rad]);
     }
+    const per = o.cards ?? 70;
+    if (per > 0) grp.add(leafCards(r, clumpList, per, H * 0.045, kind === 'blossom' ? [o.blossom || '#f4a6c6', '#ffffff', o.blossom || '#f4a6c6', '#79b84a'] : [base, '#6cbf3c', '#3f8f2a']));
     const f = new THREE.Mesh(merge(geos), leafMat(base, kind === 'blossom' ? (o.blossom || '#f4a6c6') : null, seed % 5));
     grp.add(f);
   }
@@ -322,6 +347,7 @@ export function bush(seed, o = {}) {
   }
   const m = new THREE.Mesh(merge(geos), leafMat(o.color || '#3f9a35', o.flowers || null, (seed % 3) + 10));
   m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m);
+  if ((o.cards ?? 40) > 0) g.add(leafCards(r, [[new THREE.Vector3(0, R * 0.62, 0), R * 0.78]], o.cards ?? 40, R * 0.16, o.flowers ? [o.color || '#3f9a35', o.flowers, '#4fae3a'] : [o.color || '#3f9a35', '#5cb83e', '#2f7f2a']));
   return tag(g, 'bush');
 }
 
@@ -579,4 +605,11 @@ export function cookbook(col = '#c0392b') {
   const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.24, 0.035), mat(col, { rough: 0.6 })).translateY(0.12));
   g.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.23, 0.03), mat('#fbf6e8')).translateY(0.12).translateZ(0.004));
   return tag(shadow(g), 'book');
+}
+
+// tiny lawn flowers (daisies / clover / buttercups) scattered over the grass
+export function lawnFlowers(seed, x0, x1, z0, z1, n, o = {}) {
+  const fb = flowerBed(seed, x1 - x0, z1 - z0, { n, h: o.h ?? 0.07, size: o.size ?? 0.016, palette: o.palette || ['#ffffff', '#ffffff', '#f7d23e', '#ffffff', '#c9a0f0'] });
+  fb.position.set((x0 + x1) / 2, o.y ?? 0, (z0 + z1) / 2); fb.userData.prop = null; fb.traverse(m => { m.userData.noOcclude = true; m.castShadow = false; });
+  return fb;
 }

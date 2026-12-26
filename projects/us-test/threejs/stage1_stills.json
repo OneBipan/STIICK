@@ -43,13 +43,15 @@
    },
    "dof": {
     "focusOn": "Max",
-    "aperture": 0.0016,
-    "maxblur": 0.004
+    "aperture": 0.006,
+    "maxblur": 0.014,
+    "bgScale": 0.08,
+    "bgMax": 0.0025
    },
    "look": {
     "tone": "neutral",
     "exposure": 1.0,
-    "ink_px": 6.5,
+    "ink_px": 8.0,
     "vignette": 0.1,
     "msaa": 4,
     "head_emissive": 0.3,
@@ -93,9 +95,9 @@
      ]
     },
     "sky": [
-     "#2f86e0",
-     "#79b9f0",
-     "#d6eefc"
+     "#4a9be8",
+     "#8cc6f2",
+     "#dff1fb"
     ],
     "fog": {
      "color": "#c4def2",
@@ -108,7 +110,7 @@
      "threshold": 0.92
     },
     "grade": {
-     "sat": 1.15,
+     "sat": 1.04,
      "contrast": 1.06,
      "lift": 0.0
     },
@@ -277,11 +279,11 @@
    "blinks": [],
    "setOpts": {
     "mailbox": [
-     1.05,
+     1.95,
      0,
-     11.7
+     10.2
     ],
-    "mailboxRotY": -0.3,
+    "mailboxRotY": -0.5,
     "fgBeds": [
      [
       -0.75,
@@ -297,6 +299,67 @@
       0.7,
       98
      ]
+    ],
+    "extraTrees": [
+     {
+      "x": 3.7,
+      "z": 11.4,
+      "kind": "round",
+      "h": 7.8,
+      "seed": 21,
+      "crown": 0.4
+     },
+     {
+      "x": -3.3,
+      "z": -4.5,
+      "kind": "round",
+      "h": 11,
+      "seed": 22
+     },
+     {
+      "x": 3.9,
+      "z": -3.2,
+      "kind": "blossom",
+      "h": 8,
+      "seed": 23
+     },
+     {
+      "x": 0.8,
+      "z": -9.5,
+      "kind": "pine",
+      "h": 15,
+      "seed": 24
+     },
+     {
+      "x": -1.6,
+      "z": -11,
+      "kind": "pine",
+      "h": 14,
+      "seed": 25
+     },
+     {
+      "x": 5.2,
+      "z": -9,
+      "kind": "round",
+      "h": 12.5,
+      "seed": 26,
+      "color": "#66b23e"
+     },
+     {
+      "x": -5.0,
+      "z": -9,
+      "kind": "blossom",
+      "h": 9,
+      "seed": 27,
+      "blossom": "#ffffff"
+     },
+     {
+      "x": -2.7,
+      "z": 6.0,
+      "kind": "blossom",
+      "h": 4.4,
+      "seed": 28
+     }
     ]
    }
   },
@@ -313,36 +376,38 @@
    ],
    "camera": {
     "pos": [
-     -0.6,
-     1.2,
-     1.7
+     -0.5,
+     1.25,
+     2.5
     ],
     "target": [
-     -0.35,
-     1.12,
+     -0.3,
+     1.1,
      -2.0
     ],
-    "fov": 52,
+    "fov": 50,
     "push": {
      "t0": 0,
      "t1": 2,
      "pos": [
-      -0.6,
-      1.21,
-      1.5
+      -0.5,
+      1.26,
+      2.3
      ],
      "target": [
-      -0.34,
-      1.12,
+      -0.29,
+      1.1,
       -2.0
      ],
-     "fov": 51
+     "fov": 49
     }
    },
    "dof": {
     "focusOn": "Grandma",
-    "aperture": 0.0025,
-    "maxblur": 0.006
+    "aperture": 0.006,
+    "maxblur": 0.014,
+    "bgScale": 0.6,
+    "bgMax": 0.006
    },
    "look": {
     "tone": "neutral",
@@ -373,14 +438,14 @@
      "map": 2048
     },
     "env": {
-     "intensity": 0.6,
+     "intensity": 0.85,
      "background": 1.0,
      "rotation": 0
     },
     "hemi": {
      "sky": "#fff4e6",
-     "ground": "#e9c9a0",
-     "intensity": 0.45
+     "ground": "#f0d2a8",
+     "intensity": 0.9
     },
     "rim": {
      "intensity": 0.6,
@@ -410,13 +475,13 @@
      "threshold": 0.9
     },
     "grade": {
-     "sat": 1.12,
-     "contrast": 1.05,
-     "lift": 0.0
+     "sat": 1.2,
+     "contrast": 1.04,
+     "lift": 0.01
     },
     "ao": {
-     "intensity": 1.0,
-     "radius": 0.35,
+     "intensity": 0.8,
+     "radius": 0.3,
      "samples": 16
     }
    },
@@ -552,8 +617,8 @@
     {
      "name": "Max",
      "pos": [
-      -0.78,
-      -0.05
+      -0.82,
+      -0.25
      ],
      "rotY": 32,
      "expr": "squint",
@@ -624,8 +689,8 @@
    "blinks": [],
    "setOpts": {
     "fgTable": [
-     -0.3,
-     1.0
+     0.25,
+     1.75
     ]
    }
   }

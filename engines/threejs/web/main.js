@@ -189,6 +189,12 @@ S.setup = async function (shot) {
   let bokeh = null;
   if (shot.dof) {
     bokeh = new BokehPass(scene, camera, { focus: shot.dof.focus ?? 4, aperture: shot.dof.aperture ?? 0.002, maxblur: shot.dof.maxblur ?? 0.006 });
+    // separate strengths in front of / behind the focus plane: foreground props go soft, the set behind stays readable
+    const bg = (shot.dof.bgScale ?? 1).toFixed(4), bgMax = (shot.dof.bgMax ?? shot.dof.maxblur ?? 0.006).toFixed(5);
+    const fs = bokeh.materialBokeh.fragmentShader;
+    const line = 'vec2 dofblur = vec2 ( clamp( factor * aperture, -maxblur, maxblur ) );';
+    if (fs.includes(line)) { bokeh.materialBokeh.fragmentShader = fs.replace(line, `float fb = factor > 0.0 ? clamp(factor * aperture, 0.0, maxblur) : -min(-factor * aperture * ${bg}, ${bgMax}); vec2 dofblur = vec2(fb);`); bokeh.materialBokeh.needsUpdate = true; }
+    else log('bokeh shader patch not applied');
     composer.addPass(bokeh);
   }
   if (look.bloom) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), look.bloom.strength ?? 0.25, look.bloom.radius ?? 0.5, look.bloom.threshold ?? 0.95));

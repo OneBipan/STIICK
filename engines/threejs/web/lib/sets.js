@@ -103,7 +103,8 @@ export async function buildPorch(scene, manifest, opt = {}) {
     const dx = 0, dw = 2.2, dz0 = -1.2, dz1 = 0.6, dy0 = H1 + 0.6, dy1 = dy0 + 1.25;
     g.add(bb(M.siding, dx - dw / 2, dx + dw / 2, H1 - 0.2, dy1, dz0 - 1.5, dz1));
     windowZ(g, M, dx, dy0 - 0.1, 0.9, 0.95, dz1, { curtains: '#d8402f' });
-    for (const s of [1, -1]) { const sl = box(M.roof, 1.55, 0.1, 2.6, 0, 0, 0); sl.rotation.z = s * 0.62; sl.position.set(dx + s * 0.62, dy1 + 0.42, dz0 - 0.1); g.add(sl); }
+    for (const s of [1, -1]) { const sl = box(M.roof, 1.62, 0.1, 2.3, 0, 0, 0); sl.rotation.z = -s * 0.62; sl.position.set(dx + s * 0.63, dy1 + 0.44, dz0 + 0.65); g.add(sl); }
+    { const sh = new THREE.Shape(); sh.moveTo(-dw / 2, 0); sh.lineTo(dw / 2, 0); sh.lineTo(0, 0.8); sh.closePath(); const tg = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }); tg.translate(dx, dy1, dz1 - 0.1); worldUV(tg, 1.1); const tm = new THREE.Mesh(tg, M.siding); tm.castShadow = tm.receiveShadow = true; g.add(tm); }
     g.add(bb(M.trim, dx - 1.25, dx + 1.25, dy1 - 0.05, dy1 + 0.08, dz1, dz1 + 0.06));
   }
   g.add(bb(M.found, 2.6, 3.4, 3.0, ridgeY + 1.0, -6.0, -5.2));                        // chimney
@@ -213,7 +214,9 @@ export async function buildPorch(scene, manifest, opt = {}) {
     for (const [x0, x1, z0, z1] of [[-7.95, -4.85, 7.55, 7.65], [-7.95, -4.85, 9.15, 9.25], [-7.95, -7.85, 7.55, 9.25], [-4.95, -4.85, 7.55, 9.25]]) g.add(bb(K.mat('#ffffff', { map: K.tex.planks('#b9773f', 12, 2) }), x0, x1, 0, 0.16, z0, z1));
   }
   // grass clumps everywhere on the lawn (not on the walk / beds / driveway)
-  g.add(K.grassClumps(7, -9, 9, 3.6, 12.1, opt.grass ?? 2600, { avoid: [[-0.9, 0.9, 3.4, 12.7], [-7.9, -4.9, 7.5, 9.3]], size: 0.16 }));
+  g.add(K.grassClumps(7, -9, 9, 3.6, 12.6, opt.grass ?? 2200, { avoid: [[-0.9, 0.9, 3.4, 12.7], [-7.9, -4.9, 7.5, 9.3]], size: 0.1 }));
+  for (const [x0, x1] of [[-9, -0.9], [0.9, 9]]) g.add(K.lawnFlowers(x0 * 3 + 11, x0, x1, 3.8, 12.5, 420));
+  for (const t of (opt.extraTrees || [])) { const tr = K.tree(500 + t.seed, t); tr.position.set(t.x, 0, t.z); tr.rotation.y = t.seed; g.add(tr); }
   g.add(K.grassClumps(8, -14, 14, -14, 3.6, 900, { avoid: [[-5.2, 5.2, -8.2, 3.7], [6.2, 9.4, -3.2, 13]], size: 0.18 }));
 
   // trees: maple right front, dogwoods (pink blossom) left + right, pines and oaks behind the house, a back tree line
@@ -241,8 +244,8 @@ export async function buildPorch(scene, manifest, opt = {}) {
     g.add(K.tag(hs, 'neighbour house'));
   }
   // distant hills, sky clouds
-  g.add(K.hills(5, { layers: [{ z: -55, h: 8, col: '#63b043', trees: 90 }, { z: -90, h: 15, col: '#58a25a', trees: 70 }, { z: -150, h: 36, col: '#7fa9c4', trees: 0, peaks: true }] }));
-  const cl = [[-30, 34, -140, 14], [10, 42, -160, 18], [40, 30, -130, 12], [-8, 26, -110, 9], [25, 52, -180, 20], [-45, 48, -170, 16]];
+  g.add(K.hills(5, { layers: [{ z: -60, h: 14, col: '#63b043', trees: 110 }, { z: -100, h: 30, col: '#5aa35c', trees: 80 }, { z: -175, h: 78, col: '#86b0cc', trees: 0, peaks: true }] }));
+  const cl = opt.clouds || [[-30, 80, -150, 16], [12, 96, -170, 20], [38, 70, -140, 14], [-10, 62, -120, 11], [28, 110, -190, 22], [-42, 100, -175, 18]];
   cl.forEach(([x, y, z, s], i) => { const c = K.cloud(400 + i, s); c.position.set(x, y, z); g.add(c); });
   return { group: g, ground: 0 };
 }
@@ -318,7 +321,7 @@ export async function buildKitchen(scene, manifest, opt = {}) {
     const shed = new THREE.Group(); shed.position.set(3.2, -0.5, -16);
     shed.add(bb(K.mat('#ffffff', { map: K.tex.planks('#c0392b', 31, 8), rot: Math.PI / 2, scale: 1.5 }), -1.5, 1.5, 0, 2.3, -2, 0));
     for (const s of [1, -1]) { const sl = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 2.5), K.mat('#5f6f86', { rough: 0.8 })); sl.rotation.z = s * 0.62; sl.position.set(s * 0.74, 2.78, -1); sl.castShadow = true; shed.add(sl); }
-    { const sh = new THREE.Shape(); sh.moveTo(-1.5, 0); sh.lineTo(1.5, 0); sh.lineTo(0, 1.05); sh.closePath(); const tg = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 2, bevelEnabled: false }), K.mat('#c0392b')); tg.position.set(0, 2.3, -2); shed.add(tg); }
+    { const sh = new THREE.Shape(); sh.moveTo(-1.5, 0); sh.lineTo(1.5, 0); sh.lineTo(0, 1.05); sh.closePath(); const tg2 = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 2, bevelEnabled: false }), K.mat('#c0392b')); tg2.position.set(0, 2.3, -2); shed.add(tg2); }
     shed.add(bb(M.trim, -0.5, 0.5, 0, 1.9, 0, 0.04)); shed.add(bb(K.mat('#fbf8f0'), -0.48, 0.48, 0.9, 0.98, 0.04, 0.06));
     g.add(K.tag(shed, 'shed'));
     g.add(K.grassClumps(620, -10, 10, -20, -3.3, 1500, { y: -0.5, size: 0.2, avoid: [[-6, 6, -9.2, -8.7]] }));
@@ -438,7 +441,7 @@ export async function buildKitchen(scene, manifest, opt = {}) {
   { const fb = K.fruitBowl(901, 0.17, '#2f78c8'); fb.position.set(0.42, top + 0.004, -0.82); g.add(fb); }
   { const vf = K.vaseFlowers(902, { vase: '#f5c242' }); vf.position.set(0.78, top, -1.15); g.add(vf); }
   { const pie = new THREE.Group(); pie.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.05, 28), K.mat('#e7a650', { rough: 0.6 })).translateY(0.025)); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.012, 0.02), K.mat('#f0bd6c')); s.position.y = 0.052; s.rotation.y = i * 0.63; pie.add(s); } const p = K.plate(0.18, '#d8402f'); p.userData.prop = null; pie.add(p); pie.children.forEach(c => c !== p && (c.position.y += 0.02)); pie.position.set(-0.62, top, -0.9); g.add(K.tag(pie, 'pie')); }
-  { const mb = K.bowl(0.12, '#f2f0ea'); mb.position.set(-0.28, top, -1.18); g.add(mb); const wsk = K.utensil('whisk'); wsk.rotation.z = 2.5; wsk.position.set(-0.26, top + 0.27, -1.18); g.add(wsk); }
+  { const mb = K.bowl(0.12, '#f2f0ea'); mb.position.set(-0.28, top, -1.18); g.add(mb); const sp = K.utensil('spoon'); sp.rotation.set(0, 0.4, Math.PI / 2); sp.position.set(-0.4, top + 0.012, -1.02); g.add(sp); }
   // stools (CC0 glTF, saturated) and a rug
   await place(g, manifest, 'stool', { pos: [0.1, 0, iz1 + 0.5], rotY: 0.3, tag: 'stool', sat: 1.6, tint: '#ffd9b0' });
   await place(g, manifest, 'stool', { pos: [0.7, 0, iz1 + 0.45], rotY: -0.4, tag: 'stool', sat: 1.6, tint: '#ffd9b0' });
