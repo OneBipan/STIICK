@@ -232,8 +232,9 @@ def extras(m, t, spec, o, yaw, head, H, lean=0.0, bank=0.0, bob=0.0, expression=
         _shell(m, p, n, 0.028 * s)
     if f.get("hood"):
         p0 = hip + (B @ V(0, 1.1, -0.3)) * s
+        n0 = len(m.v)
         ink_ball(m, p0, V(0.36, 0.14, 0.17) * s, 5, B @ tilt(-0.35), c=slot, w=0.02)
-        m.v[-2][:, 6:9] = _SAFE_UV
+        m.v[n0][:, 6:9] = _SAFE_UV          # toi-v2: the hood mesh itself (kind 5 adds its own shell right after it)
     if f.get("hair") and TOI[0]:
         hair_cap(m, hp, H, s, slot, f["hair"] if isinstance(f["hair"], str) else "short")   # toi-v2 solid hair shape
     elif f.get("hair"):

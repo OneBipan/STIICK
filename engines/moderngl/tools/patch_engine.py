@@ -27,7 +27,7 @@ import shutil
 import sys
 from pathlib import Path
 
-PATCH_VERSION = "stiick-toi-1"   # toi-v2 (2026-12-26): + patch_toi.py (TOI look pass + characters v2, uniform toi)
+PATCH_VERSION = "stiick-toi-2"   # toi-v2 (2026-12-26): + patch_toi.py (TOI look pass + characters v2, uniform toi)
 # files patched by look-3 / look-4: a cached engine with an older marker has pristine copies of exactly these; a file
 # added to PATCHES later is still untouched in that cache, so its pristine copy is taken from it (guard, 2026-12-24)
 OLD_PATCHED = {"engine/characters/presets.py", "engine/characters/__init__.py", "engine/core.py",
@@ -337,6 +337,9 @@ def pose(m, t, spec, o, *args, **kw):
     head, H = _pose_unscaled(m, t, spec, o, *args, **kw)
     for ar in m.v[n0:]:
         ar[:, :3] = o + (ar[:, :3] - o) * s
+        ink = ar[:, 9] == 3                    # toi-v2: an ink shell's uv is its base point (screen-clamped outline)
+        if ink.any():
+            ar[ink, 6:9] = o + (ar[ink, 6:9] - o) * s
     m.soles[s0:] = [tuple(o + (np.asarray(x, float) - o) * s for x in so) for so in m.soles[s0:]]
     m.contacts[c0:] = [(c[0], c[1], c[2], o + (np.asarray(c[3], float) - o) * s, o + (np.asarray(c[4], float) - o) * s) for c in m.contacts[c0:]]
     return o + (np.asarray(head, float) - o) * s, H

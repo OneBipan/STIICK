@@ -182,11 +182,13 @@ vec4 toiFinish(){
         vec3 bloom=vec3(0.);
         for(int i=3;i<=5;i++)bloom+=max(vec3(0.),textureLod(source,uv,float(i)+mipOffset).rgb-.88);
         c+=.1*bloom;
-        c=pow(acesT(pow(max(c,vec3(0.)),vec3(2.2))*.9),vec3(1./2.2));     // ACES (Narkowicz) on the world only
+        c=pow(acesT(pow(max(c,vec3(0.)),vec3(2.2))),vec3(1./2.2));     // ACES (Narkowicz) on the world only
+        float Y=dot(c,vec3(.2126,.7152,.0722));
+        c=mix(vec3(Y),c,1.12);                                               // give back the saturation ACES takes from brights
+        vec2 dv=uv-.5;
+        c*=1.-.12*pow(2.*dot(dv,dv),1.3);                                   // vignette on the world: corners -12 %
     }
     c=clamp(c,0.,1.);
-    vec2 dv=uv-.5;
-    c*=1.-.12*pow(2.*dot(dv,dv),1.3);                                       // vignette: corners -12 %
     c+=(hash(gl_FragCoord.xy+fract(tm)*111.)-.5)*.008;
     return vec4(c,1.);
 }
@@ -194,12 +196,13 @@ vec4 toiFinish(){
 
 ENVLIGHT_TOI = """uniform float toi;
 bool envIn=false;
-const vec3 TOI_SUN=vec3(1.,.985,.96)*.84;
-const vec3 TOI_SKY=vec3(.1315,.19,.365);
+const vec3 TOI_SUN=vec3(1.,.985,.96)*.79;
+const vec3 TOI_SKY=vec3(.166,.24,.462);     // outdoors: blue sky fill (luminance 0.24 = 0.3 x sun)
+const vec3 TOI_FILL=vec3(.236,.24,.25);     // indoors: near-neutral bounce fill (keeps warm walls warm)
 vec3 envLight(float nl,float sh){
-    if(toi>.5){   // linear sun + blue sky fill (sky ~0.23 x sun): cast shadow / lit ~0.44 after ACES, cool shadows
+    if(toi>.5){   // linear sun + sky fill (0.3 x sun): cast shadow / lit ~0.44 after ACES + AO, cool shadows outdoors
         float w=envIn?smoothstep(-.7,.45,nl):smoothstep(-.15,.62,nl);
-        return pow(TOI_SUN*w*sh+TOI_SKY,vec3(1./2.2));
+        return pow(TOI_SUN*w*sh+(envIn?TOI_FILL:TOI_SKY),vec3(1./2.2));
     }
 """
 

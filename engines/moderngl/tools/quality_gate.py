@@ -30,6 +30,7 @@ T = dict(
     subject_share=0.0025,  # at least one head this big in every still (inserts excepted) ...
     body_share=0.012,      # ... or one character (head + body / hair, e.g. seen from behind) this big
     featureless=0.35,      # share of 1 %-cells with no structure (empty wall) outside the heads
+    featureless_dof=0.5,   # toi-v2: the same where the background is deliberately blurred (DOF on)
     luma=0.42, sat=0.28, contrast=0.16,
     haze_dark=0.55, haze_sat=0.22,   # background dark channel high AND saturation low = milky haze
     yaw=70.0,              # camera view yaw rate cap, deg/s
@@ -69,7 +70,7 @@ def outline_px(frame_bgr, ids, head_id):
     H, W = ids.shape
     chars = ids > 0
     head = ids == head_id
-    ink = np.linalg.norm(frame_bgr[..., ::-1].astype(np.float32) - np.array(INK_RGB, np.float32), axis=2) < 60
+    ink = np.linalg.norm(frame_bgr[..., ::-1].astype(np.float32) - np.array(INK_RGB, np.float32), axis=2) < 32
     ink &= ~chars
     R = max(3, int(0.03 * min(H, W)))
     ring = cv.dilate(head.astype(np.uint8), cv.getStructuringElement(cv.MORPH_ELLIPSE, (2 * R + 1, 2 * R + 1))) > 0
@@ -188,6 +189,9 @@ def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False, 
         toi = False
     out["toi"] = toi
     out["sharp720"] = sharp720(frame_bgr)
+    if toi and ids is not None:     # TOI faces are flat white: judge the grade's saturation on the world, not the heads
+        hm = cv.resize(((ids > 0) & (ids < 100)).astype(np.uint8), (hsv.shape[1], hsv.shape[0]), interpolation=cv.INTER_NEAREST) == 0
+        out["world_sat"] = round(float(hsv[..., 1][hm].mean()), 3) if hm.any() else out["sat"]
     if focus and lens:
         FH = 2.0 * float(focus) * float(lens)
         out["frame_height_world"] = round(FH, 2)
@@ -242,12 +246,14 @@ def verdict(q):
     if not q.get("insert"):
         if q.get("subject_share", 0) < T["subject_share"] and q.get("character_share", 0) < T["body_share"]:
             bad.append("no character in frame (largest head %.4f, character %.4f of the frame)" % (q.get("subject_share", 0), q.get("character_share", 0)))
-        if q.get("featureless", 0) > T["featureless"]:
-            bad.append(f"mostly empty / featureless frame ({q['featureless']:.2f} > {T['featureless']})")
+        fl = T["featureless_dof"] if dof_on else T["featureless"]
+        if q.get("featureless", 0) > fl:
+            bad.append(f"mostly empty / featureless frame ({q['featureless']:.2f} > {fl})")
         if q["luma"] < T["luma"]:
             bad.append(f"too dark overall (luma {q['luma']} < {T['luma']})")
-        if q["sat"] < T["sat"]:
-            bad.append(f"washed out (saturation {q['sat']} < {T['sat']})")
+        sat = q.get("world_sat", q["sat"]) if q.get("toi") else q["sat"]
+        if sat < T["sat"]:
+            bad.append(f"washed out (saturation {sat} < {T['sat']})")
         if q["contrast"] < T["contrast"]:
             bad.append(f"flat (contrast {q['contrast']} < {T['contrast']})")
         if q.get("bg_dark_channel") is not None and q["bg_dark_channel"] > T["haze_dark"] and (q.get("bg_sat") or 0) < T["haze_sat"]:
