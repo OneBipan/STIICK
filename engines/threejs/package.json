@@ -1,0 +1,10 @@
+{
+  "name": "stiick-threejs",
+  "private": true,
+  "type": "module",
+  "description": "STIICK three.js renderer (toi-v2): headless Chromium + three.js, software WebGL on GitHub Actions",
+  "dependencies": {
+    "three": "0.170.0",
+    "puppeteer": "23.11.1"
+  }
+}

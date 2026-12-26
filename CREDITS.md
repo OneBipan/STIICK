@@ -67,3 +67,11 @@ OBJ/MTL models a project lists and writes them into the story folder as one npz:
 The toon kit (stiick_toon: half-lidded face layer, cel ramp, thick outline, big gloves with a pose library,
 pose-to-pose gestures, phone inserts) follows an analysis of frames from the TOI channel (references/ in the
 project workspace). No frame, character, asset or sound of theirs is used or redistributed.
+
+## toi-v2 three.js renderer (engines/threejs)
+
+| Part | Comes from | Licence | How it is used |
+|---|---|---|---|
+| three.js 0.170.0 | [mrdoob/three.js](https://github.com/mrdoob/three.js) | MIT | npm, loaded by the render page |
+| Puppeteer 23.11.1 + chrome-headless-shell | [puppeteer/puppeteer](https://github.com/puppeteer/puppeteer) / Chromium | Apache-2.0 / BSD | headless browser on the runner |
+| HDRI, PBR textures, glTF props (34 assets) | [Poly Haven](https://polyhaven.com) | CC0 1.0 | downloaded at run time; full list with authors in `engines/threejs/README.md` |

@@ -1,0 +1,53 @@
+name: threejs-preview
+# toi-v2 three.js renderer, look stills (stage 1). Headless Chromium (chrome-headless-shell) + three.js on a
+# GPU-less ubuntu runner: WebGL2 through ANGLE/SwiftShader. Renders the listed stills, then N bench frames per shot
+# to measure steady seconds per frame. No video, no audio. Artifact: threejs-stills (PNGs, bench JPGs, timing.json,
+# render.log, asset credits).
+run-name: "threejs preview ${{ inputs.shots }}"
+on:
+  workflow_dispatch:
+    inputs:
+      shots: { description: "shot list (repo path)", default: "projects/us-test/threejs/stage1_stills.json" }
+      only: { description: "comma separated shot ids (empty = all)", default: "" }
+      bench: { description: "extra consecutive frames per shot for the s/frame measurement", default: "6" }
+permissions: { contents: read }
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: engines/threejs/package-lock.json }
+      - uses: actions/cache@v4
+        with:
+          path: engines/threejs/assets_cache
+          key: threejs-assets-${{ hashFiles('engines/threejs/assets.json', 'engines/threejs/fetch_assets.py') }}
+      - name: machine
+        run: |
+          echo "cpus $(nproc)"; free -g | head -2; lscpu | grep -E 'Model name|^CPU\(s\)' || true
+      - name: CC0 assets (Poly Haven)
+        working-directory: engines/threejs
+        run: python3 fetch_assets.py
+      - name: node packages + chrome-headless-shell
+        working-directory: engines/threejs
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npx puppeteer browsers install chrome-headless-shell
+      - name: render stills + bench
+        working-directory: engines/threejs
+        run: |
+          set -o pipefail
+          mkdir -p out
+          S=$(date +%s)
+          ONLY=""; [ -n "${{ inputs.only }}" ] && ONLY="--only ${{ inputs.only }}"
+          node render.mjs --shots "../../${{ inputs.shots }}" --out out --bench "${{ inputs.bench }}" $ONLY 2>&1 | tee out/render.log
+          echo "render step wall $(( $(date +%s) - S )) s" | tee -a out/render.log
+          cp assets_cache/CREDITS.json out/asset_credits.json
+          ls -la out out/bench || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: threejs-stills, path: engines/threejs/out/, retention-days: 14 }
