@@ -179,12 +179,14 @@ S.setup = async function (shot) {
   composer.setPixelRatio(1); composer.setSize(W, H);
   composer.addPass(new RenderPass(scene, camera));
   if ((look.ao?.intensity ?? 1) > 0) {
-    const ao = new GTAOPass(scene, camera, W, H);
+    const aoScale = look.ao?.scale ?? 0.5;                          // AO at half resolution (cost), upsampled by the pass
+    const ao = new GTAOPass(scene, camera, Math.round(W * aoScale), Math.round(H * aoScale));
     ao.output = GTAOPass.OUTPUT.Default;
     ao.blendIntensity = look.ao?.intensity ?? 1.0;
-    ao.updateGtaoMaterial({ radius: look.ao?.radius ?? 0.35, distanceExponent: 1.5, thickness: look.ao?.thickness ?? 1.0, scale: 1.0, samples: look.ao?.samples ?? 16 });
+    ao.updateGtaoMaterial({ radius: look.ao?.radius ?? 0.35, distanceExponent: look.ao?.exponent ?? 1.5, thickness: look.ao?.thickness ?? 1.0, scale: 1.0, samples: look.ao?.samples ?? 16 });
     ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     composer.addPass(ao);
+    if (aoScale !== 1) ao.setSize(Math.round(W * aoScale), Math.round(H * aoScale));   // addPass resets the size
   }
   let bokeh = null;
   if (shot.dof) {

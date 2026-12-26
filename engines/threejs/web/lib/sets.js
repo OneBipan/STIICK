@@ -231,7 +231,7 @@ export async function buildPorch(scene, manifest, opt = {}) {
   for (const t of trees) { const tr = K.tree(100 + t.seed, t); tr.position.set(t.x, 0, t.z); tr.rotation.y = t.seed; g.add(tr); }
   for (let i = 0; i < 26; i++) {
     const r = rng(300 + i); const x = -40 + i * 3.2 + (r() - 0.5) * 2; const z = -28 - r() * 10;
-    const tr = K.tree(300 + i, { kind: r() < 0.5 ? 'pine' : 'round', h: 9 + r() * 6, color: r() < 0.5 ? '#4f9e34' : '#5fae3e', cards: 25 }); tr.position.set(x, 0, z); g.add(tr);
+    const tr = K.tree(300 + i, { kind: r() < 0.5 ? 'pine' : 'round', h: 9 + r() * 6, color: r() < 0.5 ? '#4f9e34' : '#5fae3e', cards: 20, castShadow: false }); tr.position.set(x, 0, z); g.add(tr);
   }
   // neighbour houses (mint and coral), partly seen past the side fences
   for (const [x, mat, roof, door] of [[-17, M.siding2, M.roof2, '#f5c242'], [17.5, M.siding3, M.roof, '#2f78c8']]) {
@@ -244,7 +244,7 @@ export async function buildPorch(scene, manifest, opt = {}) {
     g.add(K.tag(hs, 'neighbour house'));
   }
   // distant hills, sky clouds
-  g.add(K.hills(5, { layers: [{ z: -60, h: 14, col: '#63b043', trees: 110 }, { z: -110, h: 48, col: '#5aa35c', trees: 90 }, { z: -210, h: 125, col: '#6f9cc0', trees: 0, peaks: true }] }));
+  g.add(K.hills(5, { layers: [{ z: -60, h: 14, col: '#63b043', trees: 110 }, { z: -110, h: 46, col: '#5aa35c', trees: 90 }, { z: -170, h: 66, col: '#5b95c4', trees: 0, ridges: true }, { z: -230, h: 95, col: '#7fb0d6', trees: 0, ridges: true }] }));
   const cl = opt.clouds || [[-30, 80, -150, 16], [12, 96, -170, 20], [38, 70, -140, 14], [-10, 62, -120, 11], [28, 110, -190, 22], [-42, 100, -175, 18]];
   cl.forEach(([x, y, z, s], i) => { const c = K.cloud(400 + i, s); c.position.set(x, y, z); g.add(c); });
   return { group: g, ground: 0 };
@@ -316,7 +316,7 @@ export async function buildKitchen(scene, manifest, opt = {}) {
     const fb = K.flowerBed(600, 8, 0.8, { n: 220, h: 0.38 }); fb.position.set(-1.2, -0.5, -8.3); g.add(fb);
     const fb2 = K.flowerBed(601, 3, 1.2, { n: 120, h: 0.45 }); fb2.position.set(-0.6, -0.5, -4.6); g.add(fb2);
     for (let i = 0; i < 6; i++) { const b = K.bush(610 + i, { r: 0.55, n: 4, flowers: i % 2 ? '#f07fb2' : null }); b.position.set(-4 + i * 1.6, -0.5, -6.3 - (i % 2) * 0.7); g.add(b); }
-    const kt = [{ x: -2.8, z: -11.5, kind: 'blossom', h: 5, seed: 1 }, { x: 1.4, z: -13, kind: 'round', h: 7.5, seed: 2 }, { x: -6.5, z: -14, kind: 'round', h: 8, seed: 3 }, { x: 5.5, z: -12, kind: 'blossom', h: 4.8, seed: 4, blossom: '#ffffff' }, { x: -0.5, z: -22, kind: 'pine', h: 12, seed: 5 }, { x: 4.5, z: -24, kind: 'pine', h: 11, seed: 6 }, { x: -5.5, z: -25, kind: 'pine', h: 13, seed: 7 }, { x: 9, z: -6, kind: 'round', h: 7, seed: 8 }, { x: 10, z: -1, kind: 'blossom', h: 5, seed: 9 }];
+    const kt = [{ x: -4.6, z: -11.5, kind: 'blossom', h: 5, seed: 1 }, { x: 3.6, z: -14, kind: 'round', h: 7.5, seed: 2 }, { x: -7.5, z: -15, kind: 'round', h: 8, seed: 3 }, { x: 6.5, z: -12, kind: 'blossom', h: 4.8, seed: 4, blossom: '#ffffff' }, { x: -0.5, z: -22, kind: 'pine', h: 12, seed: 5 }, { x: 4.5, z: -24, kind: 'pine', h: 11, seed: 6 }, { x: -5.5, z: -25, kind: 'pine', h: 13, seed: 7 }, { x: 9, z: -6, kind: 'round', h: 7, seed: 8 }, { x: 10, z: -1, kind: 'blossom', h: 5, seed: 9 }];
     for (const t of kt) { const tr = K.tree(700 + t.seed, t); tr.position.set(t.x, -0.5, t.z); tr.rotation.y = t.seed; g.add(tr); }
     const shed = new THREE.Group(); shed.position.set(3.2, -0.5, -16);
     shed.add(bb(K.mat('#ffffff', { map: K.tex.planks('#c0392b', 31, 8), rot: Math.PI / 2, scale: 1.5 }), -1.5, 1.5, 0, 2.3, -2, 0));
@@ -367,8 +367,8 @@ export async function buildKitchen(scene, manifest, opt = {}) {
     for (const [dx, dz] of [[-0.17, 0.17], [0.17, 0.17], [-0.17, 0.47], [0.17, 0.47]]) { const bn = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.012, 6, 20), M.dark); bn.rotation.x = Math.PI / 2; bn.position.set(rx + dx, ch + 0.01, Z0 + dz); g.add(bn); }
     const tp = K.pot('#2f78c8', 0.12, 0.14); tp.position.set(rx - 0.17, ch + 0.015, Z0 + 0.47); g.add(tp);
     const kt = K.pot('#f5c242', 0.09, 0.15); kt.position.set(rx + 0.17, ch + 0.015, Z0 + 0.2); kt.userData.prop = 'kettle'; g.add(kt);
-    const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.48, 0.5, 4, 1), M.white); hood.rotation.y = Math.PI / 4; hood.scale.set(1.15, 1, 0.72); hood.position.set(rx, 2.02, Z0 + 0.25); hood.castShadow = true; g.add(K.tag(hood, 'hood'));
-    g.add(bb(M.white, rx - 0.2, rx + 0.2, 2.27, HH, Z0, Z0 + 0.28));
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.48, 0.5, 4, 1), M.enamel); hood.rotation.y = Math.PI / 4; hood.scale.set(1.15, 1, 0.72); hood.position.set(rx, 2.02, Z0 + 0.25); hood.castShadow = true; g.add(K.tag(hood, 'hood'));
+    g.add(bb(M.enamel, rx - 0.2, rx + 0.2, 2.27, HH, Z0, Z0 + 0.28)); g.add(bb(M.brass, rx - 0.5, rx + 0.5, 1.8, 1.83, Z0 + 0.3, Z0 + 0.52));
     g.add(rbox(M.shelf, 0.98, 0.05, 0.22, rx, 1.76, Z0 + 0.4, 0.01));
     // utensils hanging on a rail under the hood shelf
     g.add(K.tag(bb(M.brass, rx - 0.42, rx + 0.42, 1.64, 1.655, Z0 + 0.05, Z0 + 0.065), 'rail'));

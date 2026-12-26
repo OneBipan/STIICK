@@ -136,8 +136,8 @@ export const tex = {
   })),
   leaves: (base = '#4fa33a', seed = 23, blossom = null) => memo('lv' + base + seed + blossom, () => canvasTex(512, 512, (g, w) => {
     const r = rng(seed); g.fillStyle = css(C(base).offsetHSL(0, 0, -0.03)); g.fillRect(0, 0, w, w);
-    for (let i = 0; i < 1400; i++) {
-      const x = r() * w, y = r() * w, s = 6 + r() * 9, a = r() * 6.28;
+    for (let i = 0; i < 900; i++) {
+      const x = r() * w, y = r() * w, s = 9 + r() * 12, a = r() * 6.28;
       const c = blossom && r() < 0.45 ? jitter(r() < 0.65 ? blossom : '#ffffff', r, 0.02, 0.08, 0.06) : jitter(base, r, 0.03, 0.08, 0.1);
       g.fillStyle = css(c); g.beginPath(); g.ellipse(x, y, s, s * 0.55, a, 0, 7); g.fill();
       if (i % 3 === 0) { g.strokeStyle = 'rgba(20,50,10,0.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - Math.cos(a) * s * 0.7, y - Math.sin(a) * s * 0.7); g.lineTo(x + Math.cos(a) * s * 0.7, y + Math.sin(a) * s * 0.7); g.stroke(); }
@@ -240,7 +240,7 @@ export function blobGeo(r, rad, detail = 2, lump = 0.18, sq = [1, 1, 1]) {
     v.fromBufferAttribute(p, i); const n = v.clone().normalize();
     const k = 1 + lump * (Math.sin(n.x * 4.1 + ph[0]) * Math.sin(n.y * 3.7 + ph[1]) * Math.sin(n.z * 4.3 + ph[2]) + 0.35 * Math.sin(n.x * 9 + n.z * 7 + ph[1]));
     v.multiplyScalar(k); v.set(v.x * sq[0], v.y * sq[1], v.z * sq[2]); p.setXYZ(i, v.x, v.y, v.z);
-    uv[i * 2] = Math.atan2(n.x, n.z) / (2 * Math.PI) * 4 + 0.5; uv[i * 2 + 1] = n.y * 1.6 + 0.5;
+    uv[i * 2] = Math.atan2(n.x, n.z) / (2 * Math.PI) * 2 + 0.5; uv[i * 2 + 1] = n.y * 0.8 + 0.5;
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.computeVertexNormals();
@@ -257,10 +257,11 @@ function leafMat(base, blossom, seed) {
 let barkMat = null;
 
 // leaf cards: small alpha-tested leaf quads (cut-outs, no blending) scattered over clump surfaces to break the silhouette
-const leafCardTex = () => memo('leafcard', () => canvasTex(64, 64, (g, w) => {
-  g.clearRect(0, 0, w, w); g.fillStyle = '#ffffff';
-  g.beginPath(); g.moveTo(w * 0.5, w * 0.04); g.bezierCurveTo(w * 0.95, w * 0.35, w * 0.85, w * 0.8, w * 0.5, w * 0.97); g.bezierCurveTo(w * 0.15, w * 0.8, w * 0.05, w * 0.35, w * 0.5, w * 0.04); g.fill();
-  g.strokeStyle = 'rgba(120,120,120,0.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.5, w * 0.1); g.lineTo(w * 0.5, w * 0.92); g.stroke();
+// a sprig: 7 leaves fanned from a stem, white with soft grey veins (tinted per instance)
+const leafCardTex = () => memo('leafcard', () => canvasTex(128, 128, (g, w) => {
+  g.clearRect(0, 0, w, w); const r = rng(77);
+  const leaf = (cx, cy, a, L, shade) => { g.save(); g.translate(cx, cy); g.rotate(a); g.fillStyle = shade; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(L * 0.35, -L * 0.28, L * 0.8, -L * 0.18, L, 0); g.bezierCurveTo(L * 0.8, L * 0.18, L * 0.35, L * 0.28, 0, 0); g.fill(); g.strokeStyle = 'rgba(90,90,90,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L * 0.1, 0); g.lineTo(L * 0.9, 0); g.stroke(); g.restore(); };
+  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42 + (r() - 0.5) * 0.2; const sh = 200 + ((r() * 55) | 0); leaf(w * 0.5, w * 0.92, a, w * (0.42 + r() * 0.12), `rgb(${sh},${sh},${sh})`); }
 }));
 const cardMat = {};
 function leafCards(r, clumps, per, size, cols) {
@@ -272,7 +273,7 @@ function leafCards(r, clumps, per, size, cols) {
     d.set(r() * 2 - 1, r() * 2 - 0.7, r() * 2 - 1).normalize();
     p.copy(c).addScaledVector(d, rad * (0.88 + r() * 0.2));
     q.setFromUnitVectors(up, d); q2.setFromAxisAngle(d, r() * 6.28); q.premultiply(q2);
-    const sc = size * (0.7 + r() * 0.6); M.compose(p, q, s.set(sc * 0.7, sc, sc)); m.setMatrixAt(i, M);
+    const sc = size * (0.7 + r() * 0.6); M.compose(p, q, s.set(sc, sc, sc)); m.setMatrixAt(i, M);
     const top = (d.y + 1) / 2; const col = jitter(cols[(r() * cols.length) | 0], r, 0.03, 0.1, 0.12); col.multiplyScalar(0.8 + top * 0.35); m.setColorAt(i, col); i++;
   }
   m.count = i; m.castShadow = true; m.receiveShadow = true; m.userData.noOcclude = true;
@@ -319,12 +320,12 @@ export function tree(seed, o = {}) {
       colorize(bg, new THREE.Color(1, 1, 1).multiplyScalar(Math.min(1.1, shade)).multiply(jitter('#ffffff', r, 0, 0, 0.12)));
       geos.push(bg); clumpList.push([c, rad]);
     }
-    const per = o.cards ?? 85;
-    if (per > 0) grp.add(leafCards(r, clumpList, per, Math.min(0.42, H * 0.045), kind === 'blossom' ? [o.blossom || '#f4a6c6', '#ffffff', o.blossom || '#f4a6c6', '#79b84a'] : [base, '#6cbf3c', '#3f8f2a']));
+    const per = o.cards ?? 60;
+    if (per > 0) grp.add(leafCards(r, clumpList, per, Math.min(0.7, H * 0.07), kind === 'blossom' ? [o.blossom || '#f4a6c6', '#ffffff', o.blossom || '#f4a6c6', '#79b84a'] : [base, '#6cbf3c', '#3f8f2a']));
     const f = new THREE.Mesh(merge(geos), leafMat(base, kind === 'blossom' ? (o.blossom || '#f4a6c6') : null, seed % 5));
     grp.add(f);
   }
-  shadow(grp);
+  shadow(grp, o.castShadow ?? true);
   return tag(grp, 'tree');
 }
 function taperTube(curve, r0, r1, rad = 8) {
@@ -448,11 +449,11 @@ export function hills(seed, o = {}) {
   const r = rng(seed); const g = new THREE.Group();
   const layers = o.layers || [{ z: -60, h: 9, col: '#5aa83f', trees: 70 }, { z: -95, h: 16, col: '#4c9a52', trees: 60 }, { z: -150, h: 34, col: '#6d9bb5', trees: 0 }];
   for (const L of layers) {
-    const W = Math.abs(L.z) * 2.6; const seg = 60;
+    const W = Math.abs(L.z) * 2.6; const seg = L.ridges ? 160 : 60;
     const geo = new THREE.PlaneGeometry(W, L.h * 2, seg, 8); const p = geo.attributes.position;
     const ph = r() * 10;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i); const ridge = L.h * (0.55 + 0.3 * Math.sin(x / W * 9 + ph) + 0.15 * Math.sin(x / W * 23 + ph * 2) + (L.peaks ? 0.6 * Math.max(0, Math.sin(x / W * 14 + ph)) ** 3 : 0));
+      const x = p.getX(i), y = p.getY(i); const ridge = L.ridges ? L.h * (0.45 + 0.25 * Math.abs(Math.sin(x / W * 17 + ph)) + 0.2 * Math.abs(Math.sin(x / W * 41 + ph * 3)) + 0.1 * Math.sin(x / W * 90 + ph)) : L.h * (0.55 + 0.3 * Math.sin(x / W * 9 + ph) + 0.15 * Math.sin(x / W * 23 + ph * 2) + (L.peaks ? 0.6 * Math.max(0, Math.sin(x / W * 14 + ph)) ** 3 : 0));
       const yy = (y / (L.h * 2) + 0.5) * ridge; p.setXYZ(i, x, yy, -Math.pow(y / L.h, 2) * 3);
     }
     geo.computeVertexNormals();
