@@ -240,7 +240,7 @@ export function blobGeo(r, rad, detail = 2, lump = 0.18, sq = [1, 1, 1]) {
     v.fromBufferAttribute(p, i); const n = v.clone().normalize();
     const k = 1 + lump * (Math.sin(n.x * 4.1 + ph[0]) * Math.sin(n.y * 3.7 + ph[1]) * Math.sin(n.z * 4.3 + ph[2]) + 0.35 * Math.sin(n.x * 9 + n.z * 7 + ph[1]));
     v.multiplyScalar(k); v.set(v.x * sq[0], v.y * sq[1], v.z * sq[2]); p.setXYZ(i, v.x, v.y, v.z);
-    uv[i * 2] = Math.atan2(n.x, n.z) / (2 * Math.PI) * 2 + 0.5; uv[i * 2 + 1] = n.y * 0.9 + 0.5;
+    uv[i * 2] = Math.atan2(n.x, n.z) / (2 * Math.PI) * 4 + 0.5; uv[i * 2 + 1] = n.y * 1.6 + 0.5;
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.computeVertexNormals();
@@ -308,19 +308,19 @@ export function tree(seed, o = {}) {
     }
     grp.add(new THREE.Mesh(merge(tg), barkMat));
     const base = o.color || (kind === 'blossom' ? '#6fae45' : '#4f9e34');
-    const geos = [], clumpList = []; const nc = o.clumps ?? (kind === 'blossom' ? 11 : 9);
+    const geos = [], clumpList = []; const nc = o.clumps ?? (kind === 'blossom' ? 20 : 17);
     const crownR = H * (o.crown ?? (kind === 'blossom' ? 0.36 : 0.34)), cy = H * (kind === 'blossom' ? 0.72 : 0.7);
     for (let i = 0; i < nc; i++) {
-      const u = r() * 6.28, v = (r() - 0.35) * 1.6; const d = crownR * (0.45 + r() * 0.45);
+      const u = r() * 6.28, v = (r() - 0.35) * 1.6; const d = crownR * (0.5 + r() * 0.42);
       const c = new THREE.Vector3(Math.cos(u) * Math.cos(v) * d, cy + Math.sin(v) * d * 0.75, Math.sin(u) * Math.cos(v) * d);
-      const rad = crownR * (0.42 + r() * 0.3);
+      const rad = crownR * (0.3 + r() * 0.2);
       const bg = blobGeo(r, rad, 2, 0.22, [1, 0.82, 1]); bg.translate(c.x, c.y, c.z);
       const shade = 0.82 + 0.25 * ((c.y - cy) / crownR + 0.5);
       colorize(bg, new THREE.Color(1, 1, 1).multiplyScalar(Math.min(1.1, shade)).multiply(jitter('#ffffff', r, 0, 0, 0.12)));
       geos.push(bg); clumpList.push([c, rad]);
     }
-    const per = o.cards ?? 70;
-    if (per > 0) grp.add(leafCards(r, clumpList, per, H * 0.045, kind === 'blossom' ? [o.blossom || '#f4a6c6', '#ffffff', o.blossom || '#f4a6c6', '#79b84a'] : [base, '#6cbf3c', '#3f8f2a']));
+    const per = o.cards ?? 42;
+    if (per > 0) grp.add(leafCards(r, clumpList, per, H * 0.06, kind === 'blossom' ? [o.blossom || '#f4a6c6', '#ffffff', o.blossom || '#f4a6c6', '#79b84a'] : [base, '#6cbf3c', '#3f8f2a']));
     const f = new THREE.Mesh(merge(geos), leafMat(base, kind === 'blossom' ? (o.blossom || '#f4a6c6') : null, seed % 5));
     grp.add(f);
   }
@@ -612,4 +612,22 @@ export function lawnFlowers(seed, x0, x1, z0, z1, n, o = {}) {
   const fb = flowerBed(seed, x1 - x0, z1 - z0, { n, h: o.h ?? 0.07, size: o.size ?? 0.016, palette: o.palette || ['#ffffff', '#ffffff', '#f7d23e', '#ffffff', '#c9a0f0'] });
   fb.position.set((x0 + x1) / 2, o.y ?? 0, (z0 + z1) / 2); fb.userData.prop = null; fb.traverse(m => { m.userData.noOcclude = true; m.castShadow = false; });
   return fb;
+}
+
+// hanging pot rack: brass rectangle on chains with pans and pots on S-hooks (top of the chains at y = 0)
+export function potRack(w = 1.0, d = 0.4, drop = 0.45) {
+  const g = new THREE.Group(); const br = mat('#d9ac4a', { rough: 0.3, metal: 1 });
+  for (const [x0, z0, x1, z1] of [[-w / 2, -d / 2, w / 2, -d / 2], [-w / 2, d / 2, w / 2, d / 2], [-w / 2, -d / 2, -w / 2, d / 2], [w / 2, -d / 2, w / 2, d / 2], [-w / 2, 0, w / 2, 0]]) {
+    const L = Math.hypot(x1 - x0, z1 - z0); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, L, 8), br); b.rotation.z = Math.PI / 2; b.rotation.y = Math.atan2(-(z1 - z0), x1 - x0); b.position.set((x0 + x1) / 2, -drop, (z0 + z1) / 2); g.add(b);
+  }
+  for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, drop, 5), br); c.position.set(x * 0.9, -drop / 2, z * 0.9); g.add(c); }
+  const items = [pan('#2e2e34', 0.12), pot('#d8402f', 0.1, 0.12), pan('#c86a3a', 0.1), utensil('ladle'), pot('#2f78c8', 0.09, 0.1), pan('#2e2e34', 0.09), utensil('spoon', '#c98a4e')];
+  items.forEach((it, i) => {
+    const x = -w / 2 + 0.08 + i * (w - 0.16) / (items.length - 1); const z = i % 2 ? d / 2 : -d / 2;
+    if (it.userData.prop === 'pot') { it.rotation.x = Math.PI / 2 - 0.3; it.position.set(x, -drop - 0.16, z); }
+    else if (it.userData.prop === 'pan') { it.rotation.y = i % 2 ? 0.2 : -0.2; it.position.set(x, -drop - 0.12 - 0.12 * 2.45, z); }
+    else it.position.set(x, -drop - 0.02, z);
+    g.add(it);
+  });
+  return tag(shadow(g), 'pot rack');
 }

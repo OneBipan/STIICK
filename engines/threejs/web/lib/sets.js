@@ -446,11 +446,14 @@ export async function buildKitchen(scene, manifest, opt = {}) {
   await place(g, manifest, 'stool', { pos: [0.1, 0, iz1 + 0.5], rotY: 0.3, tag: 'stool', sat: 1.6, tint: '#ffd9b0' });
   await place(g, manifest, 'stool', { pos: [0.7, 0, iz1 + 0.45], rotY: -0.4, tag: 'stool', sat: 1.6, tint: '#ffd9b0' });
   { const r = K.rug(2.2, 1.1, { cols: ['#c7402f', '#f3e3c3', '#2f78c8', '#f5c242'] }); r.position.set(-0.3, 0, 0.35); g.add(r); }
+  if (opt.potRack !== false) { const pr = K.potRack(1.0, 0.36, 0.3); pr.position.set(0, HH - 0.2, (iz0 + iz1) / 2); g.add(pr); }
+  { const tw = K.teaTowel(0.22, 0.3, '#d8402f'); tw.position.set(-0.32, ih - 0.32, iz1 + 0.05); g.add(tw); }
+  { const bk = new THREE.Group(); bk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.22, 20, 1, true), K.mat('#ffffff', { map: K.tex.planks('#c9965a', 33, 6), side: THREE.DoubleSide })).translateY(0.11)); for (let i = 0; i < 6; i++) { const f = K.fruit(i % 2 ? 'orange' : 'apple', 40 + i); f.userData.prop = null; f.position.set(Math.cos(i) * 0.09, 0.17 + (i % 3) * 0.02, Math.sin(i) * 0.09); bk.add(f); } bk.position.set(-1.2, 0, -1.0); g.add(K.tag(bk, 'basket')); }
   // pendants: enamel domes over the island
-  for (const x of [-0.45, 0.45]) {
+  for (const x of opt.pendants || [-0.75, 0.75]) {
     const pd = new THREE.Group();
     pd.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.9, 6), M.dark).translateY(0.45));
-    const sh = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0.12], [0.05, 0.12], [0.08, 0.08], [0.17, 0.0], [0.175, -0.01], [0.001, -0.01]].map(([a, b]) => new THREE.Vector2(a, b)), 28), M.enamel); pd.add(sh);
+    const sh = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0.12], [0.05, 0.12], [0.08, 0.08], [0.17, 0.0], [0.175, -0.01]].map(([a, b]) => new THREE.Vector2(a, b)), 28), K.mat('#d8452a', { rough: 0.35, side: THREE.DoubleSide })); pd.add(sh);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), K.mat('#fff4d8', { emissive: '#ffe6b0', ei: 3 })); bulb.position.y = 0.0; pd.add(bulb);
     pd.position.set(x, HH - 1.05, (iz0 + iz1) / 2); g.add(K.tag(pd, 'pendant'));
   }
@@ -466,5 +469,5 @@ export async function buildKitchen(scene, manifest, opt = {}) {
     const mg = K.mug('#2f78c8'); mg.position.set(tx + 0.17, 0.865, tz + 0.05); g.add(mg);
     const vf = K.vaseFlowers(951, { vase: '#d8402f' }); vf.position.set(tx - 0.02, 0.865, tz + 0.12); g.add(vf);
   }
-  return { group: g, ground: 0, lights: [[-0.45, HH - 1.12, (iz0 + iz1) / 2], [0.45, HH - 1.12, (iz0 + iz1) / 2]] };
+  return { group: g, ground: 0, lights: (opt.pendants || [-0.75, 0.75]).map(x => [x, HH - 1.12, (iz0 + iz1) / 2]) };
 }
