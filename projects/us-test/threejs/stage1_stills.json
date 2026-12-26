@@ -41,13 +41,7 @@
      "fov": 57
     }
    },
-   "dof": {
-    "focusOn": "Max",
-    "aperture": 0.006,
-    "maxblur": 0.014,
-    "bgScale": 0.08,
-    "bgMax": 0.0025
-   },
+   "dof": null,
    "look": {
     "tone": "neutral",
     "exposure": 1.0,
@@ -104,14 +98,9 @@
      "near": 40,
      "far": 520
     },
-    "bloom": {
-     "strength": 0.3,
-     "radius": 0.4,
-     "threshold": 2.0
-    },
     "grade": {
-     "sat": 1.04,
-     "contrast": 1.06,
+     "sat": 1.1,
+     "contrast": 1.1,
      "lift": 0.0
     },
     "ao": {
@@ -140,8 +129,8 @@
      "pose": {
       "armR": {
        "hand": [
-        -0.34,
-        1.04,
+        -0.33,
+        1.02,
         0.12
        ],
        "pole": [
@@ -149,7 +138,7 @@
         0.6,
         -0.1
        ],
-       "shape": "peace",
+       "shape": "open",
        "palm": [
         0,
         0,

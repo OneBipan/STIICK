@@ -223,7 +223,7 @@ export async function buildPorch(scene, manifest, opt = {}) {
   // grass clumps everywhere on the lawn (not on the walk / beds / driveway)
   g.add(K.grassClumps(7, -9, 9, 3.6, 12.6, opt.grass ?? 2200, { avoid: [[-0.9, 0.9, 3.4, 12.7], [-7.9, -4.9, 7.5, 9.3]], size: 0.1 }));
   for (const [x0, x1] of [[-9, -0.9], [0.9, 9]]) g.add(K.lawnFlowers(x0 * 3 + 11, x0, x1, 3.8, 12.5, 420));
-  for (const t of (opt.extraTrees || [])) { const tr = K.tree(500 + t.seed, t); tr.position.set(t.x, 0, t.z); tr.rotation.y = t.seed; g.add(tr); }
+  for (const t of (opt.extraTrees || [])) { const tr = K.tree(500 + t.seed, { castShadow: t.z > -5, ...t }); tr.position.set(t.x, 0, t.z); tr.rotation.y = t.seed; g.add(tr); }
   g.add(K.grassClumps(8, -14, 14, -14, 3.6, 900, { avoid: [[-5.2, 5.2, -8.2, 3.7], [6.2, 9.4, -3.2, 13]], size: 0.18 }));
 
   // trees: maple right front, dogwoods (pink blossom) left + right, pines and oaks behind the house, a back tree line
@@ -235,7 +235,7 @@ export async function buildPorch(scene, manifest, opt = {}) {
     { x: 12.5, z: 10.5, kind: 'round', h: 6.5, seed: 13, color: '#78b83c' }, { x: 0, z: -20, kind: 'round', h: 11, seed: 14 }, { x: -9, z: -20, kind: 'round', h: 9, seed: 15, color: '#5aa83a' },
     { x: 9, z: -20, kind: 'pine', h: 12, seed: 16 }, { x: 15, z: -6, kind: 'pine', h: 11, seed: 17 }, { x: -15, z: -8, kind: 'pine', h: 12, seed: 18 },
   ];
-  for (const t of trees) { const tr = K.tree(100 + t.seed, t); tr.position.set(t.x, 0, t.z); tr.rotation.y = t.seed; g.add(tr); }
+  for (const t of trees) { const tr = K.tree(100 + t.seed, { castShadow: t.z > -5, ...t }); tr.position.set(t.x, 0, t.z); tr.rotation.y = t.seed; g.add(tr); }
   for (let i = 0; i < 26; i++) {
     const r = rng(300 + i); const x = -40 + i * 3.2 + (r() - 0.5) * 2; const z = -28 - r() * 10;
     const tr = K.tree(300 + i, { kind: r() < 0.5 ? 'pine' : 'round', h: 9 + r() * 6, color: r() < 0.5 ? '#4f9e34' : '#5fae3e', cards: 20, castShadow: false }); tr.position.set(x, 0, z); g.add(tr);
@@ -416,16 +416,15 @@ export async function buildKitchen(scene, manifest, opt = {}) {
     ['spoon', 'spatula', 'whisk', 'ladle'].forEach((k, i) => { const u = K.utensil(k, ['#c98a4e', '#d8402f', '#c98a4e', '#2f78c8'][i]); u.rotation.z = Math.PI + (i - 1.5) * 0.18; u.position.set(-1.95 + (i - 1.5) * 0.015, top + 0.42, Z0 + 0.25); g.add(u); });
     const cb = K.cuttingBoard(0.36, 0.24); cb.position.set(-1.62, top, Z0 + 0.38); cb.rotation.y = 0.15; g.add(cb);
     const br = K.bread(); br.position.set(-1.62, top + 0.022, Z0 + 0.38); br.rotation.y = 0.2; g.add(br);
-    const toaster = rbox(K.mat('#e2552f', { rough: 0.3 }), 0.26, 0.18, 0.15, 0.25, top + 0.09, Z0 + 0.3, 0.04); g.add(K.tag(toaster, 'toaster'));
+    const toaster = rbox(K.mat('#e2552f', { rough: 0.3 }), 0.24, 0.18, 0.15, 0.3, top + 0.09, Z0 + 0.22, 0.04); g.add(K.tag(toaster, 'toaster'));
     for (let i = 0; i < 4; i++) { const p = K.plate(0.1, ['#2f78c8', '#d8402f', '#f5c242', '#4fa597'][i]); p.rotation.x = Math.PI / 2; p.position.set(1.32 + i * 0.05, top + 0.1, Z0 + 0.32); p.rotation.y = 0; p.rotation.z = Math.PI / 2; g.add(p); }
     g.add(K.tag(bb(M.steel, 1.26, 1.5, top, top + 0.02, Z0 + 0.18, Z0 + 0.46), 'dish rack'));
     const fb = K.fruitBowl(900, 0.13, '#f5c242'); fb.position.set(1.62, top, Z0 + 0.32); g.add(fb);
     const ckb = K.cookbook('#2f78c8'); ckb.position.set(0.05, top, Z0 + 0.12); ckb.rotation.x = -0.25; g.add(ckb);
   }
   // more counter / wall / island dressing
-  { const kb = K.knifeBlock(); kb.position.set(-2.25, ch + 0.025, Z0 + 0.22); g.add(kb); const bt = K.bottle('#3f9a35'); bt.position.set(-1.38, ch + 0.025, Z0 + 0.18); g.add(bt); const bt2 = K.bottle('#c8643a', 0.22); bt2.position.set(-1.46, ch + 0.025, Z0 + 0.26); g.add(bt2); const rd = K.radio(); rd.position.set(0.05, ch + 0.025, Z0 + 0.42); rd.rotation.y = -0.3; g.add(rd); }
-  { const cal = K.calendar(); cal.position.set(1.95, 1.55, Z0 + 0.005); g.add(cal); const ph = K.wallPhone(); ph.position.set(-1.6, 1.95, Z0 + 0.0); g.add(ph); }
-  { const top = ih + 0.03; const sp = K.shaker('#ffffff'); sp.position.set(0.12, top, -0.7); g.add(sp); const pp = K.shaker('#2b2b30'); pp.position.set(0.18, top, -0.68); g.add(pp); const cj = K.cookieJar(); cj.position.set(-0.8, top, -1.2); g.add(cj); const ck = K.cookiesPlate(); ck.position.set(0.05, top, -1.12); g.add(ck); for (const [x, z, c] of [[-0.05, -0.62, '#f5c242'], [0.65, -1.25, '#4fa597']]) { const mg = K.mug(c); mg.position.set(x, top, z); mg.rotation.y = 0.8; g.add(mg); } }
+  { const kb = K.knifeBlock(); kb.position.set(-2.1, ch + 0.025, Z0 + 0.5); g.add(kb); const bt = K.bottle('#3f9a35'); bt.position.set(-1.38, ch + 0.025, Z0 + 0.18); g.add(bt); const bt2 = K.bottle('#c8643a', 0.22); bt2.position.set(-1.46, ch + 0.025, Z0 + 0.26); g.add(bt2); const rd = K.radio(); rd.position.set(0.1, ch + 0.025, Z0 + 0.52); rd.rotation.y = -0.2; g.add(rd); }
+  { const top = 0.95; const sp = K.shaker('#ffffff'); sp.position.set(0.12, top, -0.7); g.add(sp); const pp = K.shaker('#2b2b30'); pp.position.set(0.18, top, -0.68); g.add(pp); const cj = K.cookieJar(); cj.position.set(-0.8, top, -1.2); g.add(cj); const ck = K.cookiesPlate(); ck.position.set(0.05, top, -1.12); g.add(ck); for (const [x, z, c] of [[-0.05, -0.62, '#f5c242'], [0.6, -0.58, '#4fa597']]) { const mg = K.mug(c); mg.position.set(x, top, z); mg.rotation.y = 0.8; g.add(mg); } }
   { const db = K.dogBowl(); db.position.set(-1.6, 0, 0.6); g.add(db); }
   // fridge: retro mint with chrome handles and kid drawings on magnets (right corner)
   {
