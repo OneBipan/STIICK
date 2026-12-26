@@ -190,7 +190,7 @@ vec4 toiFinish(){
         lin*=acesT(vec3(L)).x/L;
         c=pow(max(lin,vec3(0.)),vec3(1./2.2));
         float Y=dot(c,vec3(.2126,.7152,.0722));
-        c=mix(vec3(Y),c,1.04);
+        c=mix(vec3(Y),c,1.12);     // world saturation: median 0.40 -> ~0.44 (TOI 0.45, lighting.md)
         vec2 dv=uv-.5;
         c*=1.-.12*pow(2.*dot(dv,dv),1.3);                                   // vignette on the world: corners -12 %
     }
@@ -203,8 +203,8 @@ vec4 toiFinish(){
 ENVLIGHT_TOI = """uniform float toi;
 bool envIn=false;
 const vec3 TOI_SUN=vec3(1.,.985,.96)*.79;
-const vec3 TOI_SKY=vec3(.166,.24,.462);     // outdoors: blue sky fill (luminance 0.24 = 0.3 x sun)
-const vec3 TOI_FILL=vec3(.236,.24,.25);     // indoors: near-neutral bounce fill (keeps warm walls warm)
+const vec3 TOI_SKY=vec3(.1835,.265,.51);    // outdoors: blue sky fill (luminance 0.265 = 0.34 x sun)
+const vec3 TOI_FILL=vec3(.295,.30,.3125);   // indoors: near-neutral bounce fill (keeps warm walls warm), 0.38 x sun
 vec3 envLight(float nl,float sh){
     if(toi>.5){   // linear sun + sky fill (0.3 x sun): cast shadow / lit ~0.44 after ACES + AO, cool shadows outdoors
         float w=envIn?smoothstep(-.7,.45,nl):smoothstep(-.15,.62,nl);
