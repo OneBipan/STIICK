@@ -16,7 +16,9 @@ on:
       only: { description: "comma separated shot ids (empty = all)", default: "" }
       bench: { description: "extra consecutive frames per shot for the s/frame measurement", default: "6" }
 permissions: { contents: read }
-concurrency: { group: threejs-preview-${{ github.ref }}, cancel-in-progress: false }
+concurrency:
+  group: "threejs-preview-${{ github.ref }}"
+  cancel-in-progress: false
 jobs:
   stills:
     runs-on: ubuntu-latest
