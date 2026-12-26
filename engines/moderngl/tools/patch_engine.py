@@ -27,7 +27,7 @@ import shutil
 import sys
 from pathlib import Path
 
-PATCH_VERSION = "stiick-toi-2"   # toi-v2 (2026-12-26): + patch_toi.py (TOI look pass + characters v2, uniform toi)
+PATCH_VERSION = "stiick-toi-3"   # toi-v2 (2026-12-26): + patch_toi.py (TOI look pass + characters v2, uniform toi)
 # files patched by look-3 / look-4: a cached engine with an older marker has pristine copies of exactly these; a file
 # added to PATCHES later is still untouched in that cache, so its pristine copy is taken from it (guard, 2026-12-24)
 OLD_PATCHED = {"engine/characters/presets.py", "engine/characters/__init__.py", "engine/core.py",

@@ -39,7 +39,7 @@ T = dict(
     face_luma=240 / 255,   # median of the light part of every face (pixels > 0.55 luma) at least this
     outline_min=0.0020, outline_max=0.020,   # ink outline width round a head, share of the short side
     shadow_lo=0.35, shadow_hi=0.55,          # character / set cast shadow luma over the same surface lit nearby
-    dof_skip=0.3,          # background-sharpness check only where the toi DOF strength is below this (wides)
+    dof_skip=0.15,         # background-sharpness check only where the toi DOF strength is below this (wides)
 )
 INK_RGB = (42, 15, 102)    # #2A0F66
 
@@ -81,12 +81,14 @@ def outline_px(frame_bgr, ids, head_id):
     return float(np.percentile(v, 90))
 
 
-def shadow_ratio(Y, trace):
+def shadow_ratio(Y, trace, band=None):
     """cast shadow / lit luma on floors: per surface kind, the median luma of fully shadowed floor pixels (sun
     visibility < 0.2, eroded off the penumbra) over the median luma of fully lit pixels of the same kind within ~60 px"""
     import cv2 as cv
     ids, vis, kind, floor = trace[..., 0], trace[..., 1] / 255.0, trace[..., 2], trace[..., 3] > 200
     env = (ids == 0) & (kind > 0) & floor
+    if band is not None:            # DOF on: only the in-focus depth band (a blurred shadow edge mixes lit and shadow)
+        env &= band
     sh = env & (vis < 0.2)
     lit = env & (vis > 0.97)
     sh = cv.erode(sh.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
@@ -195,7 +197,7 @@ def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False, 
     if focus and lens:
         FH = 2.0 * float(focus) * float(lens)
         out["frame_height_world"] = round(FH, 2)
-        x = min(1.0, max(0.0, (FH - 3.6) / (6.2 - 3.6)))
+        x = min(1.0, max(0.0, (FH - 3.8) / (5.0 - 3.8)))        # = patch_toi.py toiFinish dofS
         out["dof"] = round(1.0 - x * x * (3 - 2 * x), 3) if toi else 0.0
     if toi and ids is not None:
         short = min(H, W)
@@ -212,7 +214,10 @@ def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False, 
                 f["outline_px"] = round(w, 1)
                 f["outline_frac"] = round(w / short, 4)
     if toi and trace is not None:
-        r, rows = shadow_ratio(Y, trace)
+        band = None
+        if (out.get("dof") or 0) >= T["dof_skip"] and depth is not None and focus:
+            band = (depth > 0.7 * float(focus)) & (depth < 1.4 * float(focus))
+        r, rows = shadow_ratio(Y, trace, band)
         out["shadow_ratio"] = r
         out["shadow_rows"] = rows
     return out

@@ -146,9 +146,10 @@ vec4 toiFinish(){
             +textureLod(source,uv+vec2(0.,texel.y),0.).rgb+textureLod(source,uv-vec2(0.,texel.y),0.).rgb)*.25;
     c+=(c-nb)*.6;
     vec2 r=vec2(.761,.649);
-    // depth of field: background only, close / medium shots only (frame height at the focus < ~6 world units)
+    // depth of field: background only, close / medium shots only (frame height at the focus < ~4.4 world units;
+    // full-figure and wide framings stay sharp like TOI's)
     float FH=2.*focus*lens;
-    float dofS=1.-smoothstep(3.6,6.2,FH);
+    float dofS=1.-smoothstep(3.8,5.0,FH);
     if(!chr&&dofS>0.&&depth<300.){
         float coc=clamp(2.*abs(1.-focus/max(depth,.02)),0.,1.)*dofS;
         float R=coc*.0068;
@@ -182,9 +183,14 @@ vec4 toiFinish(){
         vec3 bloom=vec3(0.);
         for(int i=3;i<=5;i++)bloom+=max(vec3(0.),textureLod(source,uv,float(i)+mipOffset).rgb-.88);
         c+=.1*bloom;
-        c=pow(acesT(pow(max(c,vec3(0.)),vec3(2.2))),vec3(1./2.2));     // ACES (Narkowicz) on the world only
+        // ACES (Narkowicz) on the world only, applied to luminance (hue / saturation kept: per channel it bleached
+        // the cream walls and the yellow wallpaper in round 2)
+        vec3 lin=pow(max(c,vec3(0.)),vec3(2.2));
+        float L=max(dot(lin,vec3(.2126,.7152,.0722)),1e-5);
+        lin*=acesT(vec3(L)).x/L;
+        c=pow(max(lin,vec3(0.)),vec3(1./2.2));
         float Y=dot(c,vec3(.2126,.7152,.0722));
-        c=mix(vec3(Y),c,1.12);                                               // give back the saturation ACES takes from brights
+        c=mix(vec3(Y),c,1.04);
         vec2 dv=uv-.5;
         c*=1.-.12*pow(2.*dot(dv,dv),1.3);                                   // vignette on the world: corners -12 %
     }
