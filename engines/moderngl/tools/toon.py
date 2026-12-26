@@ -31,6 +31,7 @@ GLOVE_K = 13          # patched model.frag: near-white glove with the toon ramp
 INK = 3               # the engine's ink outline shell kind (back faces only)
 HAND = 1.3            # glove size factor (TOI hands are about a third of the head)
 TOON = [0.8]
+TOI = [False]         # toi-v2: TOI look (unlit flat characters, sphere heads, wrapped faces, tube limbs, solid hair)
 BALL_RES = [1.0]      # tessellation factor for ink balls / tubes (glove() raises it: round fingers in close-ups)
 LOOKS = {}
 
@@ -39,7 +40,7 @@ LOOKS = {}
 
 def _shell(m, p, n, w):
     if w > 0:
-        m.add(p + w * n, INK, n=n)
+        m.add(p + w * n, INK, n=n, uv=p)      # toi-v2: the base point rides in uv (screen-clamped outline width)
 
 
 def ink_ball(m, pos, size, k, R=None, c=0, w=0.016, nn=12, mm=9):
@@ -182,6 +183,8 @@ def _flat_uv(p):
 
 
 def extras(m, t, spec, o, yaw, head, H, lean=0.0, bank=0.0, bob=0.0, expression=None):
+    if TOI[0]:
+        face_state(m, t, spec, expression)
     f = LOOKS.get(spec.name)
     if not f:
         return
@@ -202,11 +205,12 @@ def extras(m, t, spec, o, yaw, head, H, lean=0.0, bank=0.0, bob=0.0, expression=
         granny_hair(m, hp, H, s, slot, int(f["granny"]))
     if f.get("glasses"):
         fz = H @ V(0, 0, 1)
+        th = 0.55 if TOI[0] else 1.0            # toi-v2: thinner wire frames
         for d in (-1, 1):
-            ring(m, hp(0.148 * d, -0.02, 0.505), H @ V(0.16 * d, 0.0, 1.0), 0.098 * s, 0.014 * s, 45)
-        ink_tube(m, hp(-0.055, 0.0, 0.53), hp(0.055, 0.0, 0.53), 0.011 * s, 0.011 * s, 45, w=0.0)
+            ring(m, hp(0.148 * d, -0.012, 0.505), H @ V(0.16 * d, 0.0, 1.0), (0.094 if TOI[0] else 0.098) * s, 0.014 * th * s, 45)
+        ink_tube(m, hp(-0.058, 0.0, 0.53), hp(0.058, 0.0, 0.53), 0.011 * th * s, 0.011 * th * s, 45, w=0.0)
         for d in (-1, 1):
-            ink_tube(m, hp(0.244 * d, 0.0, 0.47), hp(0.42 * d, 0.03, 0.2), 0.01 * s, 0.01 * s, 45, w=0.0)
+            ink_tube(m, hp(0.24 * d, 0.0, 0.47), hp(0.42 * d, 0.03, 0.2), 0.01 * th * s, 0.01 * th * s, 45, w=0.0)
         del fz
     if f.get("earrings"):
         for d in (-1, 1):
@@ -230,7 +234,9 @@ def extras(m, t, spec, o, yaw, head, H, lean=0.0, bank=0.0, bob=0.0, expression=
         p0 = hip + (B @ V(0, 1.1, -0.3)) * s
         ink_ball(m, p0, V(0.36, 0.14, 0.17) * s, 5, B @ tilt(-0.35), c=slot, w=0.02)
         m.v[-2][:, 6:9] = _SAFE_UV
-    if f.get("hair"):
+    if f.get("hair") and TOI[0]:
+        hair_cap(m, hp, H, s, slot, f["hair"] if isinstance(f["hair"], str) else "short")   # toi-v2 solid hair shape
+    elif f.get("hair"):
         n0 = len(m.v)
         EC._hair(m, head, H, 15, slot)                     # the engine's own swept hairline (styles swept / curl)
         for ar in m.v[n0:]:
@@ -251,11 +257,12 @@ def granny_hair(m, hp, H, s, slot, strand_k):
     bun = hp(0.0, 0.6, -0.16)
     ink_ball(m, bun, V(0.23, 0.2, 0.22) * s, 17, H, c=slot, w=0.02)
     ink_ball(m, hp(0.0, 0.47, -0.13), V(0.2, 0.09, 0.2) * s, 17, H, c=slot, w=0.0)
-    for j in range(3):                                   # the coil: three tilted rings round the bun
+    for j in range(0 if TOI[0] else 3):                  # the coil: three tilted rings round the bun (not in toi)
         a0 = j * 2.1
         nrm = H @ unit(V(0.25 * cos(a0), 1.0, 0.25 * sin(a0)))
         ring(m, hp(0.0, 0.56 + 0.05 * j, -0.16), nrm, (0.215 - 0.04 * j) * s, 0.012 * s, strand_k, seg=40)
-    ink_tube(m, hp(-0.3, 0.71, -0.06), hp(0.3, 0.6, -0.27), 0.012 * s, 0.012 * s, 45, w=0.0)       # hairpin
+    if not TOI[0]:
+        ink_tube(m, hp(-0.3, 0.71, -0.06), hp(0.3, 0.6, -0.27), 0.012 * s, 0.012 * s, 45, w=0.0)   # hairpin
     # volume (round 3): soft puffs that widen her silhouette behind the ears and at the back (a permed old-lady
     # shape, TOI's grandma), each a smooth ellipsoid hugging the head with a few small curls breaking its edge.
     # Round 1's 0.13 balls read as cotton balls, round 2's separate 0.09 balls as bubbles.
@@ -274,12 +281,12 @@ def granny_hair(m, hp, H, s, slot, strand_k):
     for x in (-0.22, 0.0, 0.22):
         ink_ball(m, hp(x, -0.12, -0.42), V(0.085, 0.075, 0.08) * s, 17, H, c=slot, w=0.012)
     # fringe: soft waves along the front hairline, above the brows (head-local y 0.31 = the engine hairline)
-    for j, x in enumerate((-0.27, -0.14, 0.0, 0.14, 0.27)):
+    for j, x in enumerate(() if TOI[0] else (-0.27, -0.14, 0.0, 0.14, 0.27)):
         y = 0.43 - 0.05 * abs(x) / 0.27                  # bottom edge >= 0.36: clear of the brows (face layer y ~0.30-0.35)
         z = (0.53 ** 2 - x * x - y * y) ** 0.5 + 0.005
         ink_ball(m, hp(x, y, z - 0.035), V(0.09, 0.06, 0.055) * s, 17, H, c=slot, w=0.012)
-    # strand lines combed back over the crown to the bun (thin darker grey arcs)
-    for x0 in (-0.26, -0.13, 0.0, 0.13, 0.26):
+    # strand lines combed back over the crown to the bun (thin darker grey arcs; toi: the solid cap carries the shape)
+    for x0 in (() if TOI[0] else (-0.26, -0.13, 0.0, 0.13, 0.26)):
         pts = []
         for u in np.linspace(0.0, 1.0, 7):
             th = 0.5 + 1.0 * u                          # from the front hairline up over the crown
@@ -318,7 +325,7 @@ class Face:
         e = self.base(t)
         if self.blinks and e in ("neutral", "smile", "smug", "determined", "worried", "sad", "happy", "angry"):
             if any(b <= t < b + 0.1 for b in self.bt):
-                return "blink"
+                return Expr("blink", e)            # toi-v2: a blink keeps the brows / mouth of its base expression
         return e
 
 
@@ -385,13 +392,22 @@ class Gesture:
 
 
 # --------------------------------------------------------------------------------------------- switches
-def setup(toon=0.8, outline=1.35, hand=1.3, supersample=1.5):
-    """the STIICK look switches on the patched engine (call once, at scene import)"""
+def setup(toon=0.8, outline=1.35, hand=1.3, supersample=1.5, toi=False):
+    """the STIICK look switches on the patched engine (call once, at scene import). toi=True (toi-v2, blueprint steps
+    1 + 2): unlit flat characters, white sphere heads with the wrapped TOI face, cloth-tube sleeves / trousers with
+    ribbed cuffs, solid hair caps, indigo screen-clamped outline, and the toi finish (ACES world, DOF, bloom, vignette)"""
     global HAND
     if not hasattr(EC, "HAND_HOOK"):
         raise RuntimeError("the engine is not patched (engines/moderngl/tools/patch_engine.py did not run)")
     EC.SWAY = 0.0
     ECORE.OUTLINE = float(outline)
+    TOI[0] = bool(toi)
+    if toi:
+        if not hasattr(EC, "SPHERE_HEAD"):
+            raise RuntimeError("the engine lacks the toi-v2 patches (patch_toi.py); fetch.sh re-patches it")
+        EC.SPHERE_HEAD = True
+        EC.LIMB_HOOK = limb
+        ECORE.OUTLINE = 0.9          # world shell ~0.03 units: ~1.3 % of the short side on a medium shot, ~0.35 % wide
     EC.HAND_HOOK = glove
     EC.EXTRAS_HOOK = extras
     if not hasattr(EC, "HAND_POSES_NOW"):
@@ -411,6 +427,222 @@ def setup(toon=0.8, outline=1.35, hand=1.3, supersample=1.5):
 
 def uniforms(m, indoor=None):
     m.uniforms["toon"] = TOON[0]
+    m.uniforms["toi"] = 1.0 if TOI[0] else 0.0
     if indoor is not None:
         m.uniforms["inA"] = tuple(float(x) for x in indoor[0])
         m.uniforms["inB"] = tuple(float(x) for x in indoor[1])
+
+
+# ============================================================================================= toi-v2 characters
+# Face state per character per frame -> engine uniforms faceA / faceB / limbCol (patch_toi.py _face_uniforms).
+#   faceA = (mouth index, lid 0 open .. 1 shut, brow raise, brow tilt (+ = inner ends up: worried / sad))
+#   faceB = (brow arch, eye mode 0 open / 1 shut line / 2 happy arc, gaze x, gaze y)
+MOUTHS = ("X", "A", "B", "C", "D", "E", "F", "G", "H", "smile", "grin", "smirk", "frown", "wavy", "O")
+RHUBARB = "ABCDEFGHX"          # Rhubarb Lip Sync shapes (A closed MBP .. H L-tongue, X idle)
+EXPR_TOI = {
+    "neutral": dict(lid=0.42, by=0.0, bt=0.0, bc=0.006, eye=0, mouth="X"),
+    "smile": dict(lid=0.36, by=0.006, bt=0.0, bc=0.012, eye=0, mouth="smile"),
+    "surprised": dict(lid=-0.05, by=0.05, bt=0.15, bc=0.02, eye=0, mouth="O"),
+    "squint": dict(lid=0.68, by=-0.01, bt=-0.1, bc=0.004, eye=0, mouth="smile"),
+    "determined": dict(lid=0.5, by=-0.012, bt=-0.55, bc=0.0, eye=0, mouth="A"),
+    "blink": dict(lid=0.42, by=0.0, bt=0.0, bc=0.006, eye=1, mouth="X"),
+    "sad": dict(lid=0.5, by=0.012, bt=0.6, bc=-0.004, eye=0, mouth="frown"),
+    "happy": dict(lid=0.3, by=0.02, bt=0.05, bc=0.016, eye=2, mouth="grin"),
+    "smug": dict(lid=0.56, by=0.0, bt=-0.15, bc=0.01, eye=0, mouth="smirk"),
+    "angry": dict(lid=0.45, by=-0.022, bt=-0.85, bc=0.0, eye=0, mouth="frown"),
+    "worried": dict(lid=0.42, by=0.02, bt=0.8, bc=-0.004, eye=0, mouth="wavy"),
+    "laughing": dict(lid=0.3, by=0.03, bt=0.1, bc=0.016, eye=2, mouth="grin"),
+}
+MOUTH_TRACKS = {}     # character name -> [(t, shape)] sorted; a shape holds until the next key; "X" = the expression's own mouth
+BROW_TRACKS = {}      # character name -> [(t0, t1, raise)] brow pulses on stressed words (snap in / out over 2 frames)
+GAZE_TRACKS = {}      # character name -> [(t, (gx, gy))] pupil offsets (-1..1), snapped (no tween)
+
+
+class Expr(str):
+    """an expression name that also carries its base expression (a blink keeps the base's brows and mouth)"""
+
+    def __new__(cls, value, base=None):
+        o = super().__new__(cls, value)
+        o.base = base or value
+        return o
+
+
+def set_mouth_track(name, cues):
+    """the per-frame mouth-shape API for lip sync (step 3 fills it from Rhubarb / TTS timings):
+    cues = [(t seconds, shape)] with shape in A B C D E F G H X (Rhubarb) or an expression mouth (smile grin smirk frown
+    wavy O). Shapes swap on their key (drawn mouths, no tweening) and hold until the next key."""
+    out = []
+    for t, sh in cues:
+        if sh not in MOUTHS:
+            raise ValueError(f"unknown mouth shape {sh!r}; known: {' '.join(MOUTHS)}")
+        out.append((float(t), str(sh)))
+    MOUTH_TRACKS[name] = sorted(out)
+    return MOUTH_TRACKS[name]
+
+
+def mouth_track(name):
+    return list(MOUTH_TRACKS.get(name, []))
+
+
+def mouth_at(name, t):
+    keys = MOUTH_TRACKS.get(name)
+    if not keys:
+        return None
+    sh = None
+    for tt, s in keys:
+        if t + 1e-6 >= tt:
+            sh = s
+        else:
+            break
+    return sh
+
+
+def set_brow_track(name, pulses):
+    BROW_TRACKS[name] = sorted((float(a), float(b), float(dy)) for a, b, dy in pulses)
+
+
+def _brow_add(name, t):
+    out = 0.0
+    for a, b, dy in BROW_TRACKS.get(name, []):
+        if a - 0.07 <= t <= b + 0.07:
+            u = min(1.0, max(0.0, (t - (a - 0.067)) / 0.067), max(0.0, (b + 0.067 - t) / 0.067))
+            out += dy * u
+    return out
+
+
+def _gaze(name, t):
+    g = (0.0, 0.0)
+    for tt, v in GAZE_TRACKS.get(name, []):
+        if t >= tt:
+            g = v
+    return g
+
+
+def _hex(h):
+    h = h.lstrip("#")
+    return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+
+
+def face_state(m, t, spec, expression):
+    """the face of `spec` at t (expression + mouth / brow / gaze tracks) stored for the engine's face uniforms"""
+    e = expression or spec.expression
+    base = getattr(e, "base", e)
+    P = dict(EXPR_TOI.get(str(base), EXPR_TOI["neutral"]))
+    eye = 1 if str(e) == "blink" else P["eye"]
+    mouth = P["mouth"]
+    track = mouth_at(spec.name, t)
+    if track is not None and track != "X":
+        mouth = track
+    gx, gy = _gaze(spec.name, t)
+    f = LOOKS.get(spec.name, {})
+    pants = f.get("pants")
+    pc = _hex(pants) if pants else [c * 0.55 for c in _hex(spec.body)]
+    A = (float(MOUTHS.index(mouth)), P["lid"], P["by"] + _brow_add(spec.name, t), P["bt"])
+    B = (P["bc"], float(eye), float(gx), float(gy))
+    if not hasattr(m, "face_state") or m.face_state is None:
+        m.face_state = {}
+    m.face_state[(spec.name, str(e))] = (A, B, pc)
+
+
+# --------------------------------------------------------------------------------------------- solid hair caps
+#   front: hairline polar angle from the crown at the front (rad), sides / back the same at the ears / nape,
+#   tufts: jagged fringe depth, sweep: side-swept fringe, vol: crown volume
+HAIR_STYLES = {
+    "boy": dict(front=0.96, side=1.42, back=1.78, tufts=0.11, n_tufts=5, sweep=0.10, vol=0.07, part=0.0),
+    "dad": dict(front=0.86, side=1.36, back=1.66, tufts=0.035, n_tufts=7, sweep=0.16, vol=0.04, part=0.35),
+    "short": dict(front=0.9, side=1.38, back=1.7, tufts=0.05, n_tufts=6, sweep=0.08, vol=0.05, part=0.0),
+    "granny": dict(front=0.84, side=1.46, back=1.62, tufts=0.03, n_tufts=9, sweep=0.0, vol=0.09, part=0.0),
+    "bob": dict(front=0.92, side=1.75, back=1.85, tufts=0.04, n_tufts=9, sweep=0.0, vol=0.06, part=0.0),
+}
+
+
+def hair_cap(m, hp, H, s, slot, style="short"):
+    """one closed, solid hair shape hugging the sphere head: a cap from the crown down to a hairline that sits high at
+    the front (jagged / swept fringe), at the ears on the sides and at the nape behind, with crown volume; its lower
+    lip tucks back onto the head so the hair reads as a thick solid piece (no gap, no bubbles, no loops)"""
+    st = HAIR_STYLES.get(style, HAIR_STYLES["short"])
+    nc, nr = 73, 18
+    ph = np.linspace(0, 2 * pi, nc)                    # 0 = the face (+z)
+    a = (1 - np.cos(ph)) / 2                            # 0 front .. 1 back
+    fw = np.clip(np.cos(ph), 0, None) ** 1.5            # front weight
+    tooth = np.abs(((ph / (2 * pi) * st["n_tufts"] * 2 * 2) % 2) - 1)   # triangle wave 0..1
+    th_max = (st["front"] + (st["side"] - st["front"]) * np.clip(a / 0.5, 0, 1) ** 0.8
+              + (st["back"] - st["side"]) * np.clip((a - 0.5) / 0.5, 0, 1) ** 1.2)
+    th_max = th_max + fw * (st["tufts"] * tooth + st["sweep"] * np.sin(ph))
+    if st["part"]:
+        th_max = th_max - 0.06 * np.exp(-((ph - st["part"]) / 0.08) ** 2) * fw
+    u = np.linspace(1.0, 0.0, nr)[:, None]              # rows: hairline (bottom) -> crown (top), like the engine's lathe
+    th = u * th_max[None, :]
+    R = np.array([0.528, 0.508, 0.515])
+    vol = 1 + st["vol"] * np.exp(-((th - 0.45) / 0.5) ** 2) + 0.025 * fw * np.exp(-((th - 0.75) / 0.25) ** 2)
+    dirs = np.stack((np.sin(th) * np.sin(ph), np.cos(th), np.sin(th) * np.cos(ph)), 2)
+    q = dirs * R * vol[:, :, None]
+    # the tucked lower lip: one more ring on the head surface just inside the hairline
+    lip = np.stack((np.sin(th_max) * np.sin(ph), np.cos(th_max), np.sin(th_max) * np.cos(ph)), 1) * np.array([0.47, 0.455, 0.46])
+    q = np.concatenate((lip[None], q), 0)
+    nrm = unit(q / (R * R))
+    nrm[0] = -unit(q[0] / (R * R)) * 0.2 + nrm[1] * 0.8
+    nrm = unit(nrm)
+    p = hp(0.0, 0.0, 0.0) + (q @ H.T) * s
+    n = unit(nrm @ H.T)
+    m.add(p, 17, slot, n, q)
+    _shell(m, p[1:], n[1:], 0.02 * s)
+
+
+# --------------------------------------------------------------------------------------------- cloth-tube limbs
+LIMB = dict(arm=(0.088, 0.074), leg=(0.097, 0.086), cuff=0.13, cuff_r=1.07, rings=15, sides=16)
+
+
+def _tube(m, a, mid, b, r0, r1, k, slot, cuff_at_end=True, ref=None, w=0.018):
+    """a fat cloth tube along the quadratic path a -> mid -> b (radius r0 -> r1), a ribbed cuff over its last
+    LIMB['cuff'] of length, closed at both ends; ink shell outline"""
+    nR, nS = LIMB["rings"], LIMB["sides"]
+    a, mid, b = (np.asarray(x, float) for x in (a, mid, b))
+    t = np.linspace(0, 1, nR)[:, None]
+    bend = mid - (a + b) * 0.5
+    path = a + t * (b - a) + 4 * t * (1 - t) * bend
+    axis = unit(b - a + 4 * (1 - 2 * t) * bend)
+    if ref is None:
+        ref = np.cross(b - a, bend)
+        if np.linalg.norm(ref) < 1e-6:
+            ref = np.cross(b - a, [0.0, 1.0, 0.0] if abs(unit(b - a)[1]) < 0.9 else [1.0, 0.0, 0.0])
+    ref = unit(np.asarray(ref, float))
+    x = unit(np.cross(axis, ref))
+    z = np.cross(x, axis)
+    ang = np.linspace(0, 2 * pi, nS + 1)[None, :, None]
+    nrm = x[:, None, :] * np.sin(ang) + z[:, None, :] * np.cos(ang)
+    s = t[:, 0]
+    rad = r0 + (r1 - r0) * s
+    cz = s > (1 - LIMB["cuff"]) if cuff_at_end else s < LIMB["cuff"]
+    rad = np.where(cz, rad * LIMB["cuff_r"], rad)
+    p = path[:, None, :] + rad[:, None, None] * nrm
+    uv = np.empty(p.shape, float)
+    uv[..., 0] = s[:, None]
+    uv[..., 1] = np.linspace(0, 1, nS + 1)[None, :]
+    uv[..., 2] = cz[:, None].astype(float)
+    # end caps (a ring collapsed onto the axis), normals along the axis
+    c0 = np.repeat(path[:1, None, :], nS + 1, 1)
+    c1 = np.repeat(path[-1:, None, :], nS + 1, 1)
+    p = np.concatenate((c0, p, c1), 0)
+    nrm = np.concatenate((np.repeat(-axis[:1, None, :], nS + 1, 1), nrm, np.repeat(axis[-1:, None, :], nS + 1, 1)), 0)
+    uv = np.concatenate((uv[:1], uv, uv[-1:]), 0)
+    m.add(p, k, slot, nrm, uv)
+    _shell(m, p[1:-1], nrm[1:-1], w)
+
+
+def limb(m, part, *args):
+    """engine LIMB_HOOK (patch_toi.py): arm = sleeve in the body colour (kind 18) ending under the glove cuff,
+    leg = trouser tube (kind 19, limbCol) from the hip to the ankle, shoe = a rounded shoe with an ink outline"""
+    if part == "arm":
+        sh, mid, hand, d, spec, slot, B = args
+        hand = np.asarray(hand, float)
+        e = hand - unit(hand - np.asarray(mid, float)) * 0.13 * HAND / 1.3
+        _tube(m, sh, mid, e, LIMB["arm"][0], LIMB["arm"][1], 18, slot, ref=None)
+    elif part == "leg":
+        thigh, knee, ankle, d, spec, slot, B = args
+        _tube(m, thigh, knee, ankle, LIMB["leg"][0], LIMB["leg"][1], 19, slot)
+    elif part == "shoe":
+        ankle, foot, toe, d, spec, slot, footA = args
+        R = np.asarray(footA, float) @ rot(d * 0.12)
+        c = (np.asarray(foot, float) + np.asarray(toe, float)) / 2 + up * 0.065 + R @ V(0, 0, 0.02)
+        ink_ball(m, c, (0.105, 0.072, 0.175), 8, R, c=0, w=0.016)

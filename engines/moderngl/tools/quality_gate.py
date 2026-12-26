@@ -33,7 +33,14 @@ T = dict(
     luma=0.42, sat=0.28, contrast=0.16,
     haze_dark=0.55, haze_sat=0.22,   # background dark channel high AND saturation low = milky haze
     yaw=70.0,              # camera view yaw rate cap, deg/s
+    # toi-v2 (2026-12-26, references/deep_study_2026-12-26/lighting.md: TOI faces 250 luma, outline 1.1-1.5 % of the short
+    # side on close / medium and ~0.35 % on wides, cast shadow / lit 0.44)
+    face_luma=240 / 255,   # median of the light part of every face (pixels > 0.55 luma) at least this
+    outline_min=0.0020, outline_max=0.020,   # ink outline width round a head, share of the short side
+    shadow_lo=0.35, shadow_hi=0.55,          # character / set cast shadow luma over the same surface lit nearby
+    dof_skip=0.3,          # background-sharpness check only where the toi DOF strength is below this (wides)
 )
+INK_RGB = (42, 15, 102)    # #2A0F66
 
 
 def _norm(im, cv):
@@ -42,7 +49,70 @@ def _norm(im, cv):
     return cv.resize(im, (round(w * s), round(h * s)), interpolation=cv.INTER_AREA), s
 
 
-def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False):
+def sharp720(frame_bgr):
+    """median Laplacian variance of 8x8 tiles at 720 px short side (the deep study's sharpness number: TOI 178, v3 80)"""
+    import cv2 as cv
+    h, w = frame_bgr.shape[:2]
+    s = 720.0 / min(h, w)
+    a = cv.resize(frame_bgr, (int(w * s), int(h * s)), interpolation=cv.INTER_LINEAR).astype(np.float32)
+    L = 0.2126 * a[..., 2] + 0.7152 * a[..., 1] + 0.0722 * a[..., 0]
+    lap = cv.Laplacian(L, cv.CV_32F, ksize=1)
+    H, W = L.shape
+    v = [float(lap[i * H // 8:(i + 1) * H // 8, j * W // 8:(j + 1) * W // 8].var()) for i in range(8) for j in range(8)]
+    return round(float(np.median(v)), 1)
+
+
+def outline_px(frame_bgr, ids, head_id):
+    """ink outline width (px) round one head: the 90th percentile distance from the character silhouette of the
+    indigo ink pixels in a ring outside it"""
+    import cv2 as cv
+    H, W = ids.shape
+    chars = ids > 0
+    head = ids == head_id
+    ink = np.linalg.norm(frame_bgr[..., ::-1].astype(np.float32) - np.array(INK_RGB, np.float32), axis=2) < 60
+    ink &= ~chars
+    R = max(3, int(0.03 * min(H, W)))
+    ring = cv.dilate(head.astype(np.uint8), cv.getStructuringElement(cv.MORPH_ELLIPSE, (2 * R + 1, 2 * R + 1))) > 0
+    dt = cv.distanceTransform((~chars).astype(np.uint8), cv.DIST_L2, 3)
+    v = dt[ink & ring & (dt <= R)]
+    if len(v) < 40:
+        return None
+    return float(np.percentile(v, 90))
+
+
+def shadow_ratio(Y, trace):
+    """cast shadow / lit luma on floors: per surface kind, the median luma of fully shadowed floor pixels (sun
+    visibility < 0.2, eroded off the penumbra) over the median luma of fully lit pixels of the same kind within ~60 px"""
+    import cv2 as cv
+    ids, vis, kind, floor = trace[..., 0], trace[..., 1] / 255.0, trace[..., 2], trace[..., 3] > 200
+    env = (ids == 0) & (kind > 0) & floor
+    sh = env & (vis < 0.2)
+    lit = env & (vis > 0.97)
+    sh = cv.erode(sh.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    out, wsum = [], 0
+    for k in [int(x) for x in np.unique(kind[sh])]:
+        S = sh & (kind == k)
+        if S.sum() < 300:
+            continue
+        near = (cv.dilate(S.astype(np.uint8), np.ones((121, 121), np.uint8)) > 0) & lit & (kind == k)
+        near = cv.erode(near.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+        if near.sum() < 300:
+            continue
+        r = float(np.median(Y[S]) / max(1e-3, np.median(Y[near])))
+        out.append((r, int(S.sum()), k))
+    if not out:
+        return None, []
+    rs = sorted(out)
+    tot = sum(n for _, n, _ in rs)
+    acc = 0
+    for r, n, _ in rs:
+        acc += n
+        if acc >= tot / 2:
+            return round(r, 3), [dict(kind=k, ratio=round(r_, 3), px=n) for r_, n, k in out]
+    return round(rs[-1][0], 3), []
+
+
+def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False, trace=None, lens=None):
     """frame (BGR u8), depth (per-pixel eye distance, same size), ids (head id per pixel: cast index + 1, 0 = none),
     focus (camera focus distance), cast (CharacterSpec list, for skin colours). Returns a dict of metrics."""
     import cv2 as cv
@@ -110,13 +180,55 @@ def measure(frame_bgr, depth=None, ids=None, focus=None, cast=(), insert=False):
     if ids is not None:
         ch = [float(((ids == v) | (ids == v + 100)).mean()) for v in range(1, 100) if (ids == v).any() or (ids == v + 100).any()]
         out["character_share"] = round(max(ch or [0.0]), 4)
+    # toi-v2 measurements
+    try:
+        import engine.characters as _EC
+        toi = bool(getattr(_EC, "SPHERE_HEAD", False))
+    except Exception:  # noqa: BLE001
+        toi = False
+    out["toi"] = toi
+    out["sharp720"] = sharp720(frame_bgr)
+    if focus and lens:
+        FH = 2.0 * float(focus) * float(lens)
+        out["frame_height_world"] = round(FH, 2)
+        x = min(1.0, max(0.0, (FH - 3.6) / (6.2 - 3.6)))
+        out["dof"] = round(1.0 - x * x * (3 - 2 * x), 3) if toi else 0.0
+    if toi and ids is not None:
+        short = min(H, W)
+        for f in faces:
+            v = next((int(x) for x in np.unique(ids) if 0 < x < 100 and (cast[int(x) - 1].name if 0 < x <= len(cast) else f"id{x}") == f["who"]), None)
+            if v is None:
+                continue
+            ys = Y[ids == v]
+            light = ys[ys > 0.55]
+            if len(light) > 50:
+                f["luma"] = round(float(np.median(light)), 3)
+            w = outline_px(frame_bgr, ids, v)
+            if w is not None:
+                f["outline_px"] = round(w, 1)
+                f["outline_frac"] = round(w / short, 4)
+    if toi and trace is not None:
+        r, rows = shadow_ratio(Y, trace)
+        out["shadow_ratio"] = r
+        out["shadow_rows"] = rows
     return out
 
 
 def verdict(q):
     """the list of failed checks for one still's metrics"""
     bad = []
-    if q.get("bg_sharp") is not None and q.get("bg_share", 0) >= T["bg_min_share"] and q["bg_sharp"] < T["bg_sharp"]:
+    if q.get("toi"):
+        for f in q.get("faces", []):
+            if f["share"] < T["face_min_share"]:
+                continue
+            if f.get("luma") is not None and f["luma"] < T["face_luma"]:
+                bad.append(f"{f['who']}: face not TOI white (luma {f['luma'] * 255:.0f} < {T['face_luma'] * 255:.0f})")
+            if f.get("outline_frac") is not None and not (T["outline_min"] <= f["outline_frac"] <= T["outline_max"]):
+                bad.append(f"{f['who']}: outline {f['outline_frac'] * 100:.2f} % of the short side (bounds {T['outline_min'] * 100:.2f}-{T['outline_max'] * 100:.1f} %)")
+        if q.get("shadow_ratio") is not None and not (T["shadow_lo"] <= q["shadow_ratio"] <= T["shadow_hi"]):
+            bad.append(f"cast shadow / lit {q['shadow_ratio']} outside {T['shadow_lo']}-{T['shadow_hi']}")
+    dof_on = q.get("toi") and (q.get("dof") or 0) >= T["dof_skip"]
+    if not dof_on and q.get("bg_sharp") is not None and q.get("bg_share", 0) >= T["bg_min_share"] and q["bg_sharp"] < T["bg_sharp"]:
         bad.append(f"background soft (sharpness {q['bg_sharp']} < {T['bg_sharp']})")
     for f in q.get("faces", []):
         if f["share"] < T["face_min_share"] or f.get("median") is None:
@@ -166,12 +278,14 @@ def check(a):
                n_stills=len(rows), passed=fails == 0 and len(rows) > 0)
     json.dump(rep, open(a.out, "w"), indent=1)
     md = [f"# quality gate: {'PASS' if rep['passed'] else 'FAIL'} ({rep['failed_stills']} of {len(rows)} stills fail)", ""]
-    md.append("| t | luma | sat | contrast | bg sharp | featureless | faces (rel / even / dark) | problems |")
-    md.append("|---|---|---|---|---|---|---|---|")
+    md.append("| t | luma | sat | contrast | bg sharp | sharp720 | dof | shadow | featureless | faces (rel / even / dark / face luma / outline %) | problems |")
+    md.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for r in rows:
         q = r["metrics"]
-        fc = "; ".join(f"{f['who']} {f.get('rel')}/{f.get('even')}/{f['dark']}" for f in q["faces"] if f["share"] >= T["face_min_share"])
-        md.append(f"| {q.get('t')} | {q['luma']} | {q['sat']} | {q['contrast']} | {q.get('bg_sharp')} | {q['featureless']} | {fc} | "
+        fc = "; ".join(f"{f['who']} {f.get('rel')}/{f.get('even')}/{f['dark']}/{round(f['luma'] * 255) if f.get('luma') else '-'}/"
+                       f"{round(f['outline_frac'] * 100, 2) if f.get('outline_frac') else '-'}" for f in q["faces"] if f["share"] >= T["face_min_share"])
+        md.append(f"| {q.get('t')} | {q['luma']} | {q['sat']} | {q['contrast']} | {q.get('bg_sharp')} | {q.get('sharp720')} | {q.get('dof')} | "
+                  f"{q.get('shadow_ratio')} | {q['featureless']} | {fc} | "
                   f"{'; '.join(r['problems']) or 'ok'} |")
     if cam:
         md += ["", f"camera: max yaw {cam['max_yaw_rate_deg_s']} deg/s at {cam['at']} s; " + ("; ".join(cam["problems"]) or "ok")]

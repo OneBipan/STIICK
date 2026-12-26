@@ -163,6 +163,9 @@ def blur_scale(focus, bg_blur=1.0, close_blur=None):
 CAPTION_BANDS = (0.80, 0.70, 0.13, 0.22)     # centre heights as a fraction of the frame, in order of preference
 
 
+TOI_SHARP = 0.5
+
+
 def styled_renderer(Base):
     """A subclass of the engine's Renderer that adds the kicks and crossfades, the house depth of field and (only when
     switched on) safe-zone captions."""
@@ -263,7 +266,12 @@ def styled_renderer(Base):
                 t = (f + ((i + 0.5) / samples - 0.5) * shutter) / self.scene.fps
                 self._exposure(t, 1.0 / samples)
             arr = np.frombuffer(self.final.read(components=3), dtype="u1").reshape(self.final.height, self.final.width, 3)
-            return cv.resize(arr, (self.w, self.h), interpolation=cv.INTER_AREA)[::-1, :, ::-1].copy()
+            out = cv.resize(arr, (self.w, self.h), interpolation=cv.INTER_AREA)[::-1, :, ::-1].copy()
+            import engine.characters as _EC
+            if getattr(_EC, "SPHERE_HEAD", False):
+                # toi-v2: a light unsharp mask at the delivered size (v3 measured ~2x softer than TOI: Laplacian 80 vs 178)
+                out = cv.addWeighted(out, 1.0 + TOI_SHARP, cv.GaussianBlur(out, (0, 0), 1.1), -TOI_SHARP, 0)
+            return out
 
         def draw(self, f, still=False):
             k_now = self.scene.shots.index(self.scene.shot(f))

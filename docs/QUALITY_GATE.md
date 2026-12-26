@@ -52,3 +52,19 @@ Compare every preview still side by side with a TOI frame of the same kind (wide
 10. Delivery: captions off unless asked; 1080x1920 30 fps; -14 LUFS; real SFX on the action frames; no powder effects.
 
 Report every failed item found and what was done about it; list anything still below the TOI bar honestly.
+
+
+## toi-v2 checks (2026-12-26)
+
+Projects whose scene calls `stiick_toon.setup(toi=True)` (white sphere heads, unlit characters) get three more checks
+per still (thresholds in `quality_gate.py` T, measured against the TOI reference in
+references/deep_study_2026-12-26/lighting.md):
+
+| check | rule | measured how |
+|---|---|---|
+| face luma | median of the light part (> 0.55) of every head >= 240/255 | trace-pass head ids |
+| outline width | 0.20 % .. 2.0 % of the short side round every head | 90th percentile distance of the indigo #2A0F66 ink pixels from the character silhouette |
+| cast shadow ratio | 0.35 .. 0.55 | toi trace pass: per floor kind, luma of pixels with sun visibility < 0.2 over lit pixels (> 0.97) of the same kind within ~60 px |
+
+The background-sharpness check is skipped where the toi depth of field is on (close / medium shots, `dof` >= 0.3).
+Report-only: `sharp720` (median 8x8-tile Laplacian variance at 720 px short side; TOI 178, v3 80) and `dof`.

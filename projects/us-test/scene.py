@@ -30,7 +30,7 @@ import stiick_sets as sets  # noqa: E402
 import stiick_storyboard as sb  # noqa: E402
 import stiick_toon as toon  # noqa: E402
 
-toon.setup(toon=0.8, outline=1.35, hand=1.3)
+toon.setup(toon=0.8, outline=1.35, hand=1.3, toi=True)   # toi-v2: TOI look pass + characters v2 (blueprint steps 1-2)
 S = act.Script(HERE)
 WORDS = S.words
 snap = act.snap
@@ -51,22 +51,22 @@ def LW(n, w, nth=1, end=False):
 END = round((float(WORDS[-1]["e"]) + 1.4) * 30) / 30
 
 # ------------------------------------------------------------------------------------------------ cast (American family)
-MAX = toon.look(CharacterSpec("Max", "curl", skin="#ffe0c6", body="#2f6fe0", clothes="#ffffff", hair="#5a3420", hat="#2f6fe0",
+MAX = toon.look(CharacterSpec("Max", "plain", skin="#ffe0c6", body="#2f6fe0", clothes="#ffffff", hair="#5a3420", hat="#2f6fe0",
                               cheek="#ff9a92", eyes="#3b2b72", mouth="#2a1426", ratio=1.08, band=(1.04, 1.12), expression="smile",
-                              scale=0.84), hood=True, hair=True)
+                              scale=0.84), hood=True, hair="boy", pants="#34466e")
 GRAN = toon.look(CharacterSpec("Grandma", "plain", skin="#f7dfcc", body="#c4587e", clothes="#fbf4e4", hair="#c4c3cf", hat="#5b7cc4",
                                cheek="#f39cab", eyes="#3b2b72", mouth="#c8436c", ratio=1.06, band=(1.02, 1.10), expression="smile",
-                               female=True, scale=0.93), hair=True, bun=True, glasses=True, earrings=True, skirt=True, necklace=True,
+                               female=True, scale=0.93), hair="granny", pants="#b9b3c4", bun=True, glasses=True, earrings=True, skirt=True, necklace=True,
                  cardigan=True)     # American grandma: rose cardigan over a cream blouse, periwinkle dress, pearls (no sash)
 DAD = toon.look(CharacterSpec("Dad", "plain", skin="#f0c8a4", body="#2f8f5b", clothes="#f1ecdc", hair="#3b2a20", hat="#3b2a20",
                               cheek="#f0968a", eyes="#3b2b72", mouth="#2a1426", ratio=1.05, band=(1.01, 1.09), expression="smile",
-                              scale=1.04), hair=True)
+                              scale=1.04), hair="dad", pants="#4b5163")
 NEIGHBOR = toon.look(CharacterSpec("Neighbor", "swept", skin="#e9b48f", body="#e8a33d", clothes="#fff4dc", hair="#7a3b22", hat="#7a3b22",
                                    cheek="#f08a8a", eyes="#3b2b72", mouth="#b8405e", ratio=1.06, band=(1.02, 1.10), expression="smile",
-                                   female=True, scale=0.95), skirt=True, earrings=True)
+                                   female=True, scale=0.95), skirt=True, earrings=True, pants="#3c4b78")
 MAIL = toon.look(CharacterSpec("Mailman", "plain", skin="#c98d66", body="#3a5f9e", clothes="#eef2f7", hair="#2a1d18", hat="#2a1d18",
                                cheek="#e98577", eyes="#3b2b72", mouth="#2a1426", ratio=1.05, band=(1.01, 1.09), expression="smile",
-                               scale=1.0), cap="#2c4a7c")
+                               scale=1.0), cap="#2c4a7c", pants="#2c3f66")
 
 # ------------------------------------------------------------------------------------------------ palette + props
 P = sets.Palette()

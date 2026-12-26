@@ -583,10 +583,13 @@ def still(a):
                     import quality_gate as QG
                     from engine.camera import project
                     raw = np.frombuffer(r.img.read(components=4, dtype="f2"), dtype="f2").reshape(r.img.height, r.img.width, 4)
-                    depth = cv.resize(raw[::-1, :, 3].astype("f4"), (im.shape[1], im.shape[0]), interpolation=cv.INTER_NEAREST)
-                    ids = r._mask()[..., 0].astype("i4")
-                    focus = float(project(scene.shot(f).spline(f / scene.fps))[4])
-                    q = QG.measure(im, depth, ids, focus, tuple(scene.cast), any(x0 <= f / scene.fps <= x1 for x0, x1 in inserts))
+                    depth = cv.resize(np.abs(raw[::-1, :, 3].astype("f4")), (im.shape[1], im.shape[0]), interpolation=cv.INTER_NEAREST)
+                    tr = trace4(r, im.shape)                  # toi-v2: ids + per-pixel sun visibility / kind / floor
+                    ids = tr[..., 0].astype("i4")
+                    pj = project(scene.shot(f).spline(f / scene.fps))
+                    focus, lens = float(pj[4]), float(pj[2])
+                    q = QG.measure(im, depth, ids, focus, tuple(scene.cast), any(x0 <= f / scene.fps <= x1 for x0, x1 in inserts),
+                                   trace=tr, lens=lens)
                     q.update(frame=f, t=round(f / scene.fps, 3), focus=round(focus, 3))
                     (out / f"qa-{f:05}.json").write_text(json.dumps(q, indent=1))
                 except Exception as e:  # noqa: BLE001
@@ -598,7 +601,28 @@ def still(a):
     print("stills", a.style, [round(t * scene.fps) for t in a.at])
 
 
-RENDER_VERSION = "stiick-render-2"      # bump when render() / the encoder settings change in a way the hash cannot see
+def trace4(r, shape):
+    """the engine's trace pass (Renderer._mask) read with all 4 channels: R = head id (cast index + 1) / body id + 100,
+    and under toi (patch_toi.py) for world pixels G = sun visibility (static + character shadow maps), B = kind,
+    A = 255 on floors (normal up). Same frame state as the still just drawn."""
+    import cv2 as cv
+    import numpy as np
+    import moderngl as gl
+    from engine.renderer import _set_uniform
+    r.img.use()
+    r.img.clear()
+    r.ctx.enable(gl.DEPTH_TEST)
+    _set_uniform(r.model, trace=True)
+    if r.land:
+        r.land[0].render()
+    if r.elements:
+        r.people.render(vertices=r.elements)
+    arr = np.frombuffer(r.img.read(components=4), dtype="u1").reshape(r.img.height, r.img.width, 4)
+    _set_uniform(r.model, trace=False)
+    return cv.resize(arr, (shape[1], shape[0]), interpolation=cv.INTER_NEAREST)[::-1]
+
+
+RENDER_VERSION = "stiick-render-3"      # toi-v2: patched engine stiick-toi-1 + CPU unsharp in grammar      # bump when render() / the encoder settings change in a way the hash cannot see
 
 
 def _shot_hash_worker(args):

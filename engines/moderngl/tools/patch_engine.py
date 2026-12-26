@@ -27,7 +27,7 @@ import shutil
 import sys
 from pathlib import Path
 
-PATCH_VERSION = "stiick-look-6"
+PATCH_VERSION = "stiick-toi-1"   # toi-v2 (2026-12-26): + patch_toi.py (TOI look pass + characters v2, uniform toi)
 # files patched by look-3 / look-4: a cached engine with an older marker has pristine copies of exactly these; a file
 # added to PATCHES later is still untouched in that cache, so its pristine copy is taken from it (guard, 2026-12-24)
 OLD_PATCHED = {"engine/characters/presets.py", "engine/characters/__init__.py", "engine/core.py",
@@ -259,14 +259,29 @@ PATCHES = [
 ]
 
 
+def _all_patches():
+    """look-6 PATCHES, then the toi-v2 patches (patch_toi.py) of the same file in order (new files appended)"""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import patch_toi
+    out = [(rel, list(reps)) for rel, reps in PATCHES]
+    for rel, reps in patch_toi.patches():
+        hit = [x for x in out if x[0] == rel]
+        if hit:
+            hit[0][1].extend(reps)
+        else:
+            out.append((rel, list(reps)))
+    return out
+
+
 def apply(src):
     src = Path(src)
+    ALL = _all_patches()
     pristine = src.parent / "pristine"
     marker = src / ".stiick_patch"
     if marker.exists() and marker.read_text().strip() == PATCH_VERSION:
         print(f"engine patches {PATCH_VERSION}: already applied")
         return
-    for rel, _ in PATCHES:
+    for rel, _ in ALL:
         p, keep = src / rel, pristine / rel
         if not keep.exists():
             keep.parent.mkdir(parents=True, exist_ok=True)
@@ -274,7 +289,7 @@ def apply(src):
                 raise SystemExit(f"patch_engine: {rel} was patched but has no pristine copy; delete upstream-ae and fetch again")
             shutil.copyfile(p, keep)
         shutil.copyfile(keep, p)                           # always re-patch from the untouched file
-    for rel, reps in PATCHES:
+    for rel, reps in ALL:
         p = src / rel
         text = p.read_text(encoding="utf-8")
         for old, new, n in reps:
@@ -294,8 +309,8 @@ def apply(src):
     ch = src / "engine/characters/__init__.py"
     ch.write_text(ch.read_text(encoding="utf-8") + SCALE_WRAPPER, encoding="utf-8")
     marker.write_text(PATCH_VERSION + "\n")
-    h = hashlib.sha256("".join((src / r).read_text(encoding="utf-8") for r, _ in PATCHES).encode()).hexdigest()[:16]
-    print(f"engine patches {PATCH_VERSION} applied to {len(PATCHES)} files (patched sources {h})")
+    h = hashlib.sha256("".join((src / r).read_text(encoding="utf-8") for r, _ in ALL).encode()).hexdigest()[:16]
+    print(f"engine patches {PATCH_VERSION} applied to {len(ALL)} files (patched sources {h})")
 
 
 SCALE_WRAPPER = '''
