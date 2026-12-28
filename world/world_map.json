@@ -32,7 +32,7 @@
   {
    "id": "lot_west",
    "location": null,
-   "origin": [-17, 0, -2],
+   "origin": [-17, 0, -5],
    "rotation_deg": 0,
    "bounds": [-26, -9, -16, 12.6],
    "address": "12 Maple Street",

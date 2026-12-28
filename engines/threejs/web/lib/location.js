@@ -215,7 +215,7 @@ T.slab = (it, M) => { const m = bb(matOf(M, it.mat), ...it.b, { cast: it.cast !=
 T.rbox = (it, M) => { const m = rbox(matOf(M, it.mat), ...it.size, 0, 0, 0, it.r ?? 0.01); if (it.tag) K.tag(m, it.tag); return m; };
 T.stepping_stones = (it) => K.steppingStones(it.seed, it.pts, { n: it.n, across: it.across, size: it.size });
 T.tree = (it) => { const o = { ...it.opts, castShadow: it.cast_shadow ?? true }; const t = K.tree(it.seed, o); if (it.untagged) t.userData.prop = null; return t; };
-T.tree_line = (it) => K.treeLine(it.seed, it.rows);
+T.tree_line = (it) => K.treeLine(it.seed, it.rows.map(r => r.gaps ? { ...r, skip: (x) => r.gaps.some(([a, b]) => x >= a && x <= b) } : r));   // gaps: x ranges left open (data cannot hold functions)
 T.hills = (it) => K.hills(it.seed, { x: it.x, layers: it.layers });
 T.cloud = (it) => K.cloud(it.seed, it.size);
 T.bush = (it) => K.bush(it.seed, it.opts);

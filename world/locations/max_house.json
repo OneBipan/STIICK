@@ -787,7 +787,7 @@
     "id": "pine_west_lot_back",
     "type": "tree",
     "zone": "west_neighbour",
-    "pos": [-14.0, 0, -14.5],
+    "pos": [-19.5, 0, -17.0],
     "rot_deg": 1031.324,
     "seed": 118,
     "opts": {"kind": "pine", "h": 12},
@@ -877,7 +877,19 @@
     "zone": "north_backdrop",
     "seed": 31,
     "rows": [
-     {"z": -20, "x0": -30, "x1": 30, "step": 4.0, "h": 13, "y": 2.0, "pine": 0.3, "clusters": 20, "cards": 14},
+     {
+      "z": -20,
+      "x0": -30,
+      "x1": 30,
+      "step": 4.0,
+      "h": 13,
+      "y": 2.0,
+      "pine": 0.3,
+      "clusters": 20,
+      "cards": 14,
+      "gaps": [[-5.5, 0.5]],
+      "note": "gap keeps the view from the kitchen north window open"
+     },
      {
       "z": -30,
       "x0": -40,
@@ -898,7 +910,7 @@
     "id": "house_west_neighbour",
     "type": "neighbour_house",
     "zone": "west_neighbour",
-    "pos": [-17, 0, -2],
+    "pos": [-17, 0, -5],
     "w": 9,
     "d": 8,
     "siding": "#a9d4c9",

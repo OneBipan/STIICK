@@ -77,7 +77,9 @@ jobs:
         if: always()
         continue-on-error: true
         working-directory: engines/threejs
-        run: node tools/check_render_fp.mjs out/timing.json 2>&1 | tee out/continuity/render_fingerprints.log
+        run: |
+          set -o pipefail
+          node tools/check_render_fp.mjs out/timing.json 2>&1 | tee out/continuity/render_fingerprints.log
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: threejs-stills, path: engines/threejs/out/, retention-days: 14 }
