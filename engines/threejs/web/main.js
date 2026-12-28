@@ -1,5 +1,8 @@
 // STIICK three.js renderer page. Driven by render.mjs through window.STIICK:
-//   await STIICK.setup(shot)  -> builds the set, cast, lights, post chain; returns info (GL renderer, timings)
+//   await STIICK.setup(shot)  -> shot is RESOLVED by lib/world.js in node (location record + area, lighting preset with
+//                                the sun from the world clock, character records); builds the area, cast, lights, post
+//                                chain; returns info (GL renderer, timings). Nothing about looks or layout comes from
+//                                the shot itself.
 //   STIICK.renderFrame(f)     -> poses the frame for time f / fps and renders it synchronously (fixed timestep;
 //                                no requestAnimationFrame, no clock), returns {ms}
 // Look: image-based light from a CC0 Poly Haven HDRI, one neutral sun with soft PCF shadow maps, GTAO ambient
@@ -16,9 +19,10 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { setAniso, inkMaterial, preToneColor, INK_SRGB } from './lib/look.js';
 import { tex as KT } from './lib/stylize.js';
 import { LOOK as CHAR_LOOK } from './lib/characters.js';
-import { buildPorch, buildKitchen } from './lib/sets.js';
-import { Character, CAST, TALK } from './lib/characters.js';
+import { buildArea } from './lib/location.js';
+import { Character, TALK } from './lib/characters.js';
 import { loadedModels } from './lib/models.js';
+import { fingerprintCharacter, fingerprintItems } from './lib/fingerprint.js';
 
 const S = { ready: false };
 window.STIICK = S;
@@ -80,7 +84,7 @@ const v3 = a => new THREE.Vector3(...a);
 S.setup = async function (shot) {
   const t0 = performance.now();
   const [W, H] = shot.size || [1080, 1920];
-  const look = shot.look || {};
+  const look = shot.lighting || {};
   const manifest = await (await fetch('/assets.json')).json();
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; document.body.appendChild(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance', stencil: false });
@@ -138,11 +142,9 @@ S.setup = async function (shot) {
   }
   if (look.hemi) scene.add(new THREE.HemisphereLight(new THREE.Color(look.hemi.sky ?? '#dfeeff'), new THREE.Color(look.hemi.ground ?? '#e8c9a0'), look.hemi.intensity ?? 0.4));
 
-  // set
-  let set;
-  if (shot.set === 'porch') set = await buildPorch(scene, manifest, shot.setOpts || {});
-  else if (shot.set === 'kitchen') set = await buildKitchen(scene, manifest, shot.setOpts || {});
-  else throw new Error('unknown set ' + shot.set);
+  // set: the location's area, built from world/locations/<id>.json
+  const set = await buildArea(scene, manifest, shot.location, shot.area);
+  info.built = set.built; info.sun = shot.sun;
   for (const p of (set.lights || [])) {
     const L = new THREE.PointLight(new THREE.Color(look.practical?.color ?? 0xfff6ec), look.practical?.intensity ?? 4, 0, 2);
     L.position.set(...p); scene.add(L);
@@ -153,14 +155,13 @@ S.setup = async function (shot) {
   const tSet = performance.now();
 
   // cast
-  if (look.head_emissive != null) CHAR_LOOK.headEmissive = CHAR_LOOK.gloveEmissive = look.head_emissive;
-  if (look.char_rim != null) CHAR_LOOK.rim = look.char_rim;
-  const inkCol = preToneColor(ungrade(INK_SRGB, look.grade || {}), renderer.toneMappingExposure, renderer.toneMapping === THREE.NeutralToneMapping ? 'neutral' : 'aces');
-  const inkMat = inkMaterial(inkCol, look.ink_px ?? 3.0, new THREE.Vector2(W, H));
+  // cast: every character from its world/characters record (spec resolved by world.js); outline colour + width per character
+  const inkMats = {};
+  const inkFor = (o) => { const key = (o.color || '#2A0F66') + '|' + (o.px ?? 8); if (!inkMats[key]) { const hex = parseInt((o.color || '#2A0F66').slice(1), 16); const inkCol = preToneColor(ungrade(hex, look.grade || {}), renderer.toneMappingExposure, renderer.toneMapping === THREE.NeutralToneMapping ? 'neutral' : 'aces'); inkMats[key] = inkMaterial(inkCol, o.px ?? 8, new THREE.Vector2(W, H)); } return inkMats[key]; };
   const cast = {};
   for (const c of shot.cast || []) {
-    const spec = { ...CAST[c.name], ...(c.spec || {}) };
-    const ch = new Character(c.name, spec, {});
+    const spec = c.spec;
+    const ch = new Character(c.id, spec, {});
     ch.root.position.set(c.pos[0], c.pos.length > 2 ? c.pos[1] : 0, c.pos.length > 2 ? c.pos[2] : c.pos[1]);
     ch.root.rotation.y = (c.rotY ?? 0) * Math.PI / 180;
     scene.add(ch.root);
@@ -173,10 +174,10 @@ S.setup = async function (shot) {
       for (const [w, l] of [['handW', 'hand'], ['poleW', 'pole'], ['footW', 'foot']]) if (a[w]) { a[l] = toLocal(a[w]).toArray(); }
     }
     ch.pose(pose);
-    ch.applyInk(inkMat);
+    ch.applyInk(inkFor(spec.outline || {}));
     ch.base = c;
     ch.setFace({ expr: c.expr, mouth: c.mouth, gaze: c.gaze });
-    cast[c.name] = ch;
+    cast[c.id] = ch;
   }
   const tCast = performance.now();
 
@@ -211,7 +212,8 @@ S.setup = async function (shot) {
   if (look.grade) { const gp = new ShaderPass(GradeShader); gp.uniforms.sat.value = look.grade.sat ?? 1; gp.uniforms.contrast.value = look.grade.contrast ?? 1; gp.uniforms.lift.value = look.grade.lift ?? 0; composer.addPass(gp); }
   const vig = new ShaderPass(VignetteShader); vig.uniforms.strength.value = look.vignette ?? 0.12; composer.addPass(vig);
 
-  Object.assign(S, { renderer, composer, scene, camera, cast, shot, bokeh, gl, W, H });
+  const charKey = look.char_key ? v3(look.char_key).normalize() : sun.position.clone().sub(sun.target.position).normalize();   // key light the head shading follows
+  Object.assign(S, { renderer, composer, scene, camera, cast, shot, bokeh, gl, W, H, charKey });
   S.renderFrame(shot.frames?.[0] ?? 0, true);                       // compile + warm
   const tWarm = performance.now();
   info.loaded = { models: loadedModels.length, list: loadedModels };
@@ -219,6 +221,8 @@ S.setup = async function (shot) {
   let tris = 0; scene.traverse(o => { if (o.isMesh && o.geometry?.index) tris += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1); else if (o.isMesh) tris += (o.geometry.attributes.position.count / 3); });
   info.triangles = Math.round(tris);
   if (shot.countProps !== false) { const tc = performance.now(); info.props = countProps(scene, camera); info.props.ms = Math.round(performance.now() - tc); log('props', JSON.stringify(info.props)); }
+  // continuity: fingerprints of what this shot actually built (compared with world/fingerprints.lock.json in CI)
+  info.fingerprints = { characters: Object.fromEntries(Object.entries(cast).map(([id, ch]) => [id, fingerprintCharacter(ch)])), items: fingerprintItems(set.root) };
   S.ready = true;
   log('setup', JSON.stringify(info.ms), 'tris', info.triangles);
   return info;
@@ -238,6 +242,7 @@ S.renderFrame = function (f, warm = false) {
     pos.lerp(v3(c.push.pos ?? c.pos), u); tgt.lerp(v3(c.push.target ?? c.target), u); fov = lerp(fov, c.push.fov ?? fov, u);
   }
   camera.position.copy(pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(tgt);
+  camera.updateMatrixWorld(true); CHAR_LOOK.keyView.value.copy(S.charKey).transformDirection(camera.matrixWorldInverse);
   if (bokeh && shot.dof.focusOn) {
     const ch = cast[shot.dof.focusOn];
     if (ch) { const hp = new THREE.Vector3(); ch.head.getWorldPosition(hp); bokeh.uniforms.focus.value = hp.distanceTo(camera.position); }

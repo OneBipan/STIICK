@@ -5,20 +5,16 @@
 // analytic two-bone IK, so the same rig serves stills and animation. No idle sway: nothing moves unless a pose says so.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addRim } from './look.js';
 import { drawFace, EXPR, TALK, FW, FH } from './face.js';
 import { tex as KT } from './stylize.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-// ---------- rigs (metres; character faces +Z, its left hand is +X) ----------
-const RIGS = {
-  boy:     { R: 0.205, headY: 0.975, neckY: 0.76, shY: 0.715, shX: 0.125, hipY: 0.43, hipX: 0.068, arm: [0.185, 0.175], leg: [0.21, 0.20], sleeve: 0.046, legR: 0.052, hand: 0.82 },
-  man:     { R: 0.215, headY: 1.455, neckY: 1.215, shY: 1.17, shX: 0.165, hipY: 0.80, hipX: 0.085, arm: [0.27, 0.25], leg: [0.39, 0.37], sleeve: 0.052, legR: 0.062, hand: 1.0 },
-  woman:   { R: 0.21, headY: 1.41, neckY: 1.18, shY: 1.135, shX: 0.15, hipY: 0.78, hipX: 0.08, arm: [0.26, 0.24], leg: [0.38, 0.36], sleeve: 0.047, legR: 0.05, hand: 0.93 },
-  grandma: { R: 0.212, headY: 1.36, neckY: 1.13, shY: 1.09, shX: 0.155, hipY: 0.74, hipX: 0.085, arm: [0.25, 0.23], leg: [0.36, 0.34], sleeve: 0.05, legR: 0.045, hand: 0.93 },
-};
-
+// ---------- rigs: body proportions live in world/characters/<id>.json ("body"), never in code. spec.rig = the build
+// name (boy / man / woman / grandma) that picks the torso profile; spec.body = the measured proportions (metres; the
+// character faces +Z, its left hand is +X).
 // torso lathe profiles: [radius, y] from hem up to the neck (z squashed by `depth`)
 function torsoProfile(kind, rig, cut) {
   const { hipY, shY, neckY } = rig;
@@ -33,25 +29,30 @@ function torsoProfile(kind, rig, cut) {
   return [[0.001, hipY - 0.06 * s], [0.135 * s, hipY - 0.06 * s], [0.145 * s, hipY], [0.15 * s, hipY + (shY - hipY) * 0.45], [0.16 * s, shY - 0.07 * s], [0.15 * s, shY - 0.005], [0.11 * s, shY + 0.03 * s], [0.05, neckY - 0.01], [0.001, neckY]];
 }
 
-// ---------- cast specs (US cast for the us-test story) ----------
-export const CAST = {
-  Max:     { rig: 'boy', shirt: '#2f6fd6', pants: '#2b3a55', shoes: '#f2f2f2', sole: '#d33a2c', hair: null, hood: true,
-             face: { browW: 5.0 } },
-  Dad:     { rig: 'man', shirt: '#3f7d4e', pants: '#5b4a3a', shoes: '#3a2a20', hair: 'short', hairColor: '#4a2f1c', collar: '#3f7d4e',
-             face: { browW: 5.4, hairColor: '#4a2f1c' } },
-  Grandma: { rig: 'grandma', cut: 'dress', shirt: '#7a4b9c', legs: '#c9b8a8', shoes: '#5a3c56', hair: 'bun', hairColor: '#c3c3cc', glasses: '#8a6a3a', pearls: true, cardigan: '#e9dcc6',
-             face: { lashes: true, eyeshadow: '#a487d0', blush: 'rgba(240,160,185,0.85)', lips: '#c2507a', wrinkles: true, bags: true, browW: 4.0 } },
-  Neighbor:{ rig: 'woman', cut: 'dress', hem: 0.55, shirt: '#e8513f', pattern: '#ffffff', legs: '#34477e', shoes: '#f4c542', hair: 'long', hairColor: '#8a4b23', earrings: '#f0c75a', cardigan: '#f6d77a',
-             face: { lashes: true, blush: 'rgba(245,150,170,0.9)', lips: '#d8456a', browW: 4.0, browColor: '#5a2e14' } },
-  Mailman: { rig: 'man', shirt: '#8fbbe8', pants: '#26385e', shoes: '#1d1d22', hair: 'cap', hairColor: '#3a2a22', capColor: '#26385e', bag: '#7a5232',
-             face: { moustache: true, hairColor: '#3a2a22', browW: 5.2 } },
-};
+// ---------- cast: no looks in code. Every character is built from its world/characters/<id>.json record (see world.js
+// characterSpec), so the same id always builds the same model.
 
 // ---------- materials ----------
-export const LOOK = { headEmissive: 0.3, gloveEmissive: 0.3, rim: 0.7 };
-function whiteMat(emissive) {
+export const LOOK = { headEmissive: 0.3, gloveEmissive: 0.3, rim: 0.7, shade: 0.85, shadeCol: [0.78, 0.74, 0.95], keyView: { value: new THREE.Vector3(0, 0.6, 0.8) } };
+// white head / glove: lit PBR + a soft key-light gradient into a lavender shade side (stronger head modelling, TOI-like)
+// + a fresnel rim that is brightest on the shade side. uKeyView (key light direction in view space) is updated per frame.
+function whiteMat(emissive, sh0 = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, emissive: 0xfbf8ff, emissiveIntensity: emissive });
-  return addRim(m, LOOK.rim);
+  const sc = sh0.shade_color ?? LOOK.shadeCol, sv = sh0.shade ?? LOOK.shade, rv = sh0.rim ?? LOOK.rim;
+  m.userData.toon = { shade: sv, shadeCol: sc, rim: rv, emissive };
+  const shadeCol = { value: new THREE.Color(...sc) }, shade = { value: sv }, rim = { value: rv }, rimCol = { value: new THREE.Color(0xeef3ff) };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uKeyView: LOOK.keyView, uShadeCol: shadeCol, uShade: shade, rimStrength: rim, rimColor: rimCol });
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uKeyView; uniform vec3 uShadeCol; uniform float uShade; uniform float rimStrength; uniform vec3 rimColor;')
+      .replace('#include <opaque_fragment>',
+        'vec3 nV = normalize(normal); float kd = dot(nV, normalize(uKeyView)); float lit = smoothstep(-0.45, 0.65, kd);\n' +
+        'outgoingLight *= mix(vec3(1.0), mix(uShadeCol, vec3(1.0), lit), uShade);\n' +
+        'float rimF = pow(1.0 - clamp(dot(nV, normalize(vViewPosition)), 0.0, 1.0), 2.6);\n' +
+        'outgoingLight += rimColor * diffuseColor.rgb * rimF * rimStrength * (0.45 + 0.75 * (1.0 - lit));\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'toonwhite';
+  return m;
 }
 // cloth: flat garment colour multiplied by a white fabric map carrying soft seams and fold creases (kind tube / torso)
 function fabricMap(kind) { const t = KT.fabric(kind); t.flipY = false; t.needsUpdate = true; return t; }
@@ -91,41 +92,49 @@ function limbGeo(S, E, W, r, seg = 18) {
 
 // ---------- glove hands ----------
 // hand frame: X = fingers, Y = back of the hand, T = thumb side. curls 0 straight .. 1 fist, for 3 fingers
-const HAND_SHAPES = {
-  open:  { curl: [0.05, 0.05, 0.1], spread: 0.22, thumb: [0.6, 0.0, 0.75] },
-  relax: { curl: [0.35, 0.4, 0.45], spread: 0.1, thumb: [0.55, -0.35, 0.55] },
-  fist:  { curl: [1.0, 1.0, 1.0], spread: 0.0, thumb: [0.35, -0.55, 0.4] },
-  peace: { curl: [0.0, 0.0, 1.0], spread: 0.32, thumb: [0.25, -0.7, 0.45] },
-  point: { curl: [0.0, 1.0, 1.0], spread: 0.0, thumb: [0.3, -0.6, 0.45] },
-  thumb: { curl: [1.0, 1.0, 1.0], spread: 0.0, thumb: [-0.15, 0.25, 0.97] },
-  hold:  { curl: [0.55, 0.6, 0.65], spread: 0.05, thumb: [0.65, 0.35, 0.55] },
+const HAND_SHAPES = {   // curl per finger (index, middle, ring) 0 straight .. 1 fist; spread fan; thumb direction in the hand frame
+  open:  { curl: [0.06, 0.1, 0.16], spread: 0.3, thumb: [0.55, 0.05, 0.8] },
+  relax: { curl: [0.28, 0.42, 0.56], spread: 0.14, thumb: [0.6, -0.3, 0.6] },
+  rest:  { curl: [0.2, 0.32, 0.46], spread: 0.1, thumb: [0.65, -0.2, 0.55] },
+  lean:  { curl: [0.12, 0.18, 0.26], spread: 0.18, thumb: [0.6, -0.15, 0.7] },
+  fist:  { curl: [0.95, 1.0, 1.0], spread: 0.0, thumb: [0.35, -0.55, 0.4] },
+  peace: { curl: [0.0, 0.05, 1.0], spread: 0.34, thumb: [0.25, -0.7, 0.45] },
+  point: { curl: [0.0, 0.95, 1.0], spread: 0.0, thumb: [0.3, -0.6, 0.45] },
+  thumb: { curl: [0.95, 1.0, 1.0], spread: 0.0, thumb: [-0.15, 0.25, 0.97] },
+  hold:  { curl: [0.5, 0.6, 0.7], spread: 0.08, thumb: [0.65, 0.35, 0.55] },
 };
+// soft cartoon glove: rounded palm + back-of-hand dome, 3 fingers of 3 tapering phalanges with joint balls (smooth bends,
+// no creases), a 2-segment opposable thumb. Finger curl is spread over the 3 joints (more at the middle joint), and each
+// finger curls a little more than the one before it so poses read natural rather than robotic.
 function gloveGroup(shape, scale, mat) {
   const sh = HAND_SHAPES[shape] || HAND_SHAPES.relax;
-  const g = new THREE.Group();
-  const s = scale;
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat);
-  palm.scale.set(0.05 * s, 0.026 * s, 0.05 * s); palm.position.set(0.045 * s, 0, 0);
-  g.add(palm);
-  const fr = 0.0175 * s, L1 = 0.036 * s, L2 = 0.03 * s;
-  const capsule = (len) => { const c = new THREE.CapsuleGeometry(fr, len, 6, 12); c.rotateZ(-Math.PI / 2); c.translate(len / 2, 0, 0); return c; };
-  const g1 = capsule(L1), g2 = capsule(L2);
+  const g = new THREE.Group(); const s = scale;
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
+  palm.scale.set(0.054 * s, 0.03 * s, 0.056 * s); palm.position.set(0.045 * s, 0, 0); g.add(palm);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), mat);
+  back.scale.set(0.045 * s, 0.022 * s, 0.048 * s); back.position.set(0.05 * s, 0.01 * s, 0); g.add(back);
+  const fr = 0.0185 * s; const L = [0.032 * s, 0.026 * s, 0.02 * s]; const rr = [1.0, 0.94, 0.88];
+  const capsule = (r, len) => { const c = new THREE.CapsuleGeometry(r, len, 6, 14); c.rotateZ(-Math.PI / 2); c.translate(len / 2, 0, 0); return c; };
+  const segGeo = L.map((l, i) => capsule(fr * rr[i], l));
+  const ball = new THREE.SphereGeometry(fr * 1.02, 14, 10);
   for (let i = 0; i < 3; i++) {
-    const zOff = (0.024 - i * 0.024) * s;          // index (i=0) nearest the thumb (+T)
-    const base = new THREE.Group(); base.position.set(0.085 * s, 0, zOff);
-    base.rotation.y = -(1 - i) * sh.spread * 0.5;   // fan
-    const c = sh.curl[i];
-    const seg1 = new THREE.Mesh(g1, mat); seg1.rotation.z = -c * 1.45; base.add(seg1);
-    const j = new THREE.Group(); j.position.set(L1, 0, 0); seg1.add(j);
-    const seg2 = new THREE.Mesh(g2, mat); seg2.rotation.z = -c * 1.35; j.add(seg2);
+    const zOff = (0.026 - i * 0.026) * s;
+    const base = new THREE.Group(); base.position.set(0.088 * s - Math.abs(i - 1) * 0.004 * s, 0, zOff);
+    base.rotation.y = -(1 - i) * sh.spread * 0.55;
+    const c = sh.curl[i]; const jc = [c * 1.0, c * 1.25, c * 0.9];
+    let parent = base;
+    for (let k = 0; k < 3; k++) {
+      const j = new THREE.Group(); if (k) j.position.set(L[k - 1], 0, 0); j.rotation.z = -jc[k] * 1.05; parent.add(j);
+      j.add(new THREE.Mesh(segGeo[k], mat)); if (k) j.add(new THREE.Mesh(ball, mat));
+      parent = j;
+    }
     g.add(base);
   }
   const t = new THREE.Vector3(...sh.thumb).normalize();
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(fr * 1.05, 0.045 * s, 6, 12), mat);
-  thumb.geometry.rotateZ(-Math.PI / 2); thumb.geometry.translate(0.0225 * s + fr, 0, 0);
-  thumb.position.set(0.03 * s, -0.004 * s, 0.035 * s);
-  thumb.quaternion.setFromUnitVectors(V(1, 0, 0), t);
-  g.add(thumb);
+  const th = new THREE.Group(); th.position.set(0.028 * s, -0.006 * s, 0.036 * s); th.quaternion.setFromUnitVectors(V(1, 0, 0), t);
+  th.add(new THREE.Mesh(capsule(fr * 1.08, 0.03 * s), mat));
+  const tj = new THREE.Group(); tj.position.set(0.03 * s, 0, 0); tj.rotation.z = -0.35; th.add(tj); tj.add(new THREE.Mesh(capsule(fr, 0.022 * s), mat)); tj.add(new THREE.Mesh(ball, mat));
+  g.add(th);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
@@ -191,17 +200,78 @@ function hairMeshes(kind, R, colorHex) {
   return out;
 }
 
+// ---------- strand hair (r3): long hair modelled as ~60 tapered locks that leave a side part, sweep over the scalp
+// and fall to the shoulders with a flip at the ends; an inner layer fills the gaps; a side-swept bang crosses the forehead
+// above the brows. Per-lock colour jitter + a crown highlight; thin ink on every lock reads as drawn strand lines.
+const dirLL = (lat, lon) => V(Math.sin(lon) * Math.cos(lat), Math.sin(lat), Math.cos(lon) * Math.cos(lat));
+function lockTube(pts, r0, r1, cols, segs = 22, rad = 7) {
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const g = new THREE.TubeGeometry(curve, segs, 1, rad, false); const p = g.attributes.position; const per = rad + 1; const v = new THREE.Vector3();
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs; const c = curve.getPointAt(t);
+    const rr = (r0 + (r1 - r0) * t) * (0.75 + 0.5 * Math.sin(Math.PI * Math.min(1, t * 1.15)));   // swell in the middle
+    const cc = cols(t);
+    for (let j = 0; j < per; j++) { const k = i * per + j; v.fromBufferAttribute(p, k).sub(c); v.multiplyScalar(rr); v.y *= 1.0; v.add(c); p.setXYZ(k, v.x, v.y, v.z); col.set([cc.r, cc.g, cc.b], k * 3); }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  return g;
+}
+function strandHair(R, colorHex, o = {}) {
+  const r = (() => { let a = 1234567; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
+  const base = new THREE.Color(colorHex); const D2R = Math.PI / 180;
+  const part = (o.part ?? 22) * D2R; const len = o.len ?? 1.15;           // len: how far below the head centre the ends fall (x R)
+  const geos = [];
+  const colFn = (j) => (t) => { const c = base.clone(); const hsl = {}; c.getHSL(hsl); const hl = t > 0.12 && t < 0.32 ? 0.1 * Math.sin((t - 0.12) / 0.2 * Math.PI) : 0; c.setHSL(hsl.h, hsl.s, Math.min(0.9, hsl.l * (0.86 + j * 0.28) + hl - t * 0.05)); return c; };
+  const lock = (phi, layer) => {                                      // phi: longitude where the lock falls (0 = face)
+    const side = Math.sign(Math.sin(phi - part)) || 1;
+    const back = Math.cos(phi) < -0.3;
+    const root = back ? dirLL((78 + r() * 8) * D2R, phi + (r() - 0.5) * 0.3).multiplyScalar(R * 0.99)
+      : dirLL((62 + r() * 22) * D2R, part + side * 0.08).multiplyScalar(R * 0.99);
+    const out = R * (layer ? 1.06 : 1.13 + r() * 0.04);
+    const pts = [root,
+      dirLL(52 * D2R, part + (phi - part) * 0.45).multiplyScalar(R * (layer ? 1.03 : 1.08)),
+      dirLL(18 * D2R, phi).multiplyScalar(out),
+      dirLL(-18 * D2R, phi).multiplyScalar(out * 1.02)];
+    const h = Math.max(0.15, Math.abs(Math.sin(phi)));   // locks at the sides fall a bit further out than at the back
+    const ring = (y, rad) => V(Math.sin(phi) * rad, y, Math.cos(phi) * rad);
+    pts.push(ring(-R * 0.62, R * (1.04 + 0.04 * h)));
+    pts.push(ring(-R * (len - 0.1), R * (1.06 + 0.08 * h)));
+    pts.push(ring(-R * len, R * (1.22 + 0.1 * h)).add(V(0, R * 0.06, 0)));   // flip outward at the ends
+    geos.push(lockTube(pts, R * (layer ? 0.15 : 0.13), R * 0.045, colFn(r()), 24, 7));
+  };
+  const N = o.n ?? 44;
+  for (let i = 0; i < N; i++) { const phi = (62 + (i + r() * 0.5) * (236 / N)) * D2R; lock(phi, 0); }
+  for (let i = 0; i < Math.round(N * 0.45); i++) { const phi = (70 + (i + r()) * (220 / Math.round(N * 0.45))) * D2R; lock(phi, 1); }
+  // side-swept bang: from the part across the forehead (above the brows) to the far temple, then down that side
+  for (let k = 0; k < 7; k++) {
+    const f = k / 6; const a0 = part - 0.05;
+    const pts = [dirLL((66 + f * 10) * D2R, a0).multiplyScalar(R * 0.99), dirLL((56 - f * 6) * D2R, a0 - 0.55).multiplyScalar(R * 1.08),
+      dirLL((44 - f * 8) * D2R, -0.95 - f * 0.2).multiplyScalar(R * 1.1), dirLL((22 - f * 6) * D2R, -1.35 - f * 0.15).multiplyScalar(R * 1.12),
+      dirLL(-12 * D2R, -1.5 - f * 0.12).multiplyScalar(R * 1.13), V(Math.sin(-1.55 - f * 0.1) * R * 1.12, -R * 0.62, Math.cos(-1.55 - f * 0.1) * R * 1.12)];
+    geos.push(lockTube(pts, R * 0.14, R * 0.05, colFn(0.55 + f * 0.3), 24, 7));
+  }
+  const m = new THREE.MeshStandardMaterial({ color: base.clone().multiplyScalar(1.0).setRGB(1, 1, 1), vertexColors: true, roughness: 0.5, metalness: 0 });
+  addRim(m, 0.45);
+  const mesh = new THREE.Mesh(mergeGeometries(geos), m); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.ink = true;
+  // scalp underlayer (darker, no outline) so no skin shows between locks
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(R * 1.015, 32, 16, 0, Math.PI * 2, 0, 1.25), new THREE.MeshStandardMaterial({ color: base.clone().multiplyScalar(0.7), roughness: 0.7 }));
+  cap.rotation.x = -0.35; cap.castShadow = true;
+  return { locks: mesh, cap };
+}
+
 // ---------- the character ----------
 export class Character {
   constructor(name, spec, ctx) {
     this.name = name; this.spec = spec; this.ctx = ctx;
-    const rig = this.rig = { ...RIGS[spec.rig], ...(spec.hem ? { hem: spec.hem } : {}) };
+    if (!spec.body) throw new Error(`character ${name}: no body proportions (build it from its world/characters record)`);
+    const rig = this.rig = { ...spec.body, ...(spec.hem ? { hem: spec.hem } : {}) };
     this.root = new THREE.Group(); this.root.name = name;
     this.upper = new THREE.Group();                         // pivots at the hips (lean)
     this.upper.position.y = rig.hipY;
     this.root.add(this.upper);
     this.mats = {
-      head: whiteMat(LOOK.headEmissive), glove: whiteMat(LOOK.gloveEmissive),
+      head: whiteMat(spec.shading?.head_emissive ?? LOOK.headEmissive, spec.shading), glove: whiteMat(spec.shading?.glove_emissive ?? spec.shading?.head_emissive ?? LOOK.gloveEmissive, spec.shading),
       shirt: cloth(spec.shirt, 0.82, 'tube'), torso: cloth(spec.shirt, 0.82, 'torso', spec.pattern ? (() => { const t = KT.polka(spec.shirt, spec.pattern, 6).clone(); t.repeat.set(4, 2.5); t.needsUpdate = true; return t; })() : null),
       pants: cloth(spec.pants || spec.legs || '#333', 0.82, 'tube'), shoes: cloth(spec.shoes, 0.5),
       legs: cloth(spec.legs || spec.pants || '#333', 0.7),
@@ -217,8 +287,10 @@ export class Character {
   applyInk(inkMat) {
     const todo = [];
     this.root.traverse(m => { if (m.isMesh && m.userData.inkWanted && !m.userData.hull) todo.push(m); });
+    const scaled = {};
+    const matFor = k => { if (!k || k === 1) return inkMat; if (!scaled[k]) { scaled[k] = inkMat.clone(); scaled[k].uniforms.inkColor.value = inkMat.uniforms.inkColor.value; scaled[k].uniforms.res.value = inkMat.uniforms.res.value; scaled[k].uniforms.px.value = inkMat.uniforms.px.value * k; } return scaled[k]; };
     for (const m of todo) {
-      const h = new THREE.Mesh(m.geometry, inkMat); h.castShadow = false; h.receiveShadow = false; h.userData.isHull = true;
+      const h = new THREE.Mesh(m.geometry, matFor(m.userData.inkScale)); h.castShadow = false; h.receiveShadow = false; h.userData.isHull = true;
       m.add(h); m.userData.hull = h;
     }
   }
@@ -296,7 +368,10 @@ export class Character {
     const hm = mats.head; hm.map = this.faceTex; hm.emissiveMap = this.faceTex;
     const headMesh = new THREE.Mesh(new THREE.SphereGeometry(rig.R, 64, 48), hm);
     headMesh.castShadow = headMesh.receiveShadow = true; this.head.add(headMesh); this.ink(headMesh);
-    if (spec.hair) for (const h of hairMeshes(spec.hair, rig.R, spec.hairColor)) { this.head.add(h); this.ink(h); }
+    if (spec.hair === 'strands') {
+      const { locks, cap } = strandHair(rig.R, spec.hairColor, spec.hairOpts || {});
+      this.head.add(cap); this.head.add(locks); this.ink(locks); locks.userData.inkScale = spec.outline?.hair_scale ?? 0.42;
+    } else if (spec.hair) for (const h of hairMeshes(spec.hair, rig.R, spec.hairColor)) { this.head.add(h); this.ink(h); }
     if (spec.hair === 'cap') {                           // postal cap: tall soft crown, front panel, button, curved brim
       const cm = cloth(spec.capColor, 0.7); const R = rig.R;
       const crown = new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 40, 20, 0, Math.PI * 2, 0, 1.25), cm);
@@ -369,7 +444,7 @@ export class Character {
       glove.quaternion.copy(hb.q);
       // thumb side: built on +z; flip for the hand whose thumb lies on -z of the basis
       if (hb.T.dot(new THREE.Vector3(0, 0, 1).applyQuaternion(hb.q)) < 0) glove.scale.z = -1;
-      this.limbs.add(glove); this.ink(glove);
+      this.limbs.add(glove); this.ink(glove); glove.traverse(o => { if (o.isMesh) o.userData.inkScale = spec.outline?.glove_scale ?? 0.6; });
       glove.updateMatrixWorld(true);
       this.handWorld[side < 0 ? 'R' : 'L'] = { W: W.clone(), fwd: fingerDir.clone(), palm: palmDir.clone() };
     }

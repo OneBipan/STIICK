@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
+import { loadWorld, resolveShot, validateShot } from './web/lib/world.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -16,7 +17,12 @@ const shotsFile = arg('--shots'); const out = arg('--out', 'out');
 const only = arg('--only', ''); const bench = +arg('--bench', '0'); const shard = arg('--shard', '');
 if (!shotsFile) { console.error('need --shots'); process.exit(2); }
 const spec = JSON.parse(fs.readFileSync(shotsFile, 'utf8'));
-let shots = spec.shots.filter(s => !only || only.split(',').includes(s.id));
+// continuity: shots only reference world ids; resolve them against world/ (repo root) before anything renders
+const ROOT = path.resolve(arg('--root', path.join(HERE, '..', '..')));
+const WORLD = loadWorld(p => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8')), d => fs.readdirSync(path.join(ROOT, d)));
+const bad0 = spec.shots.flatMap(s => validateShot(WORLD, s, path.basename(shotsFile)).err);
+if (bad0.length) { console.error('continuity errors:\n  ' + bad0.join('\n  ')); process.exit(2); }
+let shots = spec.shots.filter(s => !only || only.split(',').includes(s.id)).map(s => resolveShot(WORLD, s));
 fs.mkdirSync(out, { recursive: true });
 
 // ---------- static server ----------
@@ -80,7 +86,7 @@ for (const shot of shots) {
   }
   const bn = rows.filter(r => r.kind === 'bench');
   const steady = bn.length ? bn.reduce((s, r) => s + r.total_ms, 0) / bn.length / 1000 : null;
-  report.shots.push({ id: shot.id, set: shot.set, setup_s: +(setupMs / 1000).toFixed(2), info, frames: rows, steady_s_per_frame: steady && +steady.toFixed(3), errors });
+  report.shots.push({ id: shot.id, location: shot.location.id, area: shot.area, sun: shot.sun, setup_s: +(setupMs / 1000).toFixed(2), info, frames: rows, steady_s_per_frame: steady && +steady.toFixed(3), errors });
   await page.close();
 }
 report.wall_s = +((Date.now() - T0) / 1000).toFixed(1);

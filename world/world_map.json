@@ -1,0 +1,67 @@
+{
+ "id": "world",
+ "name": "Maple Grove (the series' home town, United States)",
+ "frame": "metres. World origin = front-centre of Max's house. +X = east, +Y = up, +Z = south. North = -Z (compass north).",
+ "north": [0, 0, -1],
+ "latitude_deg": 40.0,
+ "date": {"month": 9, "day": 25, "note": "late September, start of the school year; one fixed date keeps the sun consistent"},
+ "time_of_day": {
+  "morning": {"solar_time": "08:30"},
+  "late_morning": {"solar_time": "10:00"},
+  "midday": {"solar_time": "12:00"},
+  "afternoon": {"solar_time": "13:30"},
+  "late_afternoon": {"solar_time": "16:00"},
+  "evening": {"solar_time": "17:30"}
+ },
+ "default_time_of_day": "afternoon",
+ "narrator_voice": {"provider": "kokoro", "voice_id": "am_michael"},
+ "streets": [
+  {
+   "id": "maple_street",
+   "name": "Maple Street",
+   "from": [-200, 22.075],
+   "to": [200, 22.075],
+   "width": 15.85,
+   "note": "runs east-west south of Max's house; sidewalk z 12.6-14.0 on the north side"
+  },
+  {"id": "oak_avenue", "name": "Oak Avenue", "from": [60, -266], "to": [60, 200], "width": 12, "note": "runs north-south, east of the block"},
+  {"id": "school_road", "name": "School Road", "from": [60, -260], "to": [260, -260], "width": 12}
+ ],
+ "lots": [
+  {"id": "lot_max", "location": "max_house", "origin": [0, 0, 0], "rotation_deg": 0, "bounds": [-9, 9, -16, 12.6], "address": "14 Maple Street", "faces": "south"},
+  {
+   "id": "lot_west",
+   "location": null,
+   "origin": [-17, 0, -2],
+   "rotation_deg": 0,
+   "bounds": [-26, -9, -16, 12.6],
+   "address": "12 Maple Street",
+   "faces": "south",
+   "note": "mint house (west neighbour); built as a prop inside max_house for now",
+   "built_by": "max_house:house_west_neighbour"
+  },
+  {
+   "id": "lot_east",
+   "location": null,
+   "origin": [17.5, 0, -2],
+   "rotation_deg": 0,
+   "bounds": [9, 27, -16, 12.6],
+   "address": "16 Maple Street",
+   "faces": "south",
+   "note": "coral house, home of the Neighbour; built as a prop inside max_house for now",
+   "built_by": "max_house:house_east_neighbour"
+  },
+  {
+   "id": "lot_school",
+   "location": "school",
+   "origin": [140, 0, -300],
+   "rotation_deg": 0,
+   "bounds": [90, 200, -360, -268],
+   "address": "Maple Grove Elementary, School Road",
+   "faces": "south",
+   "stub": true,
+   "note": "STUB: no location file yet. North-east of Max's house: about 140 m east and 300 m north (about 331 m as the crow flies). Walking route: east on Maple Street to Oak Avenue, north on Oak Avenue to School Road, east to the school."
+  }
+ ],
+ "landmarks": [{"id": "school", "lot": "lot_school", "direction_from_max_house": "north-east (bearing about 25 degrees)", "distance_m": 331}]
+}

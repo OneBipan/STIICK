@@ -1,0 +1,30 @@
+{
+ "id": "max",
+ "name": "Max",
+ "role": "main kid",
+ "gender": "male",
+ "age": "about 9",
+ "voice": {"provider": "kokoro", "voice_id": "am_puck", "note": "placeholder, not auditioned"},
+ "body": {
+  "build": "boy",
+  "R": 0.205,
+  "headY": 0.975,
+  "neckY": 0.76,
+  "shY": 0.715,
+  "shX": 0.125,
+  "hipY": 0.43,
+  "hipX": 0.068,
+  "arm": [0.185, 0.175],
+  "leg": [0.21, 0.2],
+  "sleeve": 0.046,
+  "legR": 0.052,
+  "hand": 0.82
+ },
+ "clothes": {"shirt": "#2f6fd6", "pants": "#2b3a55", "shoes": "#f2f2f2", "sole": "#d33a2c", "hood": true},
+ "hair": {"style": null},
+ "accessories": {},
+ "face": {"browW": 5.0},
+ "default_expression": {"expr": "happy", "mouth": "smile", "gaze": [0, 0]},
+ "shading": {"head_emissive": 0.12, "shade": 0.85, "shade_color": [0.78, 0.74, 0.95], "rim": 0.7},
+ "outline": {"color": "#2A0F66", "px": 8.0, "hair_scale": 0.42, "glove_scale": 0.6}
+}

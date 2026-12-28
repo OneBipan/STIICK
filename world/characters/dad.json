@@ -1,0 +1,30 @@
+{
+ "id": "dad",
+ "name": "Dad",
+ "role": "Max's dad",
+ "gender": "male",
+ "age": "about 40",
+ "voice": {"provider": "kokoro", "voice_id": "am_adam", "note": "placeholder, not auditioned"},
+ "body": {
+  "build": "man",
+  "R": 0.215,
+  "headY": 1.455,
+  "neckY": 1.215,
+  "shY": 1.17,
+  "shX": 0.165,
+  "hipY": 0.8,
+  "hipX": 0.085,
+  "arm": [0.27, 0.25],
+  "leg": [0.39, 0.37],
+  "sleeve": 0.052,
+  "legR": 0.062,
+  "hand": 1.0
+ },
+ "clothes": {"shirt": "#3f7d4e", "pants": "#5b4a3a", "shoes": "#3a2a20", "collar": "#3f7d4e"},
+ "hair": {"style": "short", "color": "#4a2f1c"},
+ "accessories": {},
+ "face": {"browW": 5.4, "hairColor": "#4a2f1c"},
+ "default_expression": {"expr": "neutral", "mouth": null, "gaze": [0, 0]},
+ "shading": {"head_emissive": 0.12, "shade": 0.85, "shade_color": [0.78, 0.74, 0.95], "rim": 0.7},
+ "outline": {"color": "#2A0F66", "px": 8.0, "hair_scale": 0.42, "glove_scale": 0.6}
+}

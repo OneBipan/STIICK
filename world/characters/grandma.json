@@ -1,0 +1,30 @@
+{
+ "id": "grandma",
+ "name": "Grandma",
+ "role": "Max's grandmother",
+ "gender": "female",
+ "age": "about 70",
+ "voice": {"provider": "kokoro", "voice_id": "af_bella", "note": "placeholder, not auditioned"},
+ "body": {
+  "build": "grandma",
+  "R": 0.212,
+  "headY": 1.36,
+  "neckY": 1.13,
+  "shY": 1.09,
+  "shX": 0.155,
+  "hipY": 0.74,
+  "hipX": 0.085,
+  "arm": [0.25, 0.23],
+  "leg": [0.36, 0.34],
+  "sleeve": 0.05,
+  "legR": 0.045,
+  "hand": 0.93
+ },
+ "clothes": {"cut": "dress", "shirt": "#7a4b9c", "legs": "#c9b8a8", "shoes": "#5a3c56", "cardigan": "#e9dcc6"},
+ "hair": {"style": "bun", "color": "#c3c3cc"},
+ "accessories": {"glasses": "#8a6a3a", "pearls": true},
+ "face": {"lashes": true, "eyeshadow": "#a487d0", "blush": "rgba(240,160,185,0.85)", "lips": "#c2507a", "wrinkles": true, "bags": true, "browW": 4.0},
+ "default_expression": {"expr": "smug", "mouth": null, "gaze": [0, 0]},
+ "shading": {"head_emissive": 0.12, "shade": 0.85, "shade_color": [0.78, 0.74, 0.95], "rim": 0.7},
+ "outline": {"color": "#2A0F66", "px": 8.0, "hair_scale": 0.42, "glove_scale": 0.6}
+}

@@ -1,0 +1,31 @@
+{
+ "id": "neighbour",
+ "name": "Neighbour",
+ "role": "next-door neighbour (east house)",
+ "gender": "female",
+ "age": "about 35",
+ "voice": {"provider": "kokoro", "voice_id": "af_nicole", "note": "placeholder, not auditioned"},
+ "body": {
+  "build": "woman",
+  "R": 0.21,
+  "headY": 1.41,
+  "neckY": 1.18,
+  "shY": 1.135,
+  "shX": 0.15,
+  "hipY": 0.78,
+  "hipX": 0.08,
+  "arm": [0.26, 0.24],
+  "leg": [0.38, 0.36],
+  "sleeve": 0.047,
+  "legR": 0.05,
+  "hand": 0.93,
+  "hem": 0.55
+ },
+ "clothes": {"cut": "dress", "shirt": "#e8513f", "pattern": "#ffffff", "legs": "#34477e", "shoes": "#f4c542", "cardigan": "#f6d77a"},
+ "hair": {"style": "strands", "color": "#9a5528", "opts": {"part": 24, "len": 1.2, "n": 44}},
+ "accessories": {"earrings": "#f0c75a"},
+ "face": {"lashes": true, "blush": "rgba(245,150,170,0.9)", "lips": "#d8456a", "browW": 4.0, "browColor": "#5a2e14"},
+ "default_expression": {"expr": "happy", "mouth": "smile", "gaze": [0, 0]},
+ "shading": {"head_emissive": 0.12, "shade": 0.85, "shade_color": [0.78, 0.74, 0.95], "rim": 0.7},
+ "outline": {"color": "#2A0F66", "px": 8.0, "hair_scale": 0.42, "glove_scale": 0.6}
+}

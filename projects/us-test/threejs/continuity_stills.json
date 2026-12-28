@@ -1,0 +1,186 @@
+{
+ "project": "us-test",
+ "note": "continuity stills: shots reference world/ ids only (location + area, cast ids, camera, time of day). Looks and layout come from world/.",
+ "shots": [
+  {
+   "id": "porch_wide",
+   "note": "beat 1 'This is Max.' Front porch from the walk, looking north at the house.",
+   "location": "max_house",
+   "area": "porch",
+   "time_of_day": "afternoon",
+   "size": [1080, 1920],
+   "fps": 30,
+   "frames": [0],
+   "camera": {
+    "pos": [0.25, 1.05, 15.0],
+    "target": [0.0, 2.1, 3.0],
+    "fov": 58,
+    "push": {"t0": 0, "t1": 2, "pos": [0.25, 1.06, 14.7], "target": [0.0, 2.08, 3.0], "fov": 57},
+    "dof": null
+   },
+   "cast": [
+    {
+     "id": "max",
+     "pos": [-0.15, 10.6],
+     "rot_deg": 6,
+     "expr": "happy",
+     "mouth": "smile",
+     "gaze": [0, 0],
+     "pose": {
+      "armR": {"hand": [-0.33, 1.02, 0.12], "pole": [-0.7, 0.6, -0.1], "shape": "open", "palm": [0, 0, 1], "fingers": [-0.15, 1, 0]},
+      "armL": {"hand": [0.16, 0.46, 0.02], "pole": [0.6, 0.6, -0.2], "shape": "fist", "palm": [-1, 0, 0], "fingers": [0, -1, 0.3]},
+      "headRoll": -0.08
+     }
+    },
+    {
+     "id": "neighbour",
+     "pos": [-1.3, 8.6],
+     "rot_deg": 12,
+     "expr": "happy",
+     "mouth": "smile",
+     "pose": {"armR": {"hand": [-0.32, 1.52, 0.12], "pole": [-0.7, 0.9, -0.1], "shape": "open", "palm": [0, 0, 1], "fingers": [-0.2, 1, 0]}, "headRoll": 0.06}
+    },
+    {
+     "id": "mail_carrier",
+     "pos": [1.25, 9.7],
+     "rot_deg": -24,
+     "expr": "happy",
+     "mouth": "smile",
+     "pose": {
+      "armR": {"hand": [-0.33, 1.58, 0.15], "pole": [-0.8, 0.9, -0.1], "shape": "open", "palm": [0, 0, 1], "fingers": [-0.25, 1, 0]},
+      "armL": {"hand": [0.2, 0.92, 0.22], "pole": [0.5, 0.9, -0.3], "shape": "hold", "palm": [-0.6, 0.6, 0]},
+      "headYaw": 0.15
+     }
+    }
+   ],
+   "lines": [],
+   "blinks": []
+  },
+  {
+   "id": "kitchen_medium",
+   "note": "beat 6 'And there she is. Grandma...' Kitchen, camera near the hall doorway looking north at the window/sink wall. Coordinates are kitchen-local.",
+   "location": "max_house",
+   "area": "kitchen",
+   "time_of_day": "afternoon",
+   "size": [1080, 1920],
+   "fps": 30,
+   "frames": [0],
+   "camera": {
+    "pos": [-0.55, 1.8, 2.5],
+    "target": [-0.55, 0.95, -2.0],
+    "fov": 52,
+    "push": {"t0": 0, "t1": 2, "pos": [-0.55, 1.8, 2.3], "target": [-0.55, 0.95, -2.0], "fov": 51},
+    "dof": {"focusOn": "grandma", "aperture": 0.004, "maxblur": 0.005, "bgScale": 0.6, "bgMax": 0.005}
+   },
+   "cast": [
+    {
+     "id": "grandma",
+     "pos": [-0.38, -1.85],
+     "rot_deg": 4,
+     "expr": "smug",
+     "gaze": [0.1, -0.55],
+     "pose": {
+      "armR": {"hand": [-0.06, 0.99, 0.23], "pole": [-0.45, 0.6, -0.1], "shape": "hold", "palm": [0.6, 0.3, 0.2], "fingers": [0.3, 0.6, 0.5]},
+      "armL": {"hand": [0.06, 0.99, 0.23], "pole": [0.45, 0.6, -0.1], "shape": "hold", "palm": [-0.6, 0.3, 0.2], "fingers": [-0.3, 0.6, 0.5]},
+      "prop": "phone",
+      "phoneOffset": [0, 0.04, 0.01],
+      "headPitch": 0.16,
+      "headRoll": 0.05
+     }
+    },
+    {
+     "id": "dad",
+     "pos": [0.2, -2.1],
+     "rot_deg": -16,
+     "expr": "shrug",
+     "mouth": "smirk",
+     "pose": {
+      "armR": {"hand": [-0.42, 0.86, 0.2], "pole": [-0.5, 0.6, -0.4], "shape": "open", "palm": [0, 1, 0], "fingers": [-1, 0.1, 0.4]},
+      "armL": {"hand": [0.42, 0.86, 0.2], "pole": [0.5, 0.6, -0.4], "shape": "open", "palm": [0, 1, 0], "fingers": [1, 0.1, 0.4]},
+      "headRoll": 0.12
+     }
+    },
+    {
+     "id": "max",
+     "pos": [-0.8, 0.39, -0.06],
+     "rot_deg": 20,
+     "expr": "squint",
+     "mouth": "smirk",
+     "gaze": [0.9, 0.2],
+     "pose": {
+      "lean": -0.12,
+      "headYaw": 0.42,
+      "headRoll": -0.1,
+      "headPitch": -0.04,
+      "armR": {"handW": [-0.9, 0.97, -0.38], "poleW": [-1.35, 1.0, -0.15], "shape": "lean", "palm": [0, -1, 0], "fingers": [0.6, 0, -0.6]},
+      "armL": {"handW": [-0.58, 0.97, -0.44], "poleW": [-0.2, 1.0, -0.2], "shape": "lean", "palm": [0, -1, 0], "fingers": [-0.6, 0, -0.6]},
+      "legR": {"foot": [-0.09, 0.03, 0.17]},
+      "legL": {"foot": [0.1, 0.06, 0.15]}
+     }
+    }
+   ],
+   "lines": [{"who": "dad", "t0": 0.03, "t1": 9.0, "text": "Don't ask me, buddy. (bench frames only: exercises the 15/s mouth flap)"}],
+   "blinks": []
+  },
+  {
+   "id": "kitchen_reverse_west",
+   "note": "NEW ANGLE, same moment and same blocking as kitchen_medium: camera in the south-east corner of the kitchen looking north-west at the west window wall (west window, mudroom doorway, north window). Proves the layout: through the west window you must see the west side yard and the mint neighbour house; through the north window the back yard.",
+   "location": "max_house",
+   "area": "kitchen",
+   "time_of_day": "afternoon",
+   "size": [1080, 1920],
+   "fps": 30,
+   "frames": [0],
+   "camera": {"pos": [2.5, 1.6, 2.75], "target": [-1.65, 1.1, -2.3], "fov": 66, "dof": null},
+   "cast": [
+    {
+     "id": "grandma",
+     "pos": [-0.38, -1.85],
+     "rot_deg": 4,
+     "expr": "smug",
+     "gaze": [0.1, -0.55],
+     "pose": {
+      "armR": {"hand": [-0.06, 0.99, 0.23], "pole": [-0.45, 0.6, -0.1], "shape": "hold", "palm": [0.6, 0.3, 0.2], "fingers": [0.3, 0.6, 0.5]},
+      "armL": {"hand": [0.06, 0.99, 0.23], "pole": [0.45, 0.6, -0.1], "shape": "hold", "palm": [-0.6, 0.3, 0.2], "fingers": [-0.3, 0.6, 0.5]},
+      "prop": "phone",
+      "phoneOffset": [0, 0.04, 0.01],
+      "headPitch": 0.16,
+      "headRoll": 0.05
+     }
+    },
+    {
+     "id": "dad",
+     "pos": [0.2, -2.1],
+     "rot_deg": -16,
+     "expr": "shrug",
+     "mouth": "smirk",
+     "pose": {
+      "armR": {"hand": [-0.42, 0.86, 0.2], "pole": [-0.5, 0.6, -0.4], "shape": "open", "palm": [0, 1, 0], "fingers": [-1, 0.1, 0.4]},
+      "armL": {"hand": [0.42, 0.86, 0.2], "pole": [0.5, 0.6, -0.4], "shape": "open", "palm": [0, 1, 0], "fingers": [1, 0.1, 0.4]},
+      "headRoll": 0.12
+     }
+    },
+    {
+     "id": "max",
+     "pos": [-0.8, 0.39, -0.06],
+     "rot_deg": 20,
+     "expr": "squint",
+     "mouth": "smirk",
+     "gaze": [0.9, 0.2],
+     "pose": {
+      "lean": -0.12,
+      "headYaw": 0.42,
+      "headRoll": -0.1,
+      "headPitch": -0.04,
+      "armR": {"handW": [-0.9, 0.97, -0.38], "poleW": [-1.35, 1.0, -0.15], "shape": "lean", "palm": [0, -1, 0], "fingers": [0.6, 0, -0.6]},
+      "armL": {"handW": [-0.58, 0.97, -0.44], "poleW": [-0.2, 1.0, -0.2], "shape": "lean", "palm": [0, -1, 0], "fingers": [-0.6, 0, -0.6]},
+      "legR": {"foot": [-0.09, 0.03, 0.17]},
+      "legL": {"foot": [0.1, 0.06, 0.15]}
+     }
+    }
+   ],
+   "lines": [],
+   "blinks": []
+  }
+ ]
+}

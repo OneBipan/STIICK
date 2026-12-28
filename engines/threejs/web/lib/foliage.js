@@ -82,7 +82,7 @@ function crownMeshes(r, clusters, crownC, o) {
   clusters.forEach((k, i) => {
     e.set(r() * 6, r() * 6, r() * 6); q.setFromEuler(e);
     M.compose(k.c, q, s.set(k.rad * 0.86, k.rad * 0.74, k.rad * 0.86)); blobs.setMatrixAt(i, M);
-    blobs.setColorAt(i, k.col.clone().multiplyScalar(0.86));
+    blobs.setColorAt(i, (k.blobCol || k.col).clone().multiplyScalar(o.blobDark ?? 0.68));
     outB.set([k.out.x, k.out.y, k.out.z], i * 3);
   });
   blobGeo.setAttribute('aOut', new THREE.InstancedBufferAttribute(outB, 3));
@@ -93,12 +93,12 @@ function crownMeshes(r, clusters, crownC, o) {
   const outC = new Float32Array(Math.max(1, nc) * 3); const d = new THREE.Vector3(), p = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1), q2 = new THREE.Quaternion(), w = new THREE.Vector3();
   let i = 0;
   for (const k of clusters) for (let j = 0; j < per; j++) {
-    d.set(r() * 2 - 1, r() * 2 - 0.6, r() * 2 - 1).normalize();
-    p.copy(k.c).addScaledVector(d, k.rad * (0.62 + r() * 0.32));
+    d.set(r() * 2 - 1, r() * 2 - 0.85, r() * 2 - 1).normalize();
+    p.copy(k.c).addScaledVector(d, k.rad * (0.55 + r() * 0.4));
     // card faces mostly outward, tilted randomly
     w.copy(d).add(new THREE.Vector3((r() - 0.5) * 1.2, (r() - 0.5) * 1.2, (r() - 0.5) * 1.2)).normalize();
     q.setFromUnitVectors(z, w); q2.setFromAxisAngle(w, r() * 6.28); q.premultiply(q2);
-    const sc = k.rad * (o.cardSize ?? 0.78) * (0.75 + r() * 0.5);
+    const sc = k.rad * (o.cardSize ?? 0.95) * (0.75 + r() * 0.5);
     M.compose(p, q, s.set(sc, sc, sc)); cards.setMatrixAt(i, M);
     const top = Math.max(0, Math.min(1, (p.y - (crownC.y - k.crownR)) / (2 * k.crownR)));
     const base = (k.alt && r() < 0.8) ? k.alt : k.col;
@@ -107,7 +107,7 @@ function crownMeshes(r, clusters, crownC, o) {
     outC.set([ow.x, ow.y, ow.z], i * 3); i++;
   }
   cg.setAttribute('aOut', new THREE.InstancedBufferAttribute(outC, 3));
-  cards.count = i; cards.castShadow = o.castShadow ?? true; cards.receiveShadow = true; cards.userData.noOcclude = true;
+  cards.count = i; cards.castShadow = o.cardShadow ?? false; cards.receiveShadow = true; cards.userData.noOcclude = true;
   return { blobs, cards };
 }
 
@@ -132,9 +132,10 @@ export function fluffyTree(seed, o = {}) {
     const shade = 0.78 + 0.34 * Math.max(0, Math.min(1, (c.y - crownC.y) / crownR * 0.5 + 0.5));
     let col = jit(base, r, 0.1, 0.08, 0.03).multiplyScalar(shade);
     let alt = null;
-    if (kind === 'blossom') { const p = r(); if (p < 0.62) alt = jit(r() < 0.75 ? bl : '#ffffff', r, 0.06).multiplyScalar(0.92 + shade * 0.1); else if (p < 0.78) col = jit('#ffffff', r, 0.04).multiplyScalar(0.96); }
+    let blobCol = null;
+    if (kind === 'blossom') { const p = r(); if (p < 0.8) { alt = jit(r() < 0.72 ? bl : '#ffffff', r, 0.06).multiplyScalar(0.9 + shade * 0.12); blobCol = alt.clone().lerp(col, 0.35); } }
     else if (o.flowers && r() < 0.3) alt = jit(o.flowers, r, 0.06);
-    clusters.push({ c, rad, col, alt, out, crownR });
+    clusters.push({ c, rad, col, alt, blobCol, out, crownR });
   }
   // dark inner core so the gaps read as deep foliage, not sky
   const coreGeo = new THREE.IcosahedronGeometry(1, 2); const cn = coreGeo.attributes.position.count; const co = new Float32Array(cn * 3);
@@ -143,7 +144,7 @@ export function fluffyTree(seed, o = {}) {
   const coreMat = foliageMat({ mix: 0.3 }); coreMat.color = C(base).multiplyScalar(0.5);
   const core = new THREE.Mesh(coreGeo, coreMat);
   core.position.copy(crownC); core.scale.set(crownR * 0.72, crownR * 0.55, crownR * 0.72); core.castShadow = o.castShadow ?? true; core.receiveShadow = true; grp.add(core);
-  const { blobs, cards } = crownMeshes(r, clusters, crownC, { cards: o.cards ?? (H > 6 ? 30 : 24), castShadow: o.castShadow, cardSize: o.cardSize });
+  const { blobs, cards } = crownMeshes(r, clusters, crownC, { cards: o.cards ?? (H > 6 ? 44 : 36), castShadow: o.castShadow, cardSize: o.cardSize });
   grp.add(blobs, cards);
   // trunk + branches toward the lower / outer clusters (they show between clusters, like a real canopy)
   const tg = [];
