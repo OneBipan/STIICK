@@ -38,11 +38,15 @@ const VignetteShader = {
 
 // colour grade in display space (after tone mapping + sRGB): saturation around Rec.709 luma, then contrast about mid grey
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, sat: { value: 1.0 }, contrast: { value: 1.0 }, lift: { value: 0.0 } },
+  uniforms: { tDiffuse: { value: null }, sat: { value: 1.0 }, contrast: { value: 1.0 }, lift: { value: 0.0 }, white: { value: 1.0 }, knee: { value: 1.0 }, xmax: { value: 1.0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, contrast, lift; varying vec2 vUv;
+  // white < 1: soft highlight shoulder per channel (C1 at the knee, flat at the brightest possible input), so no
+  // surface clips to pure white (faces, window frames, curtains, lamp glare); knee = 2 * white - xmax
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, contrast, lift, white, knee, xmax; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-      vec3 x = mix(vec3(l), c.rgb, sat); x = (x - 0.5) * contrast + 0.5 + lift; gl_FragColor = vec4(clamp(x, 0.0, 1.0), c.a); }`,
+      vec3 x = mix(vec3(l), c.rgb, sat); x = (x - 0.5) * contrast + 0.5 + lift;
+      if (white < 0.999) { vec3 t = clamp((x - knee) / max(xmax - knee, 1e-4), 0.0, 1.0); vec3 sh = knee + (white - knee) * (1.0 - (1.0 - t) * (1.0 - t)); x = mix(x, sh, step(knee, x)); }
+      gl_FragColor = vec4(clamp(x, 0.0, 1.0), c.a); }`,
 };
 // inverse of the grade on one sRGB colour (so the ink lands on #2A0F66 after the grade)
 function ungrade(hex, g) {
@@ -209,7 +213,8 @@ S.setup = async function (shot) {
   }
   if (look.bloom) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), look.bloom.strength ?? 0.25, look.bloom.radius ?? 0.5, look.bloom.threshold ?? 0.95));
   composer.addPass(new OutputPass());
-  if (look.grade) { const gp = new ShaderPass(GradeShader); gp.uniforms.sat.value = look.grade.sat ?? 1; gp.uniforms.contrast.value = look.grade.contrast ?? 1; gp.uniforms.lift.value = look.grade.lift ?? 0; composer.addPass(gp); }
+  if (look.grade) { const gp = new ShaderPass(GradeShader); gp.uniforms.sat.value = look.grade.sat ?? 1; gp.uniforms.contrast.value = look.grade.contrast ?? 1; gp.uniforms.lift.value = look.grade.lift ?? 0;
+    const wh = look.grade.white ?? 1, xm = 0.5 + 0.5 * (look.grade.contrast ?? 1) + (look.grade.lift ?? 0); gp.uniforms.white.value = wh; gp.uniforms.xmax.value = xm; gp.uniforms.knee.value = Math.min(wh, 2 * wh - xm); composer.addPass(gp); }
   const vig = new ShaderPass(VignetteShader); vig.uniforms.strength.value = look.vignette ?? 0.12; composer.addPass(vig);
 
   const charKey = look.char_key ? v3(look.char_key).normalize() : sun.position.clone().sub(sun.target.position).normalize();   // key light the head shading follows
