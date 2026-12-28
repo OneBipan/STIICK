@@ -287,14 +287,15 @@ T.veg_garden = (it, M) => {
 };
 T.veg_bed = (it) => P3.vegBed(it.seed, it.w, it.d);
 T.hanging_basket = (it) => P3.hangingBasket(it.seed, { flowers: it.flowers, drop: it.drop });
-T.pumpkin = (it) => P3.pumpkin(it.seed, it.scale);
+T.pumpkin = (it) => P3.pumpkin(it.seed, it.size_k);
 T.hose_reel = () => P3.hoseReel();
 T.wind_chime = () => P3.windChime();
 T.far_hill = (it) => {
+  const SC = it.hill_scale;
   const g = new THREE.Group();
-  const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), K.mat('#7cc24a', { map: K.tex.grass(52), rough: 0.95, emissive: '#7cc24a', ei: 0.25 })); hill.scale.set(...it.scale); hill.receiveShadow = false; g.add(hill);
+  const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), K.mat('#7cc24a', { map: K.tex.grass(52), rough: 0.95, emissive: '#7cc24a', ei: 0.25 })); hill.scale.set(...SC); hill.receiveShadow = false; g.add(hill);
   for (const [x, y, z, sd] of it.farmhouses) { const fh = P3.farHouse(sd); fh.position.set(x, y - 1.5, z); g.add(fh); }
-  for (let i = 0; i < it.trees; i++) { const t = K.tree(880 + i, { kind: i % 3 ? 'round' : 'pine', h: 6 + (i % 4), clusters: 10, cards: 6, castShadow: false }); const x = -32 + i * 3.6; const yy = it.scale[1] * Math.sqrt(Math.max(0, 1 - Math.pow((x + 8) / it.scale[0], 2))) * 0.92 - 2; t.position.set(x + 8, yy, 12 + (i % 3) * 1.5); t.userData.prop = null; g.add(t); }
+  for (let i = 0; i < it.trees; i++) { const t = K.tree(880 + i, { kind: i % 3 ? 'round' : 'pine', h: 6 + (i % 4), clusters: 10, cards: 6, castShadow: false }); const x = -32 + i * 3.6; const yy = SC[1] * Math.sqrt(Math.max(0, 1 - Math.pow((x + 8) / SC[0], 2))) * 0.92 - 2; t.position.set(x + 8, yy, 12 + (i % 3) * 1.5); t.userData.prop = null; g.add(t); }
   return g;
 };
 T.neighbour_house = (it, M) => {          // simple gabled house, front (door side) faces local +Z; footprint w x d behind the origin
