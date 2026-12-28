@@ -1006,7 +1006,7 @@
    "sky": ["#4a9be8", "#8cc6f2", "#dff1fb"],
    "fog": {"color": "#c4def2", "near": 40, "far": 520},
    "grade": {"sat": 0.97, "contrast": 1.02, "lift": 0.01, "white": 0.955},
-   "meter": {"target": 145, "max_stops": 0.5, "strength": 1.0, "frame": 0},
+   "meter": {"target": 145, "max_stops": 0.5, "strength": 1.2, "frame": 0},
    "ao": {"intensity": 1.0, "radius": 0.5, "samples": 12, "thickness": 0.12, "exponent": 2.0, "scale": 0.5}
   },
   "kitchen_day": {
@@ -1016,14 +1016,14 @@
    "msaa": 4,
    "sun": {"intensity": 3.0, "color": "#ffffff", "target": [0, 1, -1.2], "box": [-7, 7, -7, 7], "map": 2048},
    "env": {"intensity": 0.9, "background": 1.0, "rotation": 0},
-   "hemi": {"sky": "#ece8e2", "ground": "#e6dccd", "intensity": 0.6},
+   "hemi": {"sky": "#ece8e2", "ground": "#f0e4d2", "intensity": 0.65},
    "rim": {"intensity": 0.8, "dir": [0.3, 0.6, -1]},
    "sky": ["#2f86e0", "#79b9f0", "#d6eefc"],
    "fog": {"color": "#c4def2", "near": 30, "far": 300},
    "practical": {"intensity": 0.8, "color": "#fff8f0"},
    "bloom": {"strength": 0.12, "radius": 0.4, "threshold": 3.0},
    "grade": {"sat": 1.08, "contrast": 1.0, "lift": 0.015, "white": 0.955},
-   "meter": {"target": 145, "max_stops": 0.5, "strength": 1.0, "frame": 0},
+   "meter": {"target": 145, "max_stops": 0.5, "strength": 1.2, "frame": 0},
    "ao": {"intensity": 0.8, "radius": 0.2, "samples": 12, "thickness": 0.12, "exponent": 2.0, "scale": 0.5},
    "fill": {"color": "#fbf8f4", "intensity": 1.4, "offset": [1.5, 2.5, 0]},
    "char_key": [-0.35, 0.55, 1.0]

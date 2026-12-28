@@ -110,14 +110,15 @@
      "pose": {
       "lean": -0.3,
       "headYaw": 0.42,
-      "headRoll": -0.1,
+      "headRoll": 0.0,
       "headPitch": 0.14,
-      "armL": {"handW": [-0.613, 0.985, -0.507], "poleW": [-0.388, 0.943, -0.277], "shape": "lean", "palm": [0, -0.96, -0.3], "fingers": [0.1, 0.29, -0.95]},
-      "armR": {"handW": [-0.849, 0.819, -0.047], "poleW": [-1.679, 0.657, -0.416], "shape": "relax", "palm": [0, -0.36, -0.93], "fingers": [-0.04, -0.93, 0.36]},
+      "armL": {"handW": [-0.572, 0.985, -0.527], "poleW": [-0.348, 0.968, -0.309], "shape": "lean", "palm": [0.17, -0.94, -0.3], "fingers": [0.04, 0.31, -0.95]},
+      "armR": {"handW": [-0.849, 0.819, -0.047], "poleW": [-1.637, 0.675, -0.437], "shape": "relax", "palm": [0, -0.36, -0.93], "fingers": [-0.04, -0.93, 0.36]},
       "legR": {"foot": [-0.09, 0.03, 0.17]},
-      "legL": {"foot": [0.1, 0.06, 0.15]}
+      "legL": {"foot": [0.1, 0.06, 0.15]},
+      "tilt": -0.18
      },
-     "note": "relaxed: leans back on the stool, left elbow out to the side on the butcher top (top 0.95 m, edge z -0.29) with the forearm resting on it, right hand on the right thigh"
+     "note": "relaxed: leans back and a little sideways onto the island, left elbow out to the side on the butcher top (top 0.95 m, edge z -0.29) with the forearm resting on it, right hand on the right thigh"
     }
    ],
    "lines": [{"who": "dad", "t0": 0.03, "t1": 9.0, "text": "Don't ask me, buddy. (bench frames only: exercises the 15/s mouth flap)"}],
@@ -171,14 +172,15 @@
      "pose": {
       "lean": -0.3,
       "headYaw": 0.42,
-      "headRoll": -0.1,
+      "headRoll": 0.0,
       "headPitch": 0.14,
-      "armL": {"handW": [-0.613, 0.985, -0.507], "poleW": [-0.388, 0.943, -0.277], "shape": "lean", "palm": [0, -0.96, -0.3], "fingers": [0.1, 0.29, -0.95]},
-      "armR": {"handW": [-0.849, 0.819, -0.047], "poleW": [-1.679, 0.657, -0.416], "shape": "relax", "palm": [0, -0.36, -0.93], "fingers": [-0.04, -0.93, 0.36]},
+      "armL": {"handW": [-0.572, 0.985, -0.527], "poleW": [-0.348, 0.968, -0.309], "shape": "lean", "palm": [0.17, -0.94, -0.3], "fingers": [0.04, 0.31, -0.95]},
+      "armR": {"handW": [-0.849, 0.819, -0.047], "poleW": [-1.637, 0.675, -0.437], "shape": "relax", "palm": [0, -0.36, -0.93], "fingers": [-0.04, -0.93, 0.36]},
       "legR": {"foot": [-0.09, 0.03, 0.17]},
-      "legL": {"foot": [0.1, 0.06, 0.15]}
+      "legL": {"foot": [0.1, 0.06, 0.15]},
+      "tilt": -0.18
      },
-     "note": "relaxed: leans back on the stool, left elbow out to the side on the butcher top (top 0.95 m, edge z -0.29) with the forearm resting on it, right hand on the right thigh"
+     "note": "relaxed: leans back and a little sideways onto the island, left elbow out to the side on the butcher top (top 0.95 m, edge z -0.29) with the forearm resting on it, right hand on the right thigh"
     }
    ],
    "lines": [],
