@@ -34,7 +34,11 @@ class Map:
     def line(self, pts, col, w=2): self.d.line([self.P(*p) for p in pts], fill=col, width=w)
     def circle(self, x, z, r, fill=None, outline=None, w=1):
         cx, cy = self.P(x, z); rr = r * self.ppm; self.d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=fill, outline=outline, width=w)
-    def text(self, x, z, s, sz=13, col=None, anchor="mm"): self.d.text(self.P(x, z), s, fill=col or COL["text"], font=F[sz], anchor=anchor)
+    def text(self, x, z, s, sz=13, col=None, anchor="mm"):
+        px, py = self.P(x, z); bb = self.d.textbbox((px, py), s, font=F[sz], anchor=anchor)   # keep labels inside the image
+        dx = (4 - bb[0]) if bb[0] < 4 else ((self.W - 4 - bb[2]) if bb[2] > self.W - 4 else 0)
+        dy = (94 - bb[1]) if bb[1] < 94 else ((self.H + 86 - bb[3]) if bb[3] > self.H + 86 else 0)
+        self.d.text((px + dx, py + dy), s, fill=col or COL["text"], font=F[sz], anchor=anchor)
     def grid(self, step):
         x = math.ceil(self.x0 / step) * step
         while x <= self.x0 + self.W / self.ppm: self.line([(x, self.z0), (x, self.z0 + self.H / self.ppm)], COL["grid"], 1); x += step
