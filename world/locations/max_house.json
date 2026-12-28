@@ -993,7 +993,7 @@
   ]
  },
  "lighting": {
-  "note": "one show, one exposure: both presets are tuned together so outdoor and indoor stills land at the same mean brightness (~145/255), shadow depth, saturation and neutral white balance (TOI reference). grade.white < 1 = soft highlight shoulder: nothing clips to pure white. Change one preset only together with the other and re-measure all stills.",
+  "note": "one show, one exposure: both presets are tuned together so outdoor and indoor stills land at the same mean brightness (~145/255), shadow depth, saturation and neutral white balance (TOI reference). grade.white < 1 = soft highlight shoulder: nothing clips to pure white. meter = metered exposure: set once per shot from its frame 0 so it averages target luma (within +-max_stops of exposure), then fixed for the whole shot. Change one preset only together with the other and re-measure all stills.",
   "exterior_day": {
    "tone": "neutral",
    "exposure": 1.0,
@@ -1006,24 +1006,26 @@
    "sky": ["#4a9be8", "#8cc6f2", "#dff1fb"],
    "fog": {"color": "#c4def2", "near": 40, "far": 520},
    "grade": {"sat": 0.97, "contrast": 1.02, "lift": 0.01, "white": 0.955},
+   "meter": {"target": 145, "max_stops": 0.5, "strength": 1.0, "frame": 0},
    "ao": {"intensity": 1.0, "radius": 0.5, "samples": 12, "thickness": 0.12, "exponent": 2.0, "scale": 0.5}
   },
   "kitchen_day": {
    "tone": "neutral",
-   "exposure": 1.03,
+   "exposure": 1.08,
    "vignette": 0.1,
    "msaa": 4,
    "sun": {"intensity": 3.0, "color": "#ffffff", "target": [0, 1, -1.2], "box": [-7, 7, -7, 7], "map": 2048},
    "env": {"intensity": 0.9, "background": 1.0, "rotation": 0},
-   "hemi": {"sky": "#f6f3ee", "ground": "#cfc6ba", "intensity": 0.5},
+   "hemi": {"sky": "#ece8e2", "ground": "#e6dccd", "intensity": 0.6},
    "rim": {"intensity": 0.8, "dir": [0.3, 0.6, -1]},
    "sky": ["#2f86e0", "#79b9f0", "#d6eefc"],
    "fog": {"color": "#c4def2", "near": 30, "far": 300},
    "practical": {"intensity": 0.8, "color": "#fff8f0"},
    "bloom": {"strength": 0.12, "radius": 0.4, "threshold": 3.0},
-   "grade": {"sat": 1.18, "contrast": 1.05, "lift": 0.0, "white": 0.955},
+   "grade": {"sat": 1.08, "contrast": 1.0, "lift": 0.015, "white": 0.955},
+   "meter": {"target": 145, "max_stops": 0.5, "strength": 1.0, "frame": 0},
    "ao": {"intensity": 0.8, "radius": 0.2, "samples": 12, "thickness": 0.12, "exponent": 2.0, "scale": 0.5},
-   "fill": {"color": "#fbf8f4", "intensity": 1.1, "offset": [1.5, 2.5, 0]},
+   "fill": {"color": "#fbf8f4", "intensity": 1.4, "offset": [1.5, 2.5, 0]},
    "char_key": [-0.35, 0.55, 1.0]
   }
  }

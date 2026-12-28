@@ -220,6 +220,25 @@ S.setup = async function (shot) {
   const charKey = look.char_key ? v3(look.char_key).normalize() : sun.position.clone().sub(sun.target.position).normalize();   // key light the head shading follows
   Object.assign(S, { renderer, composer, scene, camera, cast, shot, bokeh, gl, W, H, charKey });
   S.renderFrame(shot.frames?.[0] ?? 0, true);                       // compile + warm
+  // metered exposure (lighting preset "meter"): like a camera operator setting the iris once per shot, the exposure is
+  // nudged so the shot's frame `meter.frame` (default 0: the same for every shard of a shot) averages `target` luma,
+  // within +-max_stops of the preset exposure. Measured once at setup and then FIXED for the whole shot (no pumping).
+  if (look.meter) {
+    const m = look.meter, target = m.target ?? 145, maxSt = m.max_stops ?? 0.5, str = m.strength ?? 1, e0 = renderer.toneMappingExposure;
+    const buf = new Uint8Array(W * H * 4);
+    const meter = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf); let s = 0, n = 0; for (let i = 0; i < buf.length; i += 16) { s += 0.2126 * buf[i] + 0.7152 * buf[i + 1] + 0.0722 * buf[i + 2]; n++; } return s / n; };
+    const setExp = (e) => { renderer.toneMappingExposure = e; for (const [key, mat] of Object.entries(inkMats)) { const hex = parseInt(key.split('|')[0].slice(1), 16); mat.uniforms.inkColor.value = preToneColor(ungrade(hex, look.grade || {}), e, renderer.toneMapping === THREE.NeutralToneMapping ? 'neutral' : 'aces'); } };
+    const mf = m.frame ?? 0; if (mf !== (shot.frames?.[0] ?? 0)) S.renderFrame(mf, true);
+    let L = meter(); const hist = [{ exposure: +e0.toFixed(4), luma: +L.toFixed(1) }];
+    for (let it = 0; it < (m.iterations ?? 2) && Math.abs(L - target) > (m.tolerance ?? 1.5); it++) {
+      let e = renderer.toneMappingExposure * Math.pow(target / L, 2.0 * str);           // display luma ~ exposure^0.5 here
+      e = Math.min(e0 * 2 ** maxSt, Math.max(e0 * 2 ** -maxSt, e)); if (Math.abs(e - renderer.toneMappingExposure) < 1e-4) break;
+      setExp(e); S.renderFrame(mf, true); L = meter(); hist.push({ exposure: +e.toFixed(4), luma: +L.toFixed(1) });
+    }
+    info.meter = { target, preset_exposure: e0, exposure: +renderer.toneMappingExposure.toFixed(4), stops: +Math.log2(renderer.toneMappingExposure / e0).toFixed(3), steps: hist };
+    log('meter', JSON.stringify(info.meter));
+    if (mf !== (shot.frames?.[0] ?? 0)) S.renderFrame(shot.frames?.[0] ?? 0, true);
+  }
   const tWarm = performance.now();
   info.loaded = { models: loadedModels.length, list: loadedModels };
   info.ms = { env: Math.round(tEnv - t0), set: Math.round(tSet - tEnv), cast: Math.round(tCast - tSet), warm: Math.round(tWarm - tCast), total: Math.round(tWarm - t0) };
