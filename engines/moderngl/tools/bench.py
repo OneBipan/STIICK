@@ -56,6 +56,7 @@ VARIANTS = {
     "Q133": dict(q="Q133", label="Q 1.333x + prepass + GPU velocity motion blur + FXAA"),
     "Q125np": dict(q="Q125np", label="Q 1.25x, no depth prepass (correctness/speed check of the prepass)"),
     "Q100": dict(q="Q100", label="Q native 1080x1920 + prepass + GPU velocity motion blur + FXAA"),
+    "Qnb": dict(q="Qnb", label="Q 1.25x + prepass + FXAA, no motion blur (diagnostics)"),
 }
 
 
@@ -205,6 +206,17 @@ def _timed(name, cfg, Bench, scene, frames, stills, out, style_cfg, words, t_set
                 blur[f] = round(getattr(r, "blur_px", 0.0), 2)
             if f in stills:
                 cv.imwrite(str(out / f"{name}_f{f:05}.png"), im)
+                if cfg.get("q") and getattr(r, "vel", None) is not None:      # diagnostics: velocity + pre-blur frame
+                    import numpy as np
+                    vv = np.frombuffer(r.vel.read(), dtype="f2").reshape(r.size[1], r.size[0], 2).astype("f4")
+                    mag = np.sqrt((vv ** 2).sum(-1))
+                    ang = (np.degrees(np.arctan2(vv[..., 1], vv[..., 0])) % 360) / 2
+                    hsv = np.dstack([ang, np.full_like(ang, 255), np.clip(mag * 8, 0, 255)]).astype("u1")
+                    cv.imwrite(str(out / f"{name}_f{f:05}_vel.png"), cv.cvtColor(hsv, cv.COLOR_HSV2BGR)[::-1])
+                    pre = np.frombuffer(r.final.read(components=3), dtype="u1").reshape(r.size[1], r.size[0], 3)[::-1, :, ::-1]
+                    cv.imwrite(str(out / f"{name}_f{f:05}_preblur.png"), pre)
+                    json.dump(dict(max=float(mag.max()), p99=float(np.percentile(mag, 99)), nan=int(np.isnan(mag).sum())),
+                              open(out / f"{name}_f{f:05}_vel.json", "w"))
         wall = time.perf_counter() - t0
     finally:
         r.ctx.release()

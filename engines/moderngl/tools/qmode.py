@@ -40,6 +40,7 @@ MODES = {
     "Q133": dict(ss=4 / 3, prepass=True, mblur=True, fxaa=True),
     "Q125np": dict(ss=1.25, prepass=False, mblur=True, fxaa=True),
     "Q100": dict(ss=1.0, prepass=True, mblur=True, fxaa=True),
+    "Qnb": dict(ss=1.25, prepass=True, mblur=False, fxaa=True),      # diagnostics: no motion blur
 }
 DEFAULT_MODE = "Q"
 TILE = 20           # motion-blur tile size in target pixels (>= the largest blur radius we allow / 2)
