@@ -14,12 +14,12 @@ on:
     inputs:
       project: { description: "moderngl project under projects/", default: "us-test" }
       frames: { description: "auto (20 frames around the camera's fastest frame) | A-B frame numbers", default: "auto" }
-      variants: { description: "comma list of V0,V1,V2a,V2,V3,Q,Q133,Q125np,Q100", default: "V0,V2,Q,Q133,Q125np" }
+      variants: { description: "comma list of V0,V1,V2a,V2,V3,Q,Q133,Qs,Q125np,Q100,Qnb,Qnbnp,Qnbpo,Qpo", default: "V0,V2,Q,Q133,Qs" }
 permissions: { contents: write, actions: read }
 env:
   PROJECT: "${{ inputs.project || 'us-test' }}"
   FRAMES: "${{ inputs.frames || 'auto' }}"
-  VARIANTS: "${{ inputs.variants || 'V0,V2,Q,Q133,Q125np' }}"
+  VARIANTS: "${{ inputs.variants || 'V0,V2,Q,Q133,Qs' }}"
   GITHUB_TOKEN: "${{ github.token }}"
 jobs:
   bench:

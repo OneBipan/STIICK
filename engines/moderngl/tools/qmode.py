@@ -43,6 +43,7 @@ MODES = {
     "Qnb": dict(ss=1.25, prepass=True, mblur=False, fxaa=True),      # diagnostics: no motion blur
     "Qnbnp": dict(ss=1.25, prepass=False, mblur=False, fxaa=True),   # diagnostics: no motion blur, no prepass
     "Qnbpo": dict(ss=1.25, prepass=True, mblur=False, fxaa=True, poff=(0.0, 1.0)),   # diagnostics: prepass, 1-unit depth offset
+    "Qs": dict(ss=1.25, prepass=True, mblur=True, fxaa=True, sharpen=0.35),     # + light unsharp at the output size
     "Qpo": dict(ss=1.25, prepass=True, mblur=True, fxaa=True, poff=(0.0, 1.0)),
 }
 DEFAULT_MODE = "Q"
@@ -214,7 +215,7 @@ def _sub(src, old, new, count=1):
     return src.replace(old, new)
 
 
-def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blur_px=None, poff=None):
+def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blur_px=None, poff=None, sharpen=0.0):
     import cv2 as cv
     import moderngl as gl
     import engine.renderer as ER
@@ -224,7 +225,7 @@ def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blu
     from engine.lighting import SUNS, sunlight  # noqa: F401
 
     class QualityRenderer(Base):
-        q_cfg = dict(ss=ss, prepass=prepass, mblur=mblur, fxaa=fxaa, poff=poff)
+        q_cfg = dict(ss=ss, prepass=prepass, mblur=mblur, fxaa=fxaa, poff=poff, sharpen=sharpen)
 
         def __init__(self, scene, width, *a, **k):
             h = width * 16 // 9
@@ -458,6 +459,8 @@ def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blu
             arr = np.frombuffer(fb.read(components=3), dtype="u1").reshape(self.size[1], self.size[0], 3)
             if arr.shape[:2] != (self.h, self.w):
                 arr = cv.resize(arr, (self.w, self.h), interpolation=cv.INTER_AREA)
+            if sharpen:     # light unsharp mask at the output size (V0 got its crispness from 1.5x + finish unsharp)
+                arr = cv.addWeighted(arr, 1.0 + sharpen, cv.GaussianBlur(arr, (0, 0), 0.8), -sharpen, 0)
             frame = arr[::-1, :, ::-1].copy()
             t2 = time.perf_counter()
             g = self._geom_s
