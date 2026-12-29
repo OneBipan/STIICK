@@ -11,12 +11,13 @@ exposure and rebuilds the motion smear in post:
              EPYC 7763). Parts are matched by their Mesh.add order and signature (vertex count, kind, slot); unmatched
              parts (a mouth or lid that swaps shape) and jumps > 0.5 m fall back to camera-only motion.
   velocity   model.vert/model.frag write a second colour target: the screen displacement over the whole shutter,
-             2 x (clip(t) - clip(t_open)) in target pixels; the sky writes the camera's rotation the same way.
+             0.8 x 2 x (clip(t) - clip(t_open)) in target pixels (V0's 5 samples span +-0.4 shutter); the sky writes the
+             camera's rotation the same way.
   prepass    optional depth-only pass (same vertex shader, invariant gl_Position, same discards) so the expensive
              model.frag runs once per pixel instead of once per overlapping surface.
-  blur       McGuire et al. 2012 reconstruction filter: tile max (T px) -> 3x3 neighbour max -> 15-tap depth-aware
-             gather along the neighbourhood's dominant motion, so a moving arm smears OVER the still background (not
-             only inside its own silhouette). Runs on the post-processed (graded) frame.
+  blur       McGuire et al. 2012 reconstruction filter: tile max (T px) -> 3x3 neighbour max -> depth-aware gather,
+             8 taps along the neighbourhood's dominant motion + 8 along the pixel's own motion (Jimenez 2014), so a
+             moving arm smears OVER the still background and keeps its own direction. Runs on the graded frame.
   AA         FXAA at the supersampled size, then cv2 INTER_AREA to the output size.
   look       everything else is the engine/house look as shipped: same model / costume / finish shaders and uniforms;
              finish.frag's mipOffset is set to log2(target/1620) so its AO radius and bloom mips cover the same screen
@@ -42,7 +43,8 @@ MODES = {
 }
 DEFAULT_MODE = "Q"
 TILE = 20           # motion-blur tile size in target pixels (>= the largest blur radius we allow / 2)
-TAPS = 15
+TAPS = 8           # gather taps per direction (x2 directions)
+SPAN = 0.8         # blur over the span V0's 5 shutter samples cover: t +- 0.4 shutter (not the full 0.23-frame shutter)
 MAX_JUMP_M = 0.5    # a matched part moving further than this over the half shutter is a mismatch (camera-only)
 
 
@@ -144,7 +146,7 @@ GATHER = """#version 330
 uniform sampler2D colT,velT,depT,nmT;
 uniform int T; uniform vec2 sz; uniform float maxR;
 out vec4 o;
-const int S=%d;
+const int S=%d;   // taps per direction: S along the neighbourhood's max motion, S along this pixel's own motion
 vec2 cl(vec2 v){float l=length(v);return l>maxR?v*(maxR/l):v;}
 float cone(float d,float r){return clamp(1.-d/r,0.,1.);}
 float cyl(float d,float r){return 1.-smoothstep(.95*r,1.05*r,d);}
@@ -163,9 +165,11 @@ void main(){
     vec3 sum=cx.rgb*w;
     float j=ign(gl_FragCoord.xy)-.5;
     ivec2 hi=ivec2(sz)-1;
-    for(int i=0;i<S;i++){
-        float t=mix(-1.,1.,(float(i)+j+1.)/float(S+1));
-        vec2 off=vn*t;
+    vec2 own=length(vx)>.5?vx:vn;
+    for(int i=0;i<2*S;i++){
+        vec2 dir=(i&1)==0?vn:own;          // Jimenez 2014: alternate the dominant and the pixel's own direction
+        float t=mix(-1.,1.,(float(i>>1)+.5+.5*j)/float(S));
+        vec2 off=dir*t;
         float d=length(off);
         vec2 Y=gl_FragCoord.xy+off;
         ivec2 Yi=clamp(ivec2(floor(Y)),ivec2(0),hi);
@@ -250,6 +254,8 @@ def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blu
                                 velScale=(float(size[0]), float(size[1])))
             # finish.frag: AO radius + bloom mips over the same screen area as V0's 1620-wide target
             ER._set_uniform(self.post, mipOffset=math.log2(size[0] / 1620.0) if width == 1080 else 0.0)
+            ER._set_uniform(self.model, velScale=(float(size[0]) * SPAN, float(size[1]) * SPAN))
+            ER._set_uniform(self.qsky, velScale=(float(size[0]) * SPAN, float(size[1]) * SPAN))
 
             def vao(prog, buf, idx, prevbuf=None):
                 names = [("3f", "pos", 12), ("3f", "nrm", 12), ("3f", "uv3", 12), ("f", "kind", 4), ("f", "seed", 4)]
