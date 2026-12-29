@@ -18,7 +18,8 @@ exposure and rebuilds the motion smear in post:
   blur       McGuire et al. 2012 reconstruction filter: tile max (T px) -> 3x3 neighbour max -> depth-aware gather,
              8 taps along the neighbourhood's dominant motion + 8 along the pixel's own motion (Jimenez 2014), so a
              moving arm smears OVER the still background and keeps its own direction. Runs on the graded frame.
-  AA         FXAA at the supersampled size, then cv2 INTER_AREA to the output size.
+  AA         FXAA at the supersampled size, then cv2 INTER_AREA to the output size, then a light unsharp mask
+             (0.35, sigma 0.8 px) that gives back the edge crispness V0 got from 1.5x + its finish unsharp.
   look       everything else is the engine/house look as shipped: same model / costume / finish shaders and uniforms;
              finish.frag's mipOffset is set to log2(target/1620) so its AO radius and bloom mips cover the same screen
              area as V0's 1.5x target.
@@ -35,9 +36,9 @@ import numpy as np
 
 MODES = {
     # name: supersample factor, depth prepass, motion blur, FXAA
-    "Q": dict(ss=1.25, prepass=True, mblur=True, fxaa=True),
-    "Q125": dict(ss=1.25, prepass=True, mblur=True, fxaa=True),
-    "Q133": dict(ss=4 / 3, prepass=True, mblur=True, fxaa=True),
+    "Q": dict(ss=1.25, prepass=True, mblur=True, fxaa=True, sharpen=0.35),       # the default (Stage B pick)
+    "Q125": dict(ss=1.25, prepass=True, mblur=True, fxaa=True),                  # Q without the output unsharp
+    "Q133": dict(ss=4 / 3, prepass=True, mblur=True, fxaa=True, sharpen=0.35),
     "Q125np": dict(ss=1.25, prepass=False, mblur=True, fxaa=True),
     "Q100": dict(ss=1.0, prepass=True, mblur=True, fxaa=True),
     "Qnb": dict(ss=1.25, prepass=True, mblur=False, fxaa=True),      # diagnostics: no motion blur
