@@ -2,7 +2,13 @@ name: produce
 # The one production workflow: projects/<project>/project.json -> final-<project> (mp4 + QA + review material).
 #   plan   : engine detection, narration (Kokoro TTS; ElevenLabs only when the project asks and the secret exists),
 #            word times (faster-whisper -> words.json [{w,s,e}]), resolved story / scene, soundtrack, frame count
-#   render : up to 20 machines, machine i draws frames [i*N/J, (i+1)*N/J) with the project's renderer, count checked
+#   render : up to 20 machines. moderngl (input deal=on, default): CARD-DEALING, machine i draws frames i, i+J, i+2J ...
+#            of the frames to render (cache.py split --deal on -> build/deal-<S>.json) into one lossless part; the final
+#            job deals them back into film order and cuts shot-bounded chunks (deal.py merge), so the clip cache, final.sh
+#            and clip.sh are unchanged. deal=off / three.js: machine i draws a contiguous block. Every part frame-counted.
+#            Render mode (input mode, moderngl styles C/H): Q = 1.25x + depth prepass + GPU velocity motion blur
+#            (characters + camera) + FXAA + light unsharp (engines/moderngl/tools/qmode.py); V0 = the shipped 5-sample
+#            shutter at 1.5x (~7x slower). Every run appends a row to runs/metrics.jsonl on moderngl-v2 (metrics.py).
 #   final  : join, mux the soundtrack, verify every frame decodes, loudness, engine checks + mromidev short_qa.py,
 #            contact sheet, one frame per shot, side-by-side against the engines' reference frames, info.json
 # Renderers ("engine" in project.json):
