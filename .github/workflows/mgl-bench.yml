@@ -1,0 +1,59 @@
+name: mgl-bench
+# Stage-A speed proof (moderngl-v2): the same ~20 frames of a ModernGL project rendered in several variants
+# (engines/moderngl/tools/bench.py: V0 shipped supersample + shutter accumulation, V1 1 sample, V2a native no AA,
+# V2 native + FXAA, V3 V2 + one-pass camera motion blur), with s/frame, the geom / GL / readback split, lscpu and
+# GL_RENDERER. Artifact mgl-bench-<run id>: timing.json, one PNG per variant at the first and the fastest frame, sheet.jpg.
+run-name: "mgl-bench ${{ inputs.project }} ${{ inputs.frames }} ${{ inputs.variants }}"
+on:
+  workflow_dispatch:
+    inputs:
+      project: { description: "moderngl project under projects/", default: "us-test" }
+      frames: { description: "auto (20 frames around the camera's fastest frame) | A-B frame numbers", default: "auto" }
+      variants: { description: "comma list of V0,V1,V2a,V2,V3", default: "V0,V1,V2a,V2,V3" }
+permissions: { contents: read }
+env:
+  PROJECT: "${{ inputs.project }}"
+  GITHUB_TOKEN: "${{ github.token }}"
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: machine
+        run: |
+          lscpu | tee lscpu.txt | sed -n '1,20p'
+          nproc; free -h
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: ./.github/actions/setup-moderngl
+      - name: prepare (narration word times from the clip cache; estimate timing if the cache misses)
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          if python3 engines/moderngl/tools/cache.py voice-get "$PROJECT" && [ -f build/voice/words.json ]; then
+            echo "TIMING=voice" >> "$GITHUB_ENV"
+            STIICK_STYLE=H bash pipeline/prepare.sh "$PROJECT"
+          else
+            echo "::warning::no cached narration: estimate timing (frames still identical across variants)"
+            echo "TIMING=estimate" >> "$GITHUB_ENV"
+            STIICK_STYLE=H bash pipeline/prepare.sh "$PROJECT" --estimate
+          fi
+      - name: bench
+        run: |
+          set -euo pipefail
+          S=$(date +%s)
+          eval "${AE_RUN:-} python3 engines/moderngl/tools/bench.py --style H --frames '${{ inputs.frames }}' --variants '${{ inputs.variants }}' --out bench"
+          echo "bench took $(( $(date +%s) - S )) s"
+          cp lscpu.txt bench/; echo "$TIMING" > bench/timing_source.txt
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d = json.load(open("bench/timing.json")); i = d["info"]
+          print(f"### mgl-bench {i['cpu']} ({i['nproc']} cpu), frames {i['frames']}, renderer {d['variants'][0]['GL_RENDERER']}\n")
+          print("| variant | target | samples | s/frame | geom | gl | read | x vs V0 |\n|---|---|---|---|---|---|---|---|")
+          for v in d["variants"]:
+              s = v["split_mean_s"]
+              print(f"| {v['variant']} | {v['target'][0]}x{v['target'][1]} | {v['samples']} | {v['s_per_frame']} | {s['geom']} | {s['gl']} | {s['read']} | {v.get('speedup_vs_V0')} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "mgl-bench-${{ github.run_id }}", path: bench/, retention-days: 14 }
