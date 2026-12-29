@@ -3,8 +3,13 @@ name: mgl-bench
 # (engines/moderngl/tools/bench.py: V0 shipped supersample + shutter accumulation, V1 1 sample, V2a native no AA,
 # V2 native + FXAA, V3 V2 + one-pass camera motion blur), with s/frame, the geom / GL / readback split, lscpu and
 # GL_RENDERER. Artifact mgl-bench-<run id>: timing.json, one PNG per variant at the first and the fastest frame, sheet.jpg.
-run-name: "mgl-bench ${{ inputs.project }} ${{ inputs.frames }} ${{ inputs.variants }}"
+run-name: "mgl-bench ${{ inputs.project || 'us-test' }} ${{ inputs.frames || 'auto' }} ${{ inputs.variants || 'all' }}"
+# Also runs on a push to moderngl-v2 that touches the bench (workflow_dispatch by API needs the workflow registered,
+# which a push does; push runs use the defaults below).
 on:
+  push:
+    branches: [moderngl-v2]
+    paths: [".github/workflows/mgl-bench.yml", "engines/moderngl/tools/bench.py"]
   workflow_dispatch:
     inputs:
       project: { description: "moderngl project under projects/", default: "us-test" }
@@ -12,7 +17,9 @@ on:
       variants: { description: "comma list of V0,V1,V2a,V2,V3", default: "V0,V1,V2a,V2,V3" }
 permissions: { contents: read }
 env:
-  PROJECT: "${{ inputs.project }}"
+  PROJECT: "${{ inputs.project || 'us-test' }}"
+  FRAMES: "${{ inputs.frames || 'auto' }}"
+  VARIANTS: "${{ inputs.variants || 'V0,V1,V2a,V2,V3' }}"
   GITHUB_TOKEN: "${{ github.token }}"
 jobs:
   bench:
@@ -42,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           S=$(date +%s)
-          eval "${AE_RUN:-} python3 engines/moderngl/tools/bench.py --style H --frames '${{ inputs.frames }}' --variants '${{ inputs.variants }}' --out bench"
+          eval "${AE_RUN:-} python3 engines/moderngl/tools/bench.py --style H --frames "$FRAMES" --variants "$VARIANTS" --out bench"
           echo "bench took $(( $(date +%s) - S )) s"
           cp lscpu.txt bench/; echo "$TIMING" > bench/timing_source.txt
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
