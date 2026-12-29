@@ -42,7 +42,8 @@ MODES = {
     "Q100": dict(ss=1.0, prepass=True, mblur=True, fxaa=True),
     "Qnb": dict(ss=1.25, prepass=True, mblur=False, fxaa=True),      # diagnostics: no motion blur
     "Qnbnp": dict(ss=1.25, prepass=False, mblur=False, fxaa=True),   # diagnostics: no motion blur, no prepass
-    "Qnbpo": dict(ss=1.25, prepass=True, mblur=False, fxaa=True, poff=True),   # diagnostics: prepass with depth offset
+    "Qnbpo": dict(ss=1.25, prepass=True, mblur=False, fxaa=True, poff=(0.0, 1.0)),   # diagnostics: prepass, 1-unit depth offset
+    "Qpo": dict(ss=1.25, prepass=True, mblur=True, fxaa=True, poff=(0.0, 1.0)),
 }
 DEFAULT_MODE = "Q"
 TILE = 20           # motion-blur tile size in target pixels (>= the largest blur radius we allow / 2)
@@ -213,7 +214,7 @@ def _sub(src, old, new, count=1):
     return src.replace(old, new)
 
 
-def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blur_px=None, poff=False):
+def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blur_px=None, poff=None):
     import cv2 as cv
     import moderngl as gl
     import engine.renderer as ER
@@ -369,7 +370,7 @@ def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blu
                 self.pre_fb.use()
                 ctx.depth_func = "<"
                 if poff:        # prepass depth a hair farther, so the colour pass's own surface always passes '<='
-                    ctx.polygon_offset = (1.0, 4.0)
+                    ctx.polygon_offset = tuple(poff)
                 if self.qland:
                     self.qland[1].render()
                 if geom is not None:

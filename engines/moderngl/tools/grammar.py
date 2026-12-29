@@ -180,17 +180,24 @@ def styled_renderer(Base):
             self.dof = float(cfg.get("dof", 0) or 0)
             self.bg_blur = float(cfg.get("bg_blur", 1.0))
             self.close_blur = float(cfg.get("close_blur", self.bg_blur))
-            if (self.dof or self.bg_blur != 1.0 or self.close_blur != 1.0) and not getattr(ER, "_stiick_dof", False):
-                orig, me = ER._set_uniform, self
+            # the house depth of field acts through the engine's module-level _set_uniform. The hook is installed once
+            # per process and looks up the renderer that owns the program, so a second renderer in the same process
+            # (mgl-bench renders several variants in one process) gets its own settings, not the engine's raw blur.
+            # (Before 2026-12-29 only the FIRST renderer of a process got them: Stage-A bench variants after V0 drew
+            # the engine's raw background blur, which us-test's house style switches off.)
+            if not hasattr(ER, "_stiick_dof_owners"):
+                ER._stiick_dof_owners = {}
+                orig = ER._set_uniform
 
                 def set_uniform(p, **args):
-                    if p is me.post and "blur" in args and "focus" in args:
+                    me = ER._stiick_dof_owners.get(id(p))
+                    if me is not None and "blur" in args and "focus" in args:
                         f = float(args["focus"])
                         args["blur"] = float(args["blur"]) * dof_gain(f, me.dof) * blur_scale(f, me.bg_blur, me.close_blur)
                     return orig(p, **args)
 
                 ER._set_uniform = set_uniform
-                ER._stiick_dof = True
+            ER._stiick_dof_owners[id(self.post)] = self       # neutral settings (0 / 1 / 1) leave the blur as is
 
         def caption_zone(self, k):
             """the band for shot k: least character coverage (heads count 4x), sampled at 25/50/75 % of the shot"""

@@ -58,7 +58,8 @@ VARIANTS = {
     "Q100": dict(q="Q100", label="Q native 1080x1920 + prepass + GPU velocity motion blur + FXAA"),
     "Qnb": dict(q="Qnb", label="Q 1.25x + prepass + FXAA, no motion blur (diagnostics)"),
     "Qnbnp": dict(q="Qnbnp", label="Q 1.25x + FXAA, no prepass, no motion blur (diagnostics)"),
-    "Qnbpo": dict(q="Qnbpo", label="Q 1.25x + prepass with polygon offset + FXAA, no motion blur (diagnostics)"),
+    "Qnbpo": dict(q="Qnbpo", label="Q 1.25x + prepass with a 1-unit polygon offset + FXAA, no motion blur (diagnostics)"),
+    "Qpo": dict(q="Qpo", label="Q 1.25x + prepass with a 1-unit polygon offset + GPU velocity motion blur + FXAA"),
 }
 
 
@@ -305,7 +306,7 @@ def main():
     checks = {}
     import cv2 as cv
     import numpy as np
-    for a_, b_ in (("Q", "Q125np"), ("Q", "V0"), ("Q133", "V0"), ("V2", "V0"), ("Qnb", "Qnbnp"), ("Qnbpo", "Qnbnp")):
+    for a_, b_ in (("Q", "Q125np"), ("Q", "V0"), ("Q133", "V0"), ("V2", "V0"), ("Qnb", "Qnbnp"), ("Qnbpo", "Qnbnp"), ("Qpo", "Q125np"), ("Qpo", "V0")):
         for f in stills:
             pa, pb = out / f"{a_}_f{f:05}.png", out / f"{b_}_f{f:05}.png"
             if pa.exists() and pb.exists():
