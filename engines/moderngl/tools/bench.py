@@ -164,14 +164,14 @@ def run_variant(name, cfg, scene, frames, stills, out, style_cfg, words):
             dx, dy = x1 - x0, y1 - y0
             ln = np.sqrt(dx * dx + dy * dy)
             k = np.where(ln > max_px, max_px / np.maximum(ln, 1e-6), 1.0)
-            dx *= k; dy *= k
+            dx = (dx * k).astype("f4"); dy = (dy * k).astype("f4")
             self.blur_px = float(np.percentile(ln, 95))
             if self.blur_px < 0.5:
                 return arr
             src = arr.astype("f4"); acc = np.zeros_like(src)
             for i in range(taps):
                 s = i / (taps - 1) - 0.5
-                acc += cv.remap(src, xs + dx * s, ys + dy * s, cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE)
+                acc += cv.remap(src, (xs + dx * s).astype("f4"), (ys + dy * s).astype("f4"), cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE)
             return np.clip(acc / taps + 0.5, 0, 255).astype("u1")
 
     r = Bench(scene, 1080, style_cfg, words)
