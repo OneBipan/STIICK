@@ -201,6 +201,15 @@ def cmd_split(a):
             continue
         j = max(1, min(cap, m // a.min))
         frames = [f for x, y in spans for f in range(x, y)]
+        if a.deal == "on":
+            # card-dealing: machine i draws frames[i], frames[i + j], frames[i + 2j] ... so every machine gets the same
+            # mix of easy and hard shots (contiguous blocks put a whole slow shot on one machine); the final job deals
+            # them back into film order (deal.py merge) and cuts the same shot-bounded chunks a block split makes
+            (BUILD / f"deal-{st}.json").write_text(json.dumps(dict(style=st, jobs=j, frames=frames, bounds=bounds, spans=spans)))
+            for i in range(j):
+                mat.append(dict(style=st, i=i, chunks="", deal=str(i), frames=len(frames[i::j])))
+            info[st] = dict(machines=j, frames=m, deal=True, per_machine=[x["frames"] for x in mat if x["style"] == st])
+            continue
         for i in range(j):
             fr = frames[i * m // j: (i + 1) * m // j]
             if not fr:
@@ -210,7 +219,7 @@ def cmd_split(a):
                 if q is None or q != p + 1 or q in bounds:
                     chunks.append(f"{s0}-{p + 1}")
                     s0 = q
-            mat.append(dict(style=st, i=i, chunks=" ".join(chunks), frames=len(fr)))
+            mat.append(dict(style=st, i=i, chunks=" ".join(chunks), deal="", frames=len(fr)))
         info[st] = dict(machines=j, frames=m, per_machine=[x["frames"] for x in mat if x["style"] == st])
     print("matrix=" + json.dumps({"include": mat}))
     print("todo=%d" % len(mat))
@@ -345,6 +354,8 @@ if __name__ == "__main__":
     p = sub.add_parser("plan"); p.add_argument("--style", default="H"); p.add_argument("--shots", default="")
     p = sub.add_parser("split"); p.add_argument("--jobs", type=int, default=20); p.add_argument("--min", type=int, default=6)
     p.add_argument("--styles", default="H"); p.add_argument("--range", default="")
+    p.add_argument("--deal", default=os.environ.get("STIICK_DEAL", "on") or "on", choices=["on", "off"],
+                   help="on = card-dealing (machine i draws every J-th frame), off = contiguous shot-bounded blocks")
     p = sub.add_parser("assemble"); p.add_argument("--style", default="H")
     p = sub.add_parser("upload"); p.add_argument("--style", default="H")
     p = sub.add_parser("voice-get"); p.add_argument("project")

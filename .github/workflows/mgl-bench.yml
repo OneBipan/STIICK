@@ -9,17 +9,17 @@ run-name: "mgl-bench ${{ inputs.project || 'us-test' }} ${{ inputs.frames || 'au
 on:
   push:
     branches: [moderngl-v2]
-    paths: [".github/workflows/mgl-bench.yml", "engines/moderngl/tools/bench.py"]
+    paths: [".github/workflows/mgl-bench.yml", "engines/moderngl/tools/bench.py", "engines/moderngl/tools/qmode.py"]
   workflow_dispatch:
     inputs:
       project: { description: "moderngl project under projects/", default: "us-test" }
       frames: { description: "auto (20 frames around the camera's fastest frame) | A-B frame numbers", default: "auto" }
-      variants: { description: "comma list of V0,V1,V2a,V2,V3", default: "V0,V1,V2a,V2,V3" }
-permissions: { contents: read }
+      variants: { description: "comma list of V0,V1,V2a,V2,V3,Q,Q133,Q125np,Q100", default: "V0,V2,Q,Q133,Q125np" }
+permissions: { contents: write, actions: read }
 env:
   PROJECT: "${{ inputs.project || 'us-test' }}"
   FRAMES: "${{ inputs.frames || 'auto' }}"
-  VARIANTS: "${{ inputs.variants || 'V0,V1,V2a,V2,V3' }}"
+  VARIANTS: "${{ inputs.variants || 'V0,V2,Q,Q133,Q125np' }}"
   GITHUB_TOKEN: "${{ github.token }}"
 jobs:
   bench:
@@ -60,7 +60,12 @@ jobs:
           for v in d["variants"]:
               s = v["split_mean_s"]
               print(f"| {v['variant']} | {v['target'][0]}x{v['target'][1]} | {v['samples']} | {v['s_per_frame']} | {s['geom']} | {s['gl']} | {s['read']} | {v.get('speedup_vs_V0')} |")
+          print("\n```\n" + json.dumps(i.get("checks"), indent=1) + "\n```")
           PY
+      - name: learning log (runs/metrics.jsonl on moderngl-v2)
+        if: always()
+        run: |
+          [ -f bench/timing.json ] && python3 engines/moderngl/tools/metrics.py bench --timing bench/timing.json --out bench || echo "no timing.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "mgl-bench-${{ github.run_id }}", path: bench/, retention-days: 14 }

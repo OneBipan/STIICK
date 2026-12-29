@@ -50,6 +50,12 @@ VARIANTS = {
     "V2a": dict(native=True, samples=1, fxaa=False, mblur=False, label="V2a native 1080x1920, 1 sample, no AA"),
     "V2": dict(native=True, samples=1, fxaa=True, mblur=False, label="V2 native, 1 sample, FXAA"),
     "V3": dict(native=True, samples=1, fxaa=True, mblur=True, label="V3 native, 1 sample, FXAA + camera motion blur"),
+    # render mode Q (qmode.py, the moderngl-v2 default): one exposure, light supersample, depth prepass, GPU
+    # velocity-buffer motion blur (characters + camera), FXAA, INTER_AREA downscale
+    "Q": dict(q="Q", label="Q 1.25x + prepass + GPU velocity motion blur (chars+camera) + FXAA"),
+    "Q133": dict(q="Q133", label="Q 1.333x + prepass + GPU velocity motion blur + FXAA"),
+    "Q125np": dict(q="Q125np", label="Q 1.25x, no depth prepass (correctness/speed check of the prepass)"),
+    "Q100": dict(q="Q100", label="Q native 1080x1920 + prepass + GPU velocity motion blur + FXAA"),
 }
 
 
@@ -73,7 +79,7 @@ def run_variant(name, cfg, scene, frames, stills, out, style_cfg, words):
     import grammar
 
     ss_shipped = dict(ER.SUPERSAMPLE)
-    if cfg["native"]:
+    if cfg.get("native"):
         ER.SUPERSAMPLE[1080] = (1080, 1920)
     T = dict(geom=0.0)
     if not getattr(scene, "_bench", False):
@@ -92,6 +98,10 @@ def run_variant(name, cfg, scene, frames, stills, out, style_cfg, words):
 
     Base = grammar.styled_renderer(ER.Renderer)
     t_setup = time.perf_counter()
+    if cfg.get("q"):
+        import qmode
+        Bench = qmode.quality_renderer(Base, **qmode.MODES[cfg["q"]])
+        return _timed(name, cfg, Bench, scene, frames, stills, out, style_cfg, words, t_setup, ss_shipped)
 
     class Bench(Base):
         def __init__(self, *a, **k):
@@ -174,6 +184,12 @@ def run_variant(name, cfg, scene, frames, stills, out, style_cfg, words):
                 acc += cv.remap(src, (xs + dx * s).astype("f4"), (ys + dy * s).astype("f4"), cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE)
             return np.clip(acc / taps + 0.5, 0, 255).astype("u1")
 
+    return _timed(name, cfg, Bench, scene, frames, stills, out, style_cfg, words, t_setup, ss_shipped)
+
+
+def _timed(name, cfg, Bench, scene, frames, stills, out, style_cfg, words, t_setup, ss_shipped):
+    import cv2 as cv
+    import engine.renderer as ER
     r = Bench(scene, 1080, style_cfg, words)
     info = dict(GL_RENDERER=r.ctx.info["GL_RENDERER"], GL_VERSION=r.ctx.info["GL_VERSION"],
                 target=list(r.final.size), output=[r.w, r.h], supersample_shipped=ss_shipped.get(1080))
@@ -185,7 +201,7 @@ def run_variant(name, cfg, scene, frames, stills, out, style_cfg, words):
         blur = {}
         for f in frames:
             im = r.draw(f)
-            if cfg["mblur"]:
+            if cfg.get("mblur"):
                 blur[f] = round(getattr(r, "blur_px", 0.0), 2)
             if f in stills:
                 cv.imwrite(str(out / f"{name}_f{f:05}.png"), im)
@@ -198,7 +214,7 @@ def run_variant(name, cfg, scene, frames, stills, out, style_cfg, words):
     res = dict(variant=name, label=cfg["label"], **info, frames=len(frames), setup_s=round(setup, 2), wall_s=round(wall, 2),
                s_per_frame=round(wall / len(frames), 3),
                split_mean_s=dict(geom=round(mean("geom"), 3), gl=round(mean("gl"), 3), read=round(mean("read"), 3), total=round(mean("total"), 3)),
-               samples=sorted({x["samples"] for x in sp}), per_frame=[{k: (round(v, 3) if isinstance(v, float) else v) for k, v in x.items()} for x in sp])
+               samples=sorted({x["samples"] for x in sp}), q_cfg=getattr(r, "q_cfg", None), per_frame=[{k: (round(v, 3) if isinstance(v, float) else v) for k, v in x.items()} for x in sp])
     if blur:
         res["camera_blur_p95_px"] = blur
     print(f"{name}: {res['s_per_frame']} s/frame  split {res['split_mean_s']}  target {info['target']}  setup {res['setup_s']} s", flush=True)
@@ -234,7 +250,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--style", default="H")
     ap.add_argument("--frames", default="auto", help="auto = 20 frames around the camera report's fastest frame | A-B")
-    ap.add_argument("--variants", default="V0,V1,V2a,V2,V3")
+    ap.add_argument("--variants", default="V0,V2,Q,Q133,Q125np")
     ap.add_argument("--out", default="bench")
     a = ap.parse_args()
     ae.gl_patch()
@@ -272,6 +288,18 @@ def main():
                 frames=[A, B], frame_times_s=[round(A / 30, 3), round(B / 30, 3)], stills=stills, shots=shots,
                 camera_fastest=cam and cam.get("fastest"), runner=os.environ.get("RUNNER_NAME"), run_id=os.environ.get("GITHUB_RUN_ID"),
                 sha=os.environ.get("GITHUB_SHA"))
+    checks = {}
+    import cv2 as cv
+    import numpy as np
+    for a_, b_ in (("Q", "Q125np"), ("Q", "V0"), ("Q133", "V0"), ("V2", "V0")):
+        for f in stills:
+            pa, pb = out / f"{a_}_f{f:05}.png", out / f"{b_}_f{f:05}.png"
+            if pa.exists() and pb.exists():
+                x, y = cv.imread(str(pa)).astype("i2"), cv.imread(str(pb)).astype("i2")
+                d = np.abs(x - y).max(-1)
+                checks[f"{a_}_vs_{b_}_f{f}"] = dict(mean_abs=round(float(np.abs(x - y).mean()), 3), pct_gt8=round(float((d > 8).mean() * 100), 3),
+                                                     max=int(d.max()))
+    info["checks"] = checks
     json.dump(dict(info=info, variants=results), open(out / "timing.json", "w"), indent=1)
     sheet(out, names, stills, info)
     print(json.dumps(dict(info=info, table=[(x["variant"], x["s_per_frame"], x["split_mean_s"], x.get("speedup_vs_V0")) for x in results]), indent=1))

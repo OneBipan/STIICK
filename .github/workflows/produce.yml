@@ -40,6 +40,8 @@ on:
       range: { description: "moderngl: render only this time range in seconds, e.g. 13.8-17.3 (blank = the whole film)", default: "" }
       shots: { description: "moderngl clip cache: blank = render every shot | auto = only changed shots | shot names or ids, e.g. crack,react", default: "" }
       features: { description: "on/off switches over project.json features, e.g. music=off,ambience=on,captions=off (blank = the project's)", default: "" }
+      mode: { description: "moderngl render mode: Q (1.25x + GPU velocity motion blur + FXAA, default) | Q133 | V0 (shipped 5-sample shutter)", default: "Q" }
+      deal: { description: "moderngl frame split: on = card-dealing (machine i draws frames i, i+J, ...) | off = contiguous blocks", default: "on" }
 permissions: { contents: write, actions: read }
 concurrency: { group: "produce-${{ inputs.project }}", cancel-in-progress: false }
 env:
@@ -48,6 +50,8 @@ env:
   STIICK_RANGE: "${{ inputs.range }}"
   STIICK_SHOTS: "${{ inputs.shots }}"
   STIICK_FEATURES: "${{ inputs.features }}"
+  STIICK_RENDER_MODE: "${{ inputs.mode }}"
+  STIICK_DEAL: "${{ inputs.deal }}"
   GITHUB_TOKEN: "${{ github.token }}"
   ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
 jobs:
@@ -187,7 +191,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: "plan-${{ inputs.project }}", path: build }
       - name: render this machine's frame range
-        env: { SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}", CHUNKS: "${{ matrix.chunks }}" }
+        env: { SCALE: "${{ inputs.scale }}", CONC: "${{ inputs.conc }}", CHUNKS: "${{ matrix.chunks }}", DEAL: "${{ matrix.deal }}" }
         run: bash pipeline/render.sh "${{ matrix.i }}" "${{ needs.plan.outputs.jobs }}" "${{ matrix.style }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: "part-${{ inputs.project }}-${{ matrix.style }}-${{ matrix.i }}", path: parts/, retention-days: 3 }
@@ -219,6 +223,17 @@ jobs:
       - if: needs.render.result == 'success'
         uses: actions/download-artifact@v4
         with: { pattern: "part-${{ inputs.project }}-${{ matrix.style }}-*", path: parts, merge-multiple: true }
+      - if: needs.plan.outputs.family == 'moderngl'
+        name: card-dealing merge (dealt parts -> film-order, shot-bounded chunks; every part and chunk frame-counted)
+        run: |
+          set -euo pipefail
+          if ls parts/d_${STYLE}_*.mkv >/dev/null 2>&1; then
+            S=$(date +%s)
+            python3 engines/moderngl/tools/deal.py merge --style "$STYLE" | tee deal.log
+            echo "### card-dealing merge: $(tail -1 deal.log) [$(( $(date +%s) - S )) s]" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no dealt parts (block split)"
+          fi
       - if: inputs.range == '' && needs.plan.outputs.family == 'moderngl'
         id: asm
         name: shot segments (rendered now + reused from the clip cache)
@@ -238,8 +253,12 @@ jobs:
       - if: always() && needs.plan.outputs.family == 'moderngl'
         name: run report (timings, machines, frames rendered vs cached, limits)
         run: |
-          cp segments.log final/ 2>/dev/null || true
+          cp segments.log deal.log build/deal-merge-$STYLE.json final/ 2>/dev/null || true
+          mkdir -p final/timing && cp parts/timing/*.json final/timing/ 2>/dev/null || true
           python3 engines/moderngl/tools/run_report.py --style "$STYLE" --out final || true
+      - if: always() && needs.plan.outputs.family == 'moderngl'
+        name: learning log (runs/metrics.jsonl on moderngl-v2)
+        run: python3 engines/moderngl/tools/metrics.py produce --style "$STYLE" --out final || echo "::warning::metrics row failed"
       - if: always() && inputs.range == ''
         uses: actions/upload-artifact@v4
         with: { name: "final-${{ inputs.project }}-${{ matrix.style }}", path: final/, retention-days: 30 }
