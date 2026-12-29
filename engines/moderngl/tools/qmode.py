@@ -41,6 +41,8 @@ MODES = {
     "Q125np": dict(ss=1.25, prepass=False, mblur=True, fxaa=True),
     "Q100": dict(ss=1.0, prepass=True, mblur=True, fxaa=True),
     "Qnb": dict(ss=1.25, prepass=True, mblur=False, fxaa=True),      # diagnostics: no motion blur
+    "Qnbnp": dict(ss=1.25, prepass=False, mblur=False, fxaa=True),   # diagnostics: no motion blur, no prepass
+    "Qnbpo": dict(ss=1.25, prepass=True, mblur=False, fxaa=True, poff=True),   # diagnostics: prepass with depth offset
 }
 DEFAULT_MODE = "Q"
 TILE = 20           # motion-blur tile size in target pixels (>= the largest blur radius we allow / 2)
@@ -211,7 +213,7 @@ def _sub(src, old, new, count=1):
     return src.replace(old, new)
 
 
-def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blur_px=None):
+def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blur_px=None, poff=False):
     import cv2 as cv
     import moderngl as gl
     import engine.renderer as ER
@@ -221,7 +223,7 @@ def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blu
     from engine.lighting import SUNS, sunlight  # noqa: F401
 
     class QualityRenderer(Base):
-        q_cfg = dict(ss=ss, prepass=prepass, mblur=mblur, fxaa=fxaa)
+        q_cfg = dict(ss=ss, prepass=prepass, mblur=mblur, fxaa=fxaa, poff=poff)
 
         def __init__(self, scene, width, *a, **k):
             h = width * 16 // 9
@@ -366,10 +368,14 @@ def quality_renderer(Base, ss=1.25, prepass=True, mblur=True, fxaa=True, max_blu
                 self.pre_fb.depth_mask = True
                 self.pre_fb.use()
                 ctx.depth_func = "<"
+                if poff:        # prepass depth a hair farther, so the colour pass's own surface always passes '<='
+                    ctx.polygon_offset = (1.0, 4.0)
                 if self.qland:
                     self.qland[1].render()
                 if geom is not None:
                     self.qpeople[1].render(vertices=i.size)
+                if poff:
+                    ctx.polygon_offset = (0.0, 0.0)
                 self.img_mrt.depth_mask = False
                 self.img_mrt.use()
                 ctx.depth_func = "<="
