@@ -434,6 +434,208 @@ def cpu_model():
 
 
 
+def mix(a):
+    story = BUILD / f"story-{a.style}"
+    scene = load_scene(story)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    if a.style == "B":
+        # nocodehack: synthesized cues + pizzicato waltz + voice, mastered to -14 LUFS (engine.audio.mix)
+        from engine.audio import mix as engine_mix
+        engine_mix(scene, story / "voice.mp3", scene.frames(), Path(a.out))
+    elif a.style == "C":
+        mix_c(scene, story, Path(a.out))
+    else:
+        mix_h(scene, story, Path(a.out))
+    print("mix", a.style, a.out)
+
+
+LIGHT_C = {"noon": "day", "alpine": "day", "dawn": "golden", "dusk": "golden", "night": "golden"}
+
+
+def mix_c(scene, story, out):
+    """mromidev/claude-animated-shorts templates/audio: original march-band score + synthesized SFX + the voice, music
+    ducked under the words, -15 LUFS, true peak <= -1.2 dBTP (engines/three/audio/score.py runs upstream's own
+    instruments.py / sfx_gen.py / dsp.py). The scene's cue list is mapped onto upstream's SFX generators."""
+    plan = json.load(open(BUILD / "plan.json"))
+    P = json.load(open(ROOT / "projects" / plan["name"] / "project.json", encoding="utf-8"))
+    C = P.get("styles", {}).get("C", {})
+    cfg = json.load(open(story / "style.json"))
+    if scene.audio_start:
+        sys.exit("style C mixes the Kokoro narration from 0 s: audio_start must be 0")
+    if not (BUILD / "voice" / "voice.wav").exists():
+        sys.exit("style C needs the Kokoro narration (build/voice/voice.wav)")
+    import grammar
+    faded = {k for k, *_ in grammar.xfade_spans(scene, cfg)}
+    shots = []
+    for k, s in enumerate(scene.shots):
+        r = scene.frames(s.name)
+        shots.append(dict(a=r.start, b=r.stop, light=LIGHT_C.get(s.light, "day"), cams=[], xfade=k in faded))
+    music = json.loads(json.dumps(C.get("music", {})))
+    music.setdefault("lufs", -15.0)
+    words = json.load(open(story / "words.json", encoding="utf-8-sig"))
+    for item in music.get("sections", []) + music.get("hits", []):
+        if "word" in item:            # a section or hit keyed to a spoken word
+            t = word_time(words, item["word"], item.get("nth", 1))
+            if t is None:
+                sys.exit(f"style C music: word {item['word']!r} not heard in the narration")
+            item["t"] = round(t + float(item.get("offset", 0)), 3)
+    hits, sfx = list(music.get("hits", [])), []
+    kick_t = [k[0] for k in cfg.get("kicks", [])]
+    MAP = {"step": ("step", -22), "thump": ("thud", -8), "crack": ("crack", -14), "click": ("thud", -18), "pass": ("whoosh", -14),
+           "wind": ("whoosh", -18), "ski": ("whoosh", -14)}
+    for t, c in scene.cues:
+        t = float(t)
+        if c == "chime":
+            hits.append(dict(kind="triangle", t=t))
+        elif c == "rumble":
+            hits.append(dict(kind="timpani", t=t))
+            sfx.append(dict(kind="rattle", t=t, dur=1.6, level=-14))
+        elif c == "thump" and any(abs(t - k) < 0.05 for k in kick_t):
+            continue                      # the kick's own impact sound (push_thump + wood_crack) plays here
+        elif c in MAP:
+            sfx.append(dict(kind=MAP[c][0], t=t, level=MAP[c][1]))
+        else:
+            print(f"::warning::style C has no sound for cue {c!r}")
+    sfx += C.get("sfx", [])
+    music["hits"] = hits
+    S = dict(name=plan["name"], fps=scene.fps, total=len(scene.frames()), music=music, shots=shots, flash=None, kicks=cfg.get("kicks", []),
+             cast=dict(actors=[], groups=[], crowds=[]), fx=[], sfx=sfx)
+    d = BUILD / "audio-C"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "score-input.json").write_text(json.dumps(S, indent=1))
+    subprocess.run([sys.executable, str(ROOT / "engines/three/audio/score.py"), str(d / "score-input.json"), str(BUILD / "voice"),
+                    "--up", str(ROOT / "upstream-c3/src/templates/audio"), "--out", str(d)], check=True)
+    shutil.copyfile(d / "mix.wav", out)
+
+
+# house style: every scene cue gets an audible sound (levels are LU of the event's loudest 400 ms vs the voice's
+# integrated loudness, with no extra -6 dB as in style C): footsteps clearly there, impacts a few LU under the words
+SFX_H = {"step": ("step", -14), "thump": ("thud", -5), "crack": ("crack", -7), "click": ("boot", -7), "pass": ("whoosh", -9),
+         "wind": ("whoosh", -12), "ski": ("whoosh", -10)}
+
+
+def _resolve_words(items, words, what):
+    for item in items:
+        if isinstance(item, dict) and "word" in item and "t" not in item:
+            t = word_time(words, item["word"], item.get("nth", 1))
+            if t is None:
+                sys.exit(f"house {what}: word {item['word']!r} not heard in the narration")
+            item["t"] = round(t + float(item.get("offset", 0)), 3)
+
+
+def mix_h(scene, story, out):
+    """House soundtrack: engines/three/audio/score.py in its house mode (mromidev's instruments / SFX generators / dsp,
+    an arrangement and ambience chosen per story from project.json "mood" / "music" / "ambience", or derived from the
+    story text when the project sets none), music ducked under the words, louder SFX, -15 LUFS, <= -1.2 dBTP."""
+    plan = json.load(open(BUILD / "plan.json"))
+    P = json.load(open(ROOT / "projects" / plan["name"] / "project.json", encoding="utf-8"))
+    cfg = json.load(open(story / "style.json"))
+    if scene.audio_start:
+        sys.exit("the house style mixes the Kokoro narration from 0 s: audio_start must be 0")
+    if not (BUILD / "voice" / "voice.wav").exists():
+        sys.exit("the house style needs the Kokoro narration (build/voice/voice.wav)")
+    import grammar
+    faded = {k for k, *_ in grammar.xfade_spans(scene, cfg)}
+    shots = [dict(a=scene.frames(s.name).start, b=scene.frames(s.name).stop, light=s.light, name=s.name, cams=[], xfade=k in faded)
+             for k, s in enumerate(scene.shots)]
+    words = json.load(open(story / "words.json", encoding="utf-8-sig"))
+    music = json.loads(json.dumps(P.get("music", {})))
+    music["house"] = True
+    music.setdefault("lufs", -15.0)
+    music.setdefault("seed", int(__import__("hashlib").sha1(plan["name"].encode()).hexdigest()[:6], 16))
+    _resolve_words(music.get("sections", []) + music.get("hits", []), words, "music")
+    amb = P.get("ambience")
+    amb = json.loads(json.dumps(amb)) if isinstance(amb, list) else amb
+    if isinstance(amb, list):
+        _resolve_words(amb, words, "ambience")
+    hits, sfx = list(music.get("hits", [])), []
+    kick_t = [k[0] for k in cfg.get("kicks", [])]
+    for t, c in scene.cues:
+        t = float(t)
+        if c == "chime":
+            hits.append(dict(kind="triangle", t=t))
+        elif c == "rumble":
+            hits.append(dict(kind="timpani", t=t))
+            sfx.append(dict(kind="rattle", t=t, dur=1.6, level=-8))
+        elif c == "thump" and any(abs(t - k) < 0.05 for k in kick_t):
+            continue                      # the kick's own impact sound plays here
+        elif c in SFX_H:
+            sfx.append(dict(kind=SFX_H[c][0], t=t, level=SFX_H[c][1]))
+        else:
+            print(f"::warning::house style has no sound for cue {c!r}")
+    extra = json.loads(json.dumps(P.get("sfx", [])))
+    _resolve_words(extra, words, "sfx")
+    sfx += extra
+    # per-action foley from the scene (scene.stiick_sfx: [{t, kind, level, dur, pan, action, at}]): times are the
+    # scripted action / contact times (frame-snapped); score.py places each sound so its ONSET lands on t and checks it
+    for e in getattr(scene, "stiick_sfx", []) or []:
+        e = dict(e)
+        e.setdefault("align", "onset")
+        e.setdefault("at", e["t"])
+        sfx.append(e)
+    music["hits"] = hits
+    F = features(P)
+    story_text = " ".join([P.get("title", ""), P.get("mood", "") if isinstance(P.get("mood"), str) else "", " ".join(P.get("script", []))])
+    S = dict(name=plan["name"], fps=scene.fps, total=len(scene.frames()), music=music, mood=P.get("mood"), story_text=story_text,
+             ambience=amb, shots=shots, flash=None, kicks=cfg.get("kicks", []), cast=dict(actors=[], groups=[], crowds=[]), fx=[], sfx=sfx,
+             sfx_db=float(P.get("sfx_db", 0.0)), kick_level=float(P.get("kick_level", -4.0)), kick_sound=P.get("kick_sound", "flump"),
+             features={k: F[k] for k in ("music", "sfx", "ambience", "narration")})
+    d = BUILD / "audio-H"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "score-input.json").write_text(json.dumps(S, indent=1))
+    subprocess.run([sys.executable, str(ROOT / "engines/three/audio/score.py"), str(d / "score-input.json"), str(BUILD / "voice"),
+                    "--up", str(ROOT / "upstream-c3/src/templates/audio"), "--out", str(d)], check=True)
+    shutil.copyfile(d / "mix.wav", out)
+
+
+def still(a):
+    """stills of either style at the given seconds (1 shutter sample, like the engine's `still`), 540x960 by default:
+    build/story-<S>/out/frame-NNNNN.png + grid.jpg. Style C shows its zoom, kick and crossfade, and no captions."""
+    gl_patch()
+    import cv2 as cv
+    from engine.renderer import Renderer
+    from engine.review import grid, save
+    story = BUILD / f"story-{a.style}"
+    scene = load_scene(story)
+    words = json.load(open(story / "words.json", encoding="utf-8-sig"))
+    w = SIZES[a.quality]
+    if a.style in ("C", "H"):
+        import grammar
+        r = grammar.styled_renderer(Renderer)(scene, w, json.load(open(story / "style.json")), words)
+    else:
+        r = Renderer(scene, w, words)
+    out = story / "out"; out.mkdir(parents=True, exist_ok=True)
+    items = []
+    try:
+        qa_on = os.environ.get("STIICK_QA", "1") != "0"
+        inserts = [tuple(x) for x in (getattr(scene, "stiick_qa", {}) or {}).get("inserts", [])]
+        for t in a.at:
+            f = min(round(t * scene.fps), scene.frames()[-1])
+            im = r.draw(f, still=True)
+            save(out / f"frame-{f:05}.png", im)
+            if qa_on:                                   # quality gate measurements (docs/QUALITY_GATE.md)
+                try:
+                    import numpy as np
+                    import quality_gate as QG
+                    from engine.camera import project
+                    raw = np.frombuffer(r.img.read(components=4, dtype="f2"), dtype="f2").reshape(r.img.height, r.img.width, 4)
+                    depth = cv.resize(raw[::-1, :, 3].astype("f4"), (im.shape[1], im.shape[0]), interpolation=cv.INTER_NEAREST)
+                    ids = r._mask()[..., 0].astype("i4")
+                    focus = float(project(scene.shot(f).spline(f / scene.fps))[4])
+                    q = QG.measure(im, depth, ids, focus, tuple(scene.cast), any(x0 <= f / scene.fps <= x1 for x0, x1 in inserts))
+                    q.update(frame=f, t=round(f / scene.fps, 3), focus=round(focus, 3))
+                    (out / f"qa-{f:05}.json").write_text(json.dumps(q, indent=1))
+                except Exception as e:  # noqa: BLE001
+                    print(f"::warning::quality measurement failed at frame {f}: {e!r}")
+            items.append((f"{a.style} {t:g}s", cv.resize(im, (360, 640), interpolation=cv.INTER_AREA)))
+    finally:
+        r.ctx.release()
+    grid(items, out / "grid.jpg", 5)
+    print("stills", a.style, [round(t * scene.fps) for t in a.at])
+
+
+
+
 RENDER_VERSION = "stiick-render-3"      # bump when render() / the encoder settings change in a way the hash cannot see
 
 
