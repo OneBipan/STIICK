@@ -17,15 +17,18 @@ env:
 jobs:
   cfg:
     runs-on: ubuntu-latest
-    outputs: { reuse: "${{ steps.r.outputs.reuse }}" }
+    outputs: { reuse: "${{ steps.r.outputs.reuse }}", mode: "${{ steps.r.outputs.mode }}" }
     steps:
       - uses: actions/checkout@v4
       - id: r
-        name: reuse plates of an earlier run? (tss/<project>/reuse_plates.txt = run id)
-        run: echo "reuse=$(cat tss/$PROJECT/reuse_plates.txt 2>/dev/null | tr -dc 0-9)" | tee -a "$GITHUB_OUTPUT"
+        name: reuse plates of an earlier run? (tss/<project>/reuse_plates.txt = "<run id> all|depth")
+        run: |
+          f=tss/$PROJECT/reuse_plates.txt
+          echo "reuse=$(awk '{print $1}' $f 2>/dev/null | tr -dc 0-9)" | tee -a "$GITHUB_OUTPUT"
+          echo "mode=$(awk '{print $2}' $f 2>/dev/null)" | tee -a "$GITHUB_OUTPUT"
   plates:
     needs: cfg
-    if: needs.cfg.outputs.reuse == ''
+    if: needs.cfg.outputs.mode != 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -53,9 +56,15 @@ jobs:
           blender-x --version | head -1
           xvfb-run -a glxinfo -B | grep -E "renderer|version" || true
       - name: engine
-        run: bash tss/fetch_engine.sh "$RUNNER_TEMP/tss"
+        run: bash tss/fetch_engine.sh "$RUNNER_TEMP/tss" && python3 tss/tools/patch_engine.py "$RUNNER_TEMP/tss/toon-story-studio/engine"
+      - uses: actions/download-artifact@v4
+        if: needs.cfg.outputs.mode == 'depth'
+        with: { name: "plates-${{ matrix.shard }}", path: "tss/${{ env.PROJECT }}/plates", run-id: "${{ needs.cfg.outputs.reuse }}", github-token: "${{ github.token }}" }
+      - name: keep colour plates, drop depth (depth mode)
+        if: needs.cfg.outputs.mode == 'depth'
+        run: cd tss/$PROJECT/plates && rm -f *_z.png *.json _timing_* && ls | head
       - name: plates (this machine's frames)
-        env: { BLENDER: /usr/local/bin/blender-x, BT: "4", LIBGL_ALWAYS_SOFTWARE: "1" }
+        env: { BLENDER: /usr/local/bin/blender-x, BT: "4", LIBGL_ALWAYS_SOFTWARE: "1", TSS_SKIP: "${{ needs.cfg.outputs.mode == 'depth' && '1' || '0' }}" }
         run: |
           set -euo pipefail
           P="$GITHUB_WORKSPACE/tss/$PROJECT"; E="$RUNNER_TEMP/tss/toon-story-studio/engine"
@@ -84,15 +93,19 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libgl1 libegl1 > /dev/null
           pip install -q numpy scipy opencv-python-headless skia-python soundfile uharfbuzz
       - name: engine
-        run: bash tss/fetch_engine.sh "$RUNNER_TEMP/tss"
+        run: bash tss/fetch_engine.sh "$RUNNER_TEMP/tss" && python3 tss/tools/patch_engine.py "$RUNNER_TEMP/tss/toon-story-studio/engine"
       - uses: actions/download-artifact@v4
-        if: needs.cfg.outputs.reuse == ''
+        if: needs.cfg.outputs.mode != 'all'
         with: { pattern: "plates-*", path: "tss/${{ env.PROJECT }}/plates", merge-multiple: true }
       - uses: actions/download-artifact@v4
-        if: needs.cfg.outputs.reuse != ''
+        if: needs.cfg.outputs.mode == 'all'
         with: { pattern: "plates-*", path: "tss/${{ env.PROJECT }}/plates", merge-multiple: true, run-id: "${{ needs.cfg.outputs.reuse }}", github-token: "${{ github.token }}" }
       - name: merge plates
-        run: mkdir -p tss/$PROJECT/{sets,views,seg,qa,out,tmp,audio/orig} && python3 tss/tools/merge_plates.py "tss/$PROJECT" && cat tss/$PROJECT/plates/_timing_*.json.txt
+        run: |
+          mkdir -p tss/$PROJECT/{sets,views,seg,qa,out,tmp,audio/orig} out
+          python3 tss/tools/merge_plates.py "tss/$PROJECT" && cat tss/$PROJECT/plates/_timing_*.json.txt
+          python3 tss/tools/zcheck.py tss/$PROJECT/plates cuis_mid_d out/zcheck_cuis_mid_d.jpg
+          python3 tss/tools/zcheck.py tss/$PROJECT/plates mv1 out/zcheck_mv1.jpg
       - name: render shots
         run: |
           set -euo pipefail
