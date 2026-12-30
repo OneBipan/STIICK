@@ -17,16 +17,16 @@ def mouth(t, a, b, rate=11.0):
 def shot_a(T, t, u):
     f = Fr('mv1', f=round(t * FPS))
     # back to front: Dad at the stove, Grandma behind the table, Max walking in
-    stand(f, 'papa', T, 1.15, 1.2, poses(t, [(0, dict(expr='smile', yaw=-22, talk=mouth(t, .2, 2.0))),
+    stand(f, 'papa', T, 0.95, 0.85, poses(t, [(0, dict(expr='smile', yaw=-22, talk=mouth(t, .2, 2.0))),
                                              (1.0, dict(expr='grin', yaw=-28, aR=(70, 20), bR=-1, hR='open', talk=mouth(t, .2, 2.0)), .35, 'b')]))
     wave = 18 * math.sin(t * 9)
     stand(f, 'mamie_ch', T, -0.9, 0.55, dict(expr='joy', yaw=18, aR=(62 + wave, -96), bR=-1, hR='open'))
-    go(f, 'hero', T, t, (1.75, -0.35), (0.40, 0.05), 0.15, 2.6, dict(expr='smile'), stopface=dict(expr='smile', yaw=12))
+    go(f, 'hero', T, t, (1.35, -0.50), (-0.05, 0.30), 0.15, 2.6, dict(expr='smile'), stopface=dict(expr='smile', yaw=12))
     return f
 
 def shot_b(T, t, u):
     f = Fr('cuis_mid_d', zoom=kf(t, [(0, 1.0), (END - A_END, 1.16)], 's'), at=(.36, .40))
-    stand(f, 'papa', T, 1.15, 1.2, dict(expr='grin', yaw=-25, talk=mouth(t, .5, 1.6)))
+    stand(f, 'papa', T, 0.95, 0.85, dict(expr='grin', yaw=-25, talk=mouth(t, .5, 1.6)))
     stand(f, 'hero', T, .35, .35, poses(t, [(0, dict(expr='smile', yaw=5)), (.35, dict(expr='shock', yaw=14, aL=(-60, -30), aR=(60, -30), hL='open', hR='open'), .25, 'b')]))
     return f
 
