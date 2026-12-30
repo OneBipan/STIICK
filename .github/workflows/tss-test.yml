@@ -1,0 +1,89 @@
+name: tss-test
+# toon-story-studio method on GitHub (branch tss-v1): Blender room plates (camera move dealt like cards over machines)
+# + 2D puppets drawn per frame. The engine is downloaded at run time (tss/fetch_engine.sh), never committed.
+run-name: "tss-test ${{ inputs.project || 'test1' }}"
+on:
+  push:
+    branches: [tss-v1]
+    paths: [".github/workflows/tss-test.yml", "tss/**"]
+  workflow_dispatch:
+    inputs:
+      project: { description: "project folder under tss/", default: "test1" }
+      shards: { description: "plate machines", default: "10" }
+permissions: { contents: read, actions: read }
+env:
+  PROJECT: "${{ inputs.project || 'test1' }}"
+  BLENDER_VER: "4.2.23"
+jobs:
+  plates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
+    steps:
+      - uses: actions/checkout@v4
+      - name: machine
+        run: lscpu | sed -n '1,16p'; nproc; free -h
+      - name: system packages (virtual screen + software OpenGL for Blender EEVEE)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libgl1-mesa-dri mesa-utils > /dev/null
+      - uses: actions/cache@v4
+        with: { path: /opt/blender, key: "blender-${{ env.BLENDER_VER }}" }
+      - name: Blender
+        run: |
+          set -euo pipefail
+          if [ ! -x /opt/blender/blender ]; then
+            curl -fsSL --retry 4 -o /tmp/b.tar.xz "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VER}-linux-x64.tar.xz"
+            sudo mkdir -p /opt/blender && sudo tar -xJf /tmp/b.tar.xz -C /opt/blender --strip-components=1
+          fi
+          printf '#!/bin/sh\nexec xvfb-run -a -s "-screen 0 1280x720x24" /opt/blender/blender "$@"\n' | sudo tee /usr/local/bin/blender-x > /dev/null
+          sudo chmod +x /usr/local/bin/blender-x
+          blender-x --version | head -1
+          xvfb-run -a glxinfo -B | grep -E "renderer|version" || true
+      - name: engine
+        run: bash tss/fetch_engine.sh "$RUNNER_TEMP/tss"
+      - name: plates (this machine's frames)
+        env: { BLENDER: /usr/local/bin/blender-x, BT: "4", LIBGL_ALWAYS_SOFTWARE: "1" }
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/tss/$PROJECT"; E="$RUNNER_TEMP/tss/toon-story-studio/engine"
+          python3 tss/tools/gen_views.py "$P" ${{ matrix.shard }} 10
+          cd "$P"; export TOON_PROJECT="$P"
+          s=$(date +%s); python3 "$E/plates.py" "views/shard_${{ matrix.shard }}.json" all; e=$(date +%s)
+          n=$(ls plates/*.json | wc -l)
+          echo "{\"shard\": ${{ matrix.shard }}, \"views\": $n, \"wall_s\": $((e-s)), \"cpu\": \"$(lscpu | sed -n 's/Model name: *//p')\"}" | tee plates/_timing_${{ matrix.shard }}.json.txt
+          tail -5 tmp/*_run_0.log || true
+      - uses: actions/upload-artifact@v4
+        with: { name: "plates-${{ matrix.shard }}", path: "tss/${{ env.PROJECT }}/plates/", retention-days: 7 }
+
+  compose:
+    needs: plates
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: machine
+        run: |
+          lscpu | sed -n 's/Model name: *//p'; nproc
+      - name: python packages + ffmpeg
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libgl1 libegl1 > /dev/null
+          pip install -q numpy scipy opencv-python-headless skia-python soundfile uharfbuzz
+      - name: engine
+        run: bash tss/fetch_engine.sh "$RUNNER_TEMP/tss"
+      - uses: actions/download-artifact@v4
+        with: { pattern: "plates-*", path: "tss/${{ env.PROJECT }}/plates", merge-multiple: true }
+      - name: merge plates
+        run: python3 tss/tools/merge_plates.py "tss/$PROJECT" && cat tss/$PROJECT/plates/_timing_*.json.txt
+      - name: render shots
+        run: |
+          set -euo pipefail
+          s=$(date +%s)
+          python3 tss/tools/render_shots.py "$RUNNER_TEMP/tss/toon-story-studio/engine" "tss/$PROJECT" test1 "$GITHUB_WORKSPACE/out"
+          echo "render wall $(( $(date +%s)-s )) s"
+          cp tss/$PROJECT/plates/_timing_*.json.txt out/ ; cp tss/$PROJECT/plates/mv1_0000.jpg tss/$PROJECT/plates/mv1_0089.jpg tss/$PROJECT/plates/cuis_mid_d_0000.jpg out/ || true
+          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate,nb_frames -of compact out/video.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "tss-out", path: "out/", retention-days: 14 }
