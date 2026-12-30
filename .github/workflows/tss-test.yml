@@ -49,6 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           P="$GITHUB_WORKSPACE/tss/$PROJECT"; E="$RUNNER_TEMP/tss/toon-story-studio/engine"
+          mkdir -p "$P"/{sets,views,plates,plates_test,shots,seg,qa,out,tmp,audio/orig,deliver}
           python3 tss/tools/gen_views.py "$P" ${{ matrix.shard }} 10
           cd "$P"; export TOON_PROJECT="$P"
           s=$(date +%s); python3 "$E/plates.py" "views/shard_${{ matrix.shard }}.json" all; e=$(date +%s)
@@ -76,7 +77,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: "plates-*", path: "tss/${{ env.PROJECT }}/plates", merge-multiple: true }
       - name: merge plates
-        run: python3 tss/tools/merge_plates.py "tss/$PROJECT" && cat tss/$PROJECT/plates/_timing_*.json.txt
+        run: mkdir -p tss/$PROJECT/{sets,views,seg,qa,out,tmp,audio/orig} && python3 tss/tools/merge_plates.py "tss/$PROJECT" && cat tss/$PROJECT/plates/_timing_*.json.txt
       - name: render shots
         run: |
           set -euo pipefail
