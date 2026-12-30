@@ -15,7 +15,17 @@ env:
   PROJECT: "${{ inputs.project || 'test1' }}"
   BLENDER_VER: "4.2.23"
 jobs:
+  cfg:
+    runs-on: ubuntu-latest
+    outputs: { reuse: "${{ steps.r.outputs.reuse }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        name: reuse plates of an earlier run? (tss/<project>/reuse_plates.txt = run id)
+        run: echo "reuse=$(cat tss/$PROJECT/reuse_plates.txt 2>/dev/null | tr -dc 0-9)" | tee -a "$GITHUB_OUTPUT"
   plates:
+    needs: cfg
+    if: needs.cfg.outputs.reuse == ''
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -60,7 +70,8 @@ jobs:
         with: { name: "plates-${{ matrix.shard }}", path: "tss/${{ env.PROJECT }}/plates/", retention-days: 7 }
 
   compose:
-    needs: plates
+    needs: [cfg, plates]
+    if: always() && needs.cfg.result == 'success' && (needs.plates.result == 'success' || needs.plates.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -75,7 +86,11 @@ jobs:
       - name: engine
         run: bash tss/fetch_engine.sh "$RUNNER_TEMP/tss"
       - uses: actions/download-artifact@v4
+        if: needs.cfg.outputs.reuse == ''
         with: { pattern: "plates-*", path: "tss/${{ env.PROJECT }}/plates", merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        if: needs.cfg.outputs.reuse != ''
+        with: { pattern: "plates-*", path: "tss/${{ env.PROJECT }}/plates", merge-multiple: true, run-id: "${{ needs.cfg.outputs.reuse }}", github-token: "${{ github.token }}" }
       - name: merge plates
         run: mkdir -p tss/$PROJECT/{sets,views,seg,qa,out,tmp,audio/orig} && python3 tss/tools/merge_plates.py "tss/$PROJECT" && cat tss/$PROJECT/plates/_timing_*.json.txt
       - name: render shots

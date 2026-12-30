@@ -5,8 +5,9 @@ usage: python render_shots.py <engine_dir> <project_dir> <module> <out_dir> [k N
 import os, sys, time, json, subprocess, importlib, platform
 E, R, MOD, OUT = sys.argv[1:5]
 K, N = (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) > 6 else (None, None)
-os.environ['TOON_PROJECT'] = os.path.abspath(R); os.chdir(R)
-sys.path[0:0] = [os.path.abspath(E), os.path.join(os.path.abspath(R), 'shots')]
+E, R, OUT = os.path.abspath(E), os.path.abspath(R), os.path.abspath(OUT)
+os.environ['TOON_PROJECT'] = R; os.chdir(R)
+sys.path[0:0] = [E, os.path.join(R, 'shots')]
 t0 = time.time(); import film, numpy as np, cv2; t_imp = time.time() - t0
 m = importlib.import_module(MOD); FPS = film.FPS
 S = m.SHOTS; NF = int(round(S[-1][1] * FPS))
